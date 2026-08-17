@@ -12,6 +12,8 @@ use Magicoli\AssistantMcpEngine\Models\Skill;
  */
 class SkillFactory extends Factory
 {
+    protected $model = Skill::class;
+
     /**
      * Default state is user-owned — see forAssistant() for the other side of the
      * exclusive-ownership invariant enforced by Skill::booted().

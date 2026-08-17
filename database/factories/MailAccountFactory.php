@@ -10,6 +10,8 @@ use Magicoli\AssistantMcpEngine\Models\MailAccount;
  */
 class MailAccountFactory extends Factory
 {
+    protected $model = MailAccount::class;
+
     /**
      * Define the model's default state.
      *

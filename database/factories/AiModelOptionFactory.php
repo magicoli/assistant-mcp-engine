@@ -10,6 +10,8 @@ use Magicoli\AssistantMcpEngine\Models\AiModelOption;
  */
 class AiModelOptionFactory extends Factory
 {
+    protected $model = AiModelOption::class;
+
     /**
      * @return array<string, mixed>
      */

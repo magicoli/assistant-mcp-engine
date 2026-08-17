@@ -12,6 +12,8 @@ use Magicoli\AssistantMcpEngine\Models\Memory;
  */
 class MemoryFactory extends Factory
 {
+    protected $model = Memory::class;
+
     /**
      * Default state is user-owned — see forAssistant() for the other side of the
      * exclusive-ownership invariant enforced by Memory::booted().

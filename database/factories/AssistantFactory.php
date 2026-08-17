@@ -10,6 +10,8 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
  */
 class AssistantFactory extends Factory
 {
+    protected $model = Assistant::class;
+
     /**
      * Define the model's default state.
      *
