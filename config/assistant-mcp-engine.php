@@ -16,4 +16,18 @@ return [
 
     'general_settings_class' => 'App\\Settings\\GeneralSettings',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Admin panel id
+    |--------------------------------------------------------------------------
+    |
+    | The Filament panel id of the consuming app's own admin panel — the engine doesn't own
+    | that panel's provider class (same reasoning as general_settings_class above), so it's
+    | compared as a plain string (see ToolsWidget::mount()) instead of importing a concrete
+    | PanelProvider. Override only if the consumer's admin panel id isn't 'admin'.
+    |
+    */
+
+    'admin_panel_id' => 'admin',
+
 ];
