@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'label' => 'Skill',
+    'plural_label' => 'Skills',
+    'identity' => 'Identity',
+    'name' => 'Name',
+    'slug' => 'Slug',
+    'is_active' => 'Active',
+    'active' => 'Active',
+    'inactive' => 'Inactive',
+    'activate' => 'Activate',
+    'deactivate' => 'Deactivate',
+    'ownership' => 'Ownership',
+    'owner_type' => 'Belongs to',
+    'owner_type_me' => 'Just me',
+    'owner_type_assistant' => 'This whole assistant',
+    'scope' => 'Restrict to assistant',
+    'scope_helper' => 'Leave blank to apply this skill across all of your own assistants.',
+    'scope_all_assistants' => 'All my assistants',
+    'content' => 'Content',
+    'description' => 'Short description',
+    'description_helper' => 'Tells the assistant when this skill is relevant — shown at all times, so keep it short.',
+    'content_field' => 'Full content',
+    'content_helper' => 'The full instructions, fetched by the assistant only once this skill turns out to be relevant.',
+];

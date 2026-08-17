@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'label' => 'Compétence',
+    'plural_label' => 'Compétences',
+    'identity' => 'Identité',
+    'name' => 'Nom',
+    'slug' => 'Identifiant',
+    'is_active' => 'Active',
+    'active' => 'Active',
+    'inactive' => 'Inactive',
+    'activate' => 'Activer',
+    'deactivate' => 'Désactiver',
+    'ownership' => 'Appartenance',
+    'owner_type' => 'Appartient à',
+    'owner_type_me' => 'Moi seul(e)',
+    'owner_type_assistant' => 'Tout cet assistant',
+    'scope' => 'Restreindre à un assistant',
+    'scope_helper' => 'Laisser vide pour appliquer cette compétence à tous vos assistants.',
+    'scope_all_assistants' => 'Tous mes assistants',
+    'content' => 'Contenu',
+    'description' => 'Description courte',
+    'description_helper' => "Indique à l'assistant quand cette compétence est pertinente — toujours affichée, à garder courte.",
+    'content_field' => 'Contenu complet',
+    'content_helper' => "Les instructions complètes, récupérées par l'assistant seulement une fois cette compétence jugée pertinente.",
+];

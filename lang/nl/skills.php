@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'label' => 'Vaardigheid',
+    'plural_label' => 'Vaardigheden',
+    'identity' => 'Identiteit',
+    'name' => 'Naam',
+    'slug' => 'Slug',
+    'is_active' => 'Actief',
+    'active' => 'Actief',
+    'inactive' => 'Inactief',
+    'activate' => 'Activeren',
+    'deactivate' => 'Deactiveren',
+    'ownership' => 'Eigenaarschap',
+    'owner_type' => 'Behoort toe aan',
+    'owner_type_me' => 'Alleen mij',
+    'owner_type_assistant' => 'Deze hele assistent',
+    'scope' => 'Beperken tot assistent',
+    'scope_helper' => 'Laat leeg om deze vaardigheid op al uw eigen assistenten toe te passen.',
+    'scope_all_assistants' => 'Al mijn assistenten',
+    'content' => 'Inhoud',
+    'description' => 'Korte beschrijving',
+    'description_helper' => 'Vertelt de assistent wanneer deze vaardigheid relevant is — altijd zichtbaar, dus kort houden.',
+    'content_field' => 'Volledige inhoud',
+    'content_helper' => 'De volledige instructies, pas opgehaald door de assistent zodra deze vaardigheid relevant blijkt.',
+];
