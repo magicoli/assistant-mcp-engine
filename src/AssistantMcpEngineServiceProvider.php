@@ -2,6 +2,9 @@
 
 namespace Magicoli\AssistantMcpEngine;
 
+use Livewire\Livewire;
+use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
+use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
@@ -82,5 +85,22 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         $this->callAfterResolving('view', function ($view): void {
             $view->addLocation(__DIR__.'/../resources/views');
         });
+
+        // Livewire's own directory-based auto-discovery only scans config('livewire.class_
+        // namespace') (App\Livewire by default) — these two classes live outside it, so
+        // they're never auto-registered under any name at all. Left unregistered, a raw
+        // Livewire::test(AiPreferenceForm::class) resolves the class through Finder's own
+        // FQCN-based fallback naming (the fully namespaced, kebab-cased path), while
+        // BaseProfileForm's own getName() override (both classes extend it, for the plugin's
+        // customProfileComponents() slot) returns a completely different name (snake_case of
+        // just the class basename) — that mismatch between the name Livewire mounted the
+        // component under and the name embedded in its own rendered snapshot is exactly what
+        // corrupted every subsequent request against it (confirmed live: an empty snapshot
+        // array on the very first fillForm()/set() call, "Invalid Livewire snapshot
+        // structure"). Registering explicitly under getName()'s own name is what the app's
+        // own filesystem auto-discovery happened to approximate before the move (though not
+        // exactly — the real fix is pinning both to agree, not reproducing the coincidence).
+        Livewire::component('ai_preference_form', AiPreferenceForm::class);
+        Livewire::component('connected_apps', ConnectedApps::class);
     }
 }
