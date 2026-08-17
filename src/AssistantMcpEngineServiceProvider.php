@@ -12,7 +12,11 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         $package
             ->name('assistant-mcp-engine')
             ->hasConfigFile(['ai', 'mcp', 'passport', 'prompts', 'permission', 'settings', 'filament-edit-profile', 'assistant-mcp-engine'])
-            ->hasViews()
+            // Not ->hasViews(): same namespacing issue as translations (see packageBooted()) —
+            // it always registers the package's views under an "assistant-mcp-engine::" prefix,
+            // but every moved Filament page/widget/Livewire component references its own view
+            // by a bare path (e.g. protected string $view = 'filament.app.pages.chat';, copied
+            // unchanged from the app). Handled manually in packageBooted() instead.
             // Run straight from the package, no publish-then-copy step — same reasoning as
             // magicoli/two-way-ticket's own provider (timestamp prefixes already order these
             // correctly regardless of which path they load from).
@@ -65,5 +69,18 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang');
+
+        // addLocation(), not loadViewsFrom(): the latter only ever registers a namespaced
+        // path (Illuminate\Support\ServiceProvider::loadViewsFrom() calls addNamespace(),
+        // unconditionally — confirmed by reading vendor/laravel/framework's own source, same
+        // as loadTranslationsFrom() without the unnamespaced-when-no-namespace-given escape
+        // hatch translations have). addLocation() appends a plain search path to the view
+        // finder instead — view('filament.app.pages.chat') resolves here whenever the
+        // consuming app has no file of its own at that path, exactly like the translation
+        // merge above; a consumer can still override any view by shipping its own copy at the
+        // same bare path, since addLocation() is appended after the app's own resources/views.
+        $this->callAfterResolving('view', function ($view): void {
+            $view->addLocation(__DIR__.'/../resources/views');
+        });
     }
 }
