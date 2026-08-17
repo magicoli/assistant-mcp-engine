@@ -1,0 +1,107 @@
+<?php
+
+namespace Magicoli\AssistantMcpEngine\Models;
+
+use DirectoryTree\ImapEngine\Laravel\ImapManager;
+use DirectoryTree\ImapEngine\MailboxInterface;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use InvalidArgumentException;
+use Magicoli\AssistantMcpEngine\Database\Factories\MailAccountFactory;
+
+#[Fillable(['user_id', 'label', 'type', 'context', 'from_name', 'from_address',
+    'imap_host', 'imap_port', 'imap_encryption', 'imap_username', 'imap_password',
+    'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password',
+    'signature', 'templates_folder', 'drafts_folder', 'sent_folder'])]
+#[Hidden(['imap_password', 'smtp_password'])]
+class MailAccount extends Model
+{
+    /** @use HasFactory<MailAccountFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'imap_password' => 'encrypted',
+            'smtp_password' => 'encrypted',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        // Same pattern as Assistant::owner_id — the form never shows user_id at all, a person
+        // only ever manages their own accounts (see MailAccountResource::getEloquentQuery()).
+        static::creating(function (MailAccount $account): void {
+            $account->user_id ??= auth()->id();
+        });
+    }
+
+    /** config('auth.providers.users.model'): the engine doesn't own the app's own User model. */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(config('auth.providers.users.model'));
+    }
+
+    /** Per-account, not per-user: ImapManager's cache is keyed by this across the app. */
+    public function connectionName(): string
+    {
+        return "mail-account-{$this->getKey()}";
+    }
+
+    /**
+     * mailbox($name) first, not register(): register() unconditionally rebuilds and
+     * overwrites ImapManager's cache entry, which would clobber a test's prior
+     * Imap::fake($name, ...) the moment this method ran. mailbox() checks that same
+     * cache first (real or faked) and only throws when nothing is registered yet —
+     * caught here, and only then do we build the real connection.
+     */
+    public function mailbox(): MailboxInterface
+    {
+        $manager = app(ImapManager::class);
+
+        try {
+            return $manager->mailbox($this->connectionName());
+        } catch (InvalidArgumentException) {
+            return $manager->register($this->connectionName(), $this->imapConfig())
+                ->mailbox($this->connectionName());
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function imapConfig(): array
+    {
+        return [
+            'host' => $this->imap_host,
+            'port' => $this->imap_port,
+            'username' => $this->imap_username,
+            'password' => $this->imap_password,
+            'encryption' => $this->imap_encryption,
+        ];
+    }
+
+    /**
+     * Laravel's Mail::build() infers the SMTP scheme from the port (465 => smtps) when
+     * none is given — pinned explicitly here instead of relying on that guess.
+     *
+     * @return array<string, mixed>
+     */
+    public function smtpConfig(): array
+    {
+        return [
+            'transport' => 'smtp',
+            'scheme' => $this->smtp_encryption === 'ssl' ? 'smtps' : 'smtp',
+            'host' => $this->smtp_host,
+            'port' => $this->smtp_port,
+            'username' => $this->smtp_username,
+            'password' => $this->smtp_password,
+        ];
+    }
+}
