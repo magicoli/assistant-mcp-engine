@@ -26,6 +26,11 @@ class Skill extends Model
     /** @use HasFactory<SkillFactory> */
     use HasFactory;
 
+    protected static function newFactory(): SkillFactory
+    {
+        return SkillFactory::new();
+    }
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];

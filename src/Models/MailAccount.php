@@ -22,6 +22,11 @@ class MailAccount extends Model
     /** @use HasFactory<MailAccountFactory> */
     use HasFactory;
 
+    protected static function newFactory(): MailAccountFactory
+    {
+        return MailAccountFactory::new();
+    }
+
     /**
      * @return array<string, string>
      */

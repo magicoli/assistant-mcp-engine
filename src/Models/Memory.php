@@ -34,6 +34,11 @@ class Memory extends Model
     /** @use HasFactory<MemoryFactory> */
     use HasFactory;
 
+    protected static function newFactory(): MemoryFactory
+    {
+        return MemoryFactory::new();
+    }
+
     protected function casts(): array
     {
         return [

@@ -19,10 +19,15 @@ use Spatie\MediaLibrary\HasMedia;
 #[Fillable(['name', 'slug', 'owner_id', 'options'])]
 class Assistant extends Model implements HasAvatar, HasMedia
 {
-    /** @use HasFactory<AssistantFactory> */
     use HasAvatarMedia;
 
+    /** @use HasFactory<AssistantFactory> */
     use HasFactory;
+
+    protected static function newFactory(): AssistantFactory
+    {
+        return AssistantFactory::new();
+    }
 
     /**
      * @return array<string, string>

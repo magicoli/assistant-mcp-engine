@@ -24,6 +24,11 @@ class AiModelOption extends Model
     /** @use HasFactory<AiModelOptionFactory> */
     use HasFactory;
 
+    protected static function newFactory(): AiModelOptionFactory
+    {
+        return AiModelOptionFactory::new();
+    }
+
     protected function casts(): array
     {
         return [

@@ -19,8 +19,6 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
             ->runsMigrations()
             ->hasMigrations([
                 '0001_01_01_000000_create_users_table',
-                '0001_01_01_000001_create_cache_table',
-                '0001_01_01_000002_create_jobs_table',
                 '2022_12_14_083707_create_settings_table',
                 '2026_07_30_232252_create_assistants_table',
                 '2026_07_30_235240_add_custom_fields_to_users_table',
