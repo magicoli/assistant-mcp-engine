@@ -50,6 +50,15 @@ class ClassifyingBroadcastAgent extends BroadcastAgent
             $isFailoverable = in_array(ClassifyAiException::reason($exception), ['rate_limited', 'provider_overloaded'], true);
 
             if (! $isFailoverable || ! $this->hasMultipleProviders()) {
+                // $this->fail() handles the exception entirely within this method — it never
+                // propagates back out to Worker::runJob(), which is the ONLY place that calls
+                // report() on a queue job's exception (confirmed by reading vendor/laravel/
+                // framework's own Worker::runJob()/handleJobException()). Without this, a
+                // failure here reached the user as a generic "something went wrong" with
+                // nothing in storage/logs/laravel.log to explain why — confirmed live: an SSL
+                // trust error on the broadcast call left no trace anywhere.
+                report($exception);
+
                 $this->fail($exception);
 
                 return;
