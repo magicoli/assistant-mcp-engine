@@ -2,8 +2,9 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "magicoli/assistant-mcp-engine",
     "description": "Reusable Filament/MCP engine for AI personal-assistant apps — auth, memory, skills, mail, AI-provider resolution.",
-    "keywords": ["laravel", "assistant", "ai", "agent", "mcp", "filament"],
+    "version": "0.3.0-beta",
     "type": "library",
+    "keywords": ["assistant", "ai", "agent", "mcp", "laravel", "filament"],
     "license": "AGPL-3.0-or-later",
     "require": {
         "php": "^8.3|^8.4",

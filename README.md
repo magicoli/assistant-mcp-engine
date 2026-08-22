@@ -1,4 +1,9 @@
-# assistant-mcp-engine
+# Assistant MCP Engine
+
+![Version](https://img.shields.io/badge/Version-0.3.0--beta-lightgrey)
+![PHP](https://img.shields.io/badge/PHP-8.3%2B-777bb4)
+![Laravel](https://img.shields.io/badge/Laravel-12-ff2d20)
+[![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-green)](LICENSE)
 
 Reusable Filament/MCP engine for AI personal-assistant apps — auth, memory, skills, mail,
 AI-provider resolution, and MCP service internals (server, tools, tool registry). Extracted from
