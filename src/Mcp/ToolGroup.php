@@ -3,6 +3,8 @@
 namespace Magicoli\AssistantMcpEngine\Mcp;
 
 use Filament\Facades\Filament;
+use Filament\Resources\Resource;
+use Illuminate\Support\Facades\Route;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\MailAccountResource;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\MemoryResource;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Skills\SkillResource;
@@ -44,20 +46,32 @@ enum ToolGroup: string
      * Assistant), and MailAccountResource only exists on the App panel — both must be
      * guarded explicitly, not left to getUrl()'s own "current panel" default, which
      * resolves to whichever panel is currently rendering and would throw on Admin.
+     *
+     * Also guarded against the resource simply not being registered on that panel: a host
+     * app's App panel discovers its own Filament/Resources directory, not this package's -
+     * these three only exist there if the host also registers them itself. Skipping the
+     * link (rather than crashing with "Route [...] not defined") lets a host adopt this
+     * engine's tools incrementally, one Filament resource at a time.
      */
     public function configUrl(): ?string
     {
-        return match ($this) {
+        if (! Filament::getTenant()) {
+            return null;
+        }
+
+        $panel = Filament::getPanel('app');
+        $resource = match ($this) {
             self::Base => null,
-            self::Mail => Filament::getTenant()
-                ? MailAccountResource::getUrl(panel: 'app', tenant: Filament::getTenant())
-                : null,
-            self::Skill => Filament::getTenant()
-                ? SkillResource::getUrl(panel: 'app', tenant: Filament::getTenant())
-                : null,
-            self::Memory => Filament::getTenant()
-                ? MemoryResource::getUrl(panel: 'app', tenant: Filament::getTenant())
-                : null,
+            self::Mail => MailAccountResource::class,
+            self::Skill => SkillResource::class,
+            self::Memory => MemoryResource::class,
         };
+
+        if (! $resource || ! Route::has($resource::getRouteBaseName($panel).'.index')) {
+            return null;
+        }
+
+        /** @var class-string<Resource> $resource */
+        return $resource::getUrl(panel: 'app', tenant: Filament::getTenant());
     }
 }

@@ -24,12 +24,12 @@ class AssistantWidget extends Widget
 
     public static function canView(): bool
     {
-        return Filament::getTenant() !== null;
+        return Assistant::resolveFromTenant(Filament::getTenant()) !== null;
     }
 
-    /** Always set when canView() has already gated the widget onto the page. */
+    /** Always resolvable when canView() has already gated the widget onto the page. */
     public function getAssistant(): Assistant
     {
-        return Filament::getTenant();
+        return Assistant::resolveFromTenant(Filament::getTenant());
     }
 }

@@ -177,6 +177,37 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
+     * The Assistant behind whatever a panel's own tenant model actually is.
+     *
+     * The generic case (no config('assistant-mcp-engine.tenant_assistant_relation')) is a panel
+     * tenanted by Assistant itself, matching this engine's own tenancy - Filament::getTenant()
+     * already IS the Assistant, nothing to resolve. A host with its own, different tenant model
+     * (bokit-light's Property, say, with one optional Assistant per property) sets that config
+     * to the relation/accessor name on ITS tenant that reaches the Assistant ('assistant', for a
+     * plain hasOne) - this calls it and returns whatever comes back, or null if it isn't an
+     * Assistant (no relation configured, tenant has none yet, wrong return type, etc.).
+     */
+    public static function resolveFromTenant(mixed $tenant): ?self
+    {
+        if ($tenant instanceof self) {
+            return $tenant;
+        }
+
+        if ($tenant === null) {
+            return null;
+        }
+
+        $relation = config('assistant-mcp-engine.tenant_assistant_relation');
+        if (! $relation || ! method_exists($tenant, $relation)) {
+            return null;
+        }
+
+        $resolved = $tenant->{$relation};
+
+        return $resolved instanceof self ? $resolved : null;
+    }
+
+    /**
      * This assistant's own connection info, not a UI widget's or a Module's: it's a fact about
      * the Assistant regardless of which channel asks (an external AI client via the MCP Help
      * tool, or the in-app chat) — see twt-29.

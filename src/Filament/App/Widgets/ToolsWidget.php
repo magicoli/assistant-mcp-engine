@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 /**
  * Displays the available MCP tools for this server on both the App and Admin
@@ -50,7 +51,7 @@ class ToolsWidget extends Widget
 
     public function mount(): void
     {
-        $tools = ToolRegistry::tools()->user(auth()->user())->assistant(Filament::getTenant())->get();
+        $tools = ToolRegistry::tools()->user(auth()->user())->assistant(Assistant::resolveFromTenant(Filament::getTenant()))->get();
         // config('assistant-mcp-engine.admin_panel_id'): the engine doesn't own the consuming
         // app's own panel provider classes (same reasoning as general_settings_class) — the
         // consumer's admin panel id is compared as a plain string instead of importing its

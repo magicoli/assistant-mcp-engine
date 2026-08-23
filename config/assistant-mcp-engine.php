@@ -30,4 +30,21 @@ return [
 
     'admin_panel_id' => 'admin',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tenant → Assistant relation
+    |--------------------------------------------------------------------------
+    |
+    | Filament widgets that need "the current Assistant" (AssistantWidget, ToolsWidget) read it
+    | from Filament::getTenant() via Assistant::resolveFromTenant(). Left null (the default), the
+    | panel's tenant model IS Assistant itself - this engine's own tenancy, nothing to resolve.
+    |
+    | A host whose tenant is a different model with its own Assistant (bokit-light's Property,
+    | one optional Assistant per property, say) sets this to the relation/accessor name on ITS
+    | tenant model that reaches it - 'assistant' for a plain hasOne, most commonly.
+    |
+    */
+
+    'tenant_assistant_relation' => null,
+
 ];
