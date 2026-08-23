@@ -11,18 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('assistants', function (Blueprint $table) {
-            $table->json('options')->nullable();
-        });
+        if (! Schema::hasColumn('assistants', 'options')) {
+            Schema::table('assistants', function (Blueprint $table) {
+                $table->json('options')->nullable();
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
+    /** Never drops a column this migration may not have added itself. */
     public function down(): void
     {
-        Schema::table('assistants', function (Blueprint $table) {
-            $table->dropColumn('options');
-        });
+        //
     }
 };

@@ -13,16 +13,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('assistants', function (Blueprint $table) {
-            $table->foreignId('owner_id')->nullable()->after('slug')
-                ->constrained('users')->nullOnDelete();
-        });
+        if (! Schema::hasColumn('assistants', 'owner_id')) {
+            Schema::table('assistants', function (Blueprint $table) {
+                $table->foreignId('owner_id')->nullable()->after('slug')
+                    ->constrained('users')->nullOnDelete();
+            });
+        }
     }
 
+    /** Never drops a column this migration may not have added itself. */
     public function down(): void
     {
-        Schema::table('assistants', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('owner_id');
-        });
+        //
     }
 };

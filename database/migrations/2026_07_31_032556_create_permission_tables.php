@@ -11,8 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $teams = config('permission.teams');
         $tableNames = config('permission.table_names');
+
+        // Guarded: this is spatie/laravel-permission's own stub migration, bundled here for a
+        // host that doesn't have that package - a host that does (this engine only needs the
+        // package, not this copy of its migration) already creates these five tables itself.
+        if (! empty($tableNames['permissions']) && Schema::hasTable($tableNames['permissions'])) {
+            return;
+        }
+
+        $teams = config('permission.teams');
         $columnNames = config('permission.column_names');
         $pivotRole = $columnNames['role_pivot_key'] ?? 'role_id';
         $pivotPermission = $columnNames['permission_pivot_key'] ?? 'permission_id';
@@ -119,19 +127,9 @@ return new class extends Migration
             ->forget(config('permission.cache.key'));
     }
 
-    /**
-     * Reverse the migrations.
-     */
+    /** Never drops tables this migration may not have created itself. */
     public function down(): void
     {
-        $tableNames = config('permission.table_names');
-
-        throw_if(empty($tableNames), 'Error: config/permission.php not found and defaults could not be merged. Please publish the package configuration before proceeding, or drop the tables manually.');
-
-        Schema::dropIfExists($tableNames['role_has_permissions']);
-        Schema::dropIfExists($tableNames['model_has_roles']);
-        Schema::dropIfExists($tableNames['model_has_permissions']);
-        Schema::dropIfExists($tableNames['roles']);
-        Schema::dropIfExists($tableNames['permissions']);
+        //
     }
 };

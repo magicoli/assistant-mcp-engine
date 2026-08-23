@@ -8,7 +8,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create(config('settings.repositories.database.table') ?? 'settings', function (Blueprint $table): void {
+        $table = config('settings.repositories.database.table') ?? 'settings';
+
+        // Guarded: 'settings' is a generic name a host is likely to already have its own table
+        // under, or this may be spatie/laravel-settings' own migration if that package is
+        // installed directly.
+        if (Schema::hasTable($table)) {
+            return;
+        }
+
+        Schema::create($table, function (Blueprint $table): void {
             $table->id();
 
             $table->string('group');

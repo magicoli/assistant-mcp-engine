@@ -11,9 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string(config('filament-edit-profile.theme_color_column', 'theme_color'))->nullable();
-        });
+        $column = config('filament-edit-profile.theme_color_column', 'theme_color');
+        if (! Schema::hasColumn('users', $column)) {
+            Schema::table('users', function (Blueprint $table) use ($column) {
+                $table->string($column)->nullable();
+            });
+        }
     }
 
     /**
@@ -21,8 +24,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(config('filament-edit-profile.theme_color_column', 'theme_color'));
-        });
+        $column = config('filament-edit-profile.theme_color_column', 'theme_color');
+        if (Schema::hasColumn('users', $column)) {
+            Schema::table('users', function (Blueprint $table) use ($column) {
+                $table->dropColumn($column);
+            });
+        }
     }
 };

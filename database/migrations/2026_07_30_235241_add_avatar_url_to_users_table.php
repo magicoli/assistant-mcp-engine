@@ -11,9 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string(config('filament-edit-profile.avatar_column', 'avatar_url'))->nullable();
-        });
+        // Guarded: a host may already have its own avatar column for the same
+        // filament-edit-profile feature - never overwrite it, and the later drop/re-add
+        // migrations in this package's own history are guarded the same way, so this
+        // converges on "the column exists" regardless of which side added it first.
+        $column = config('filament-edit-profile.avatar_column', 'avatar_url');
+        if (! Schema::hasColumn('users', $column)) {
+            Schema::table('users', function (Blueprint $table) use ($column) {
+                $table->string($column)->nullable();
+            });
+        }
     }
 
     /**
@@ -21,8 +28,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(config('filament-edit-profile.avatar_column', 'avatar_url'));
-        });
+        $column = config('filament-edit-profile.avatar_column', 'avatar_url');
+        if (Schema::hasColumn('users', $column)) {
+            Schema::table('users', function (Blueprint $table) use ($column) {
+                $table->dropColumn($column);
+            });
+        }
     }
 };

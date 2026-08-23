@@ -11,6 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Guarded: this is laravel/passport's own stub migration, bundled here for a host
+        // that doesn't have Passport - a host that does already creates this table itself.
+        if (Schema::hasTable('oauth_refresh_tokens')) {
+            return;
+        }
+
         Schema::create('oauth_refresh_tokens', function (Blueprint $table) {
             $table->char('id', 80)->primary();
             $table->char('access_token_id', 80)->index();
@@ -19,12 +25,10 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
+    /** Never drops a table this migration may not have created itself. */
     public function down(): void
     {
-        Schema::dropIfExists('oauth_refresh_tokens');
+        //
     }
 
     /**

@@ -11,9 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->json('custom_fields')->nullable();
-        });
+        // Guarded: 'users' is a standard/shared table a host almost always already provides -
+        // this only adds the column when it isn't already there under a different origin.
+        if (! Schema::hasColumn('users', 'custom_fields')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->json('custom_fields')->nullable();
+            });
+        }
     }
 
     /**
@@ -21,8 +25,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('custom_fields');
-        });
+        if (Schema::hasColumn('users', 'custom_fields')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropColumn('custom_fields');
+            });
+        }
     }
 };

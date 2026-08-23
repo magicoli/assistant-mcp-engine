@@ -8,6 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Guarded: this is spatie/laravel-medialibrary's own stub migration, bundled here for a
+        // host that doesn't have that package - a host that does already creates this table
+        // itself, via that package's own migration.
+        if (Schema::hasTable('media')) {
+            return;
+        }
+
         Schema::create('media', function (Blueprint $table) {
             $table->id();
 

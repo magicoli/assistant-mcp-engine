@@ -11,6 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Guarded: this is laravel/passport's own stub migration, bundled here for a host
+        // that doesn't have Passport - a host that does already creates this table itself.
+        if (Schema::hasTable('oauth_clients')) {
+            return;
+        }
+
         Schema::create('oauth_clients', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->nullableMorphs('owner');
@@ -24,12 +30,10 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
+    /** Never drops a table this migration may not have created itself. */
     public function down(): void
     {
-        Schema::dropIfExists('oauth_clients');
+        //
     }
 
     /**
