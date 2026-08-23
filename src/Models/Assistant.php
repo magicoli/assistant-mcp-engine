@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use Filament\Facades\Filament;
 use Filament\Models\Contracts\HasAvatar;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantFactory;
@@ -224,6 +225,57 @@ class Assistant extends Model implements HasAvatar, HasMedia
         $resolved = $tenant->{$relation};
 
         return $resolved instanceof self ? $resolved : null;
+    }
+
+    /**
+     * The one Assistant belonging to $user (owner_id), created on first access - not every
+     * consumer needs a tenant model of its own between the user and their Assistant (see
+     * config('assistant-mcp-engine.resolve_assistant_by')); this is that direct path.
+     */
+    public static function forUser(?AssistantUser $user): ?self
+    {
+        if (! $user) {
+            return null;
+        }
+
+        $existing = static::where('owner_id', $user->getAuthIdentifier())->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        // Not firstOrCreate()/create(): the #[Fillable(...)] attribute this class declares its
+        // mass-assignable fields with isn't read by every Laravel version (confirmed live on at
+        // least one - Attribute-based fillable is newer than the mass-assignment check itself),
+        // so create() can throw MassAssignmentException even for fields the attribute lists.
+        // Setting attributes directly and saving sidesteps guarding entirely, the same way this
+        // engine's own migrations already had to for the same reason.
+        $assistant = new self;
+        $assistant->owner_id = $user->getAuthIdentifier();
+        $assistant->name = method_exists($user, 'getAttribute') ? ($user->getAttribute('name') ?? 'Assistant') : 'Assistant';
+        $assistant->save();
+
+        return $assistant;
+    }
+
+    /**
+     * The single entry point AssistantWidget/ToolsWidget/EditAssistantProfile use - which of the
+     * two resolution strategies actually applies is a host-wide setting
+     * (config('assistant-mcp-engine.resolve_assistant_by')), not something each call site
+     * decides for itself:
+     * - 'tenant' (the default - a panel tenanted by Assistant itself, or by a host model with
+     *   its own tenant_assistant_relation to one) resolves through resolveFromTenant().
+     * - 'user' resolves through forUser() instead, entirely independent of whatever tenant/panel
+     *   is currently active - the common case for a host whose users each manage several of its
+     *   own tenants (bokit-light's properties) and want one Assistant covering all of them,
+     *   rather than one per tenant.
+     */
+    public static function current(?AssistantUser $user = null): ?self
+    {
+        return match (config('assistant-mcp-engine.resolve_assistant_by', 'tenant')) {
+            'user' => static::forUser($user ?? auth()->user()),
+            default => static::resolveFromTenant(Filament::getTenant()),
+        };
     }
 
     /**

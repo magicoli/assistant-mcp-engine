@@ -32,18 +32,39 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Assistant resolution strategy
+    |--------------------------------------------------------------------------
+    |
+    | How Assistant::current() (read by AssistantWidget, ToolsWidget, EditAssistantProfile - the
+    | one entry point every "what's the current Assistant" call site shares) finds it:
+    |
+    | - 'tenant' (the default): via resolveFromTenant(Filament::getTenant()) - a panel tenanted
+    |   by Assistant itself, or by a host model with its own tenant_assistant_relation to one.
+    |   Right for a host where each tenant genuinely has its own separate Assistant.
+    | - 'user': via forUser($user) instead, entirely independent of whatever tenant/panel is
+    |   currently active - one Assistant per user (owner_id), created on first access. Right for
+    |   a host whose users each manage several of its own tenants (bokit-light's properties) and
+    |   want one Assistant/MCP connection covering all of them, not one per tenant.
+    |
+    */
+
+    'resolve_assistant_by' => 'tenant',
+
+    /*
+    |--------------------------------------------------------------------------
     | Tenant model
     |--------------------------------------------------------------------------
     |
-    | The consuming app's own tenant model, if it isn't Assistant itself - a static setting, not
-    | something resolved live: migrations and console commands run with no Filament tenant in
-    | scope at all, and every place that needs "the current Assistant" or "the current tenant"
-    | reads this same config rather than each guessing its own way to the same answer.
+    | Only meaningful with resolve_assistant_by = 'tenant' above. The consuming app's own tenant
+    | model, if it isn't Assistant itself - a static setting, not something resolved live:
+    | migrations and console commands run with no Filament tenant in scope at all, and every
+    | place that needs "the current tenant" reads this same config rather than each guessing its
+    | own way to the same answer.
     |
     | Left null (the default), the panel's tenant model IS Assistant - this engine's own
     | tenancy, nothing to resolve. A host whose tenant is a different model with its own
-    | Assistant (bokit-light's Property, one optional Assistant per property, say) sets this to
-    | that model's class.
+    | Assistant (one per tenant, unlike the 'user' strategy above) sets this to that model's
+    | class.
     |
     */
 

@@ -176,14 +176,16 @@ class EditAssistantProfile extends EditTenantProfile
     }
 
     /**
-     * $this->tenant (EditTenantProfile's own property, set in mount()) is typed ?Model — the
-     * panel's own tenant model, which may or may not be Assistant itself (see config(
-     * 'assistant-mcp-engine.tenant_model')). Always resolvable here in practice: this page is
-     * only ever reached through the tenant menu of a panel that already has a tenant in scope.
+     * Assistant::current() - same entry point as AssistantWidget/ToolsWidget. This page is meant
+     * for a host using the 'tenant' resolution strategy (see config('assistant-mcp-engine.
+     * resolve_assistant_by')), where it's always resolvable in practice: reached only through
+     * the tenant menu of a panel that already has a tenant in scope. A host using the 'user'
+     * strategy instead typically registers its own tenant-profile page for its own tenant model,
+     * not this one.
      */
     private function assistant(): Assistant
     {
-        return Assistant::resolveFromTenant($this->tenant);
+        return Assistant::current();
     }
 
     /**

@@ -51,7 +51,7 @@ class ToolsWidget extends Widget
 
     public function mount(): void
     {
-        $tools = ToolRegistry::tools()->user(auth()->user())->assistant(Assistant::resolveFromTenant(Filament::getTenant()))->get();
+        $tools = ToolRegistry::tools()->user(auth()->user())->assistant(Assistant::current())->get();
         // config('assistant-mcp-engine.admin_panel_id'): the engine doesn't own the consuming
         // app's own panel provider classes (same reasoning as general_settings_class) — the
         // consumer's admin panel id is compared as a plain string instead of importing its
