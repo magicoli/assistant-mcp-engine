@@ -4,7 +4,7 @@ namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
-use Magicoli\AssistantMcpEngine\Models\MailAccount;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -40,7 +40,7 @@ class ListMailAccountsTool extends Tool
         return Response::json(
             $this->user->mailAccounts()
                 ->get(['id', 'label', 'type', 'context', 'from_name', 'from_address', 'signature', 'templates_folder', 'drafts_folder', 'sent_folder'])
-                ->map(fn (MailAccount $account): array => [
+                ->map(fn (AssistantMailAccount $account): array => [
                     'id' => $account->id,
                     'label' => $account->label,
                     'type' => $account->type,

@@ -3,14 +3,14 @@
 namespace Magicoli\AssistantMcpEngine\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Magicoli\AssistantMcpEngine\Models\MailAccount;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 
 /**
- * @extends Factory<MailAccount>
+ * @extends Factory<AssistantMailAccount>
  */
-class MailAccountFactory extends Factory
+class AssistantMailAccountFactory extends Factory
 {
-    protected $model = MailAccount::class;
+    protected $model = AssistantMailAccount::class;
 
     /**
      * Define the model's default state.

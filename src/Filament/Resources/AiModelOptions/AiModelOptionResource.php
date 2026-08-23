@@ -7,7 +7,7 @@ use Magicoli\AssistantMcpEngine\Filament\Resources\AiModelOptions\Pages\EditAiMo
 use Magicoli\AssistantMcpEngine\Filament\Resources\AiModelOptions\Pages\ListAiModelOptions;
 use Magicoli\AssistantMcpEngine\Filament\Resources\AiModelOptions\Schemas\AiModelOptionForm;
 use Magicoli\AssistantMcpEngine\Filament\Resources\AiModelOptions\Tables\AiModelOptionsTable;
-use Magicoli\AssistantMcpEngine\Models\AiModelOption;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -15,11 +15,11 @@ use Filament\Tables\Table;
 
 /**
  * Global (not tenant-scoped): the list of provider/model pairs an admin curates is shared
- * across every assistant/user — see AiModelOption's own docblock.
+ * across every assistant/user — see AssistantAiModelOption's own docblock.
  */
 class AiModelOptionResource extends Resource
 {
-    protected static ?string $model = AiModelOption::class;
+    protected static ?string $model = AssistantAiModelOption::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'ri-cpu-line';
 

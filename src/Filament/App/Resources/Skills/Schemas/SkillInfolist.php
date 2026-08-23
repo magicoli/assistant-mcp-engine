@@ -6,7 +6,7 @@ use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Magicoli\AssistantMcpEngine\Models\Skill;
+use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 use Magicoli\AssistantMcpEngine\Support\LocalizedDate;
 
 class SkillInfolist
@@ -40,14 +40,14 @@ class SkillInfolist
                     ->schema([
                         TextEntry::make('owner')
                             ->label(__('skills.owner_type'))
-                            ->state(fn (Skill $record): string => $record->owner_assistant_id !== null
+                            ->state(fn (AssistantSkill $record): string => $record->owner_assistant_id !== null
                                 ? __('skills.owner_type_assistant')
                                 : __('skills.owner_type_me'))
                             ->badge(),
                         TextEntry::make('assistant.name')
                             ->label(__('skills.scope'))
                             ->placeholder(__('skills.scope_all_assistants'))
-                            ->visible(fn (Skill $record): bool => $record->owner_assistant_id === null),
+                            ->visible(fn (AssistantSkill $record): bool => $record->owner_assistant_id === null),
                     ]),
                 // Markdown, not plain text: a skill's content is authored as markdown
                 // (headings, lists, emphasis) — plain text collapses every newline,

@@ -80,7 +80,7 @@ return [
         .'the id when one turns out to actually be relevant:',
 
     // Same progressive-disclosure idea as skills_intro, but for what the assistant has
-    // learned and saved on its own (see App\Models\Memory). Worded to invite actively
+    // learned and saved on its own (see App\Models\AssistantMemory). Worded to invite actively
     // scanning the categories against the current topic, not just skimming the list —
     // that's the whole point of grouping by category in the first place.
     // Always shown, even before any memory exists — the first time someone says "remember

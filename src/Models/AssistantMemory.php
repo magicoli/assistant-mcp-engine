@@ -10,13 +10,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use InvalidArgumentException;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
-use Magicoli\AssistantMcpEngine\Database\Factories\MemoryFactory;
+use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMemoryFactory;
 
 /**
  * A fact the assistant learns during a conversation and saves on its own initiative — distinct
- * from Skill, which is deliberate, human-curated reference content the user maintains
+ * from AssistantSkill, which is deliberate, human-curated reference content the user maintains
  * themselves (a separate resource, a separate nav entry, deliberately never merged with this
- * one). Same ownership/visibility mechanics as Skill throughout (see its own docblock): belongs
+ * one). Same ownership/visibility mechanics as AssistantSkill throughout (see its own docblock): belongs
  * to exactly one of a User or an Assistant, never both, never neither.
  *
  * `category` groups a memory for display and for how the model scans its own instructions
@@ -29,14 +29,14 @@ use Magicoli\AssistantMcpEngine\Database\Factories\MemoryFactory;
  * migration. Deliberately orthogonal to visibility: forContext() never filters by it.
  */
 #[Fillable(['owner_user_id', 'owner_assistant_id', 'assistant_id', 'category', 'name', 'slug', 'description', 'content', 'is_active'])]
-class Memory extends Model
+class AssistantMemory extends Model
 {
-    /** @use HasFactory<MemoryFactory> */
+    /** @use HasFactory<AssistantMemoryFactory> */
     use HasFactory;
 
-    protected static function newFactory(): MemoryFactory
+    protected static function newFactory(): AssistantMemoryFactory
     {
-        return MemoryFactory::new();
+        return AssistantMemoryFactory::new();
     }
 
     protected function casts(): array
@@ -45,7 +45,7 @@ class Memory extends Model
             'is_active' => 'boolean',
             // Protects against a DB dump/backup leak/casual SQL access — not against the
             // operator, who holds APP_KEY by construction. Same mechanism and same honest
-            // limits as MailAccount's own imap_password/smtp_password. description stays
+            // limits as AssistantMailAccount's own imap_password/smtp_password. description stays
             // plain: it's the short summary the model scans every turn, and the one field
             // actually worth searching/browsing in the Filament table.
             'content' => 'encrypted',
@@ -54,10 +54,10 @@ class Memory extends Model
 
     protected static function booted(): void
     {
-        static::saving(function (Memory $memory): void {
+        static::saving(function (AssistantMemory $memory): void {
             throw_if(
                 filled($memory->owner_user_id) === filled($memory->owner_assistant_id),
-                new InvalidArgumentException('A Memory must have exactly one of owner_user_id or owner_assistant_id set.')
+                new InvalidArgumentException('An AssistantMemory must have exactly one of owner_user_id or owner_assistant_id set.')
             );
 
             throw_if(
@@ -73,7 +73,7 @@ class Memory extends Model
      * instead, with whereNull()/where() chosen per column so an actual NULL correctly
      * matches another NULL.
      */
-    private static function duplicateSlugQuery(Memory $memory): Builder
+    private static function duplicateSlugQuery(AssistantMemory $memory): Builder
     {
         return static::query()
             ->where('slug', $memory->slug)
@@ -110,7 +110,7 @@ class Memory extends Model
 
     /**
      * Memories that actually apply to this exact user+assistant conversation. Assumes
-     * $user is already a verified member of $assistant — see Skill::forContext()'s own
+     * $user is already a verified member of $assistant — see AssistantSkill::forContext()'s own
      * docblock, same precondition and same callers.
      *
      * Deliberately not filtered or grouped by category here — visibility (who can see a
@@ -118,7 +118,7 @@ class Memory extends Model
      * belongs at the presentation layer (InstructionsBuilder::memories(), the Filament
      * table's own filter), not the authorization layer.
      *
-     * @return Collection<int, Memory>
+     * @return Collection<int, AssistantMemory>
      */
     public static function forContext(AssistantUser $user, ?Assistant $assistant): Collection
     {

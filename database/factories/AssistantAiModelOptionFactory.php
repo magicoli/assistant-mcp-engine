@@ -3,14 +3,14 @@
 namespace Magicoli\AssistantMcpEngine\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Magicoli\AssistantMcpEngine\Models\AiModelOption;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 
 /**
- * @extends Factory<AiModelOption>
+ * @extends Factory<AssistantAiModelOption>
  */
-class AiModelOptionFactory extends Factory
+class AssistantAiModelOptionFactory extends Factory
 {
-    protected $model = AiModelOption::class;
+    protected $model = AssistantAiModelOption::class;
 
     /**
      * @return array<string, mixed>

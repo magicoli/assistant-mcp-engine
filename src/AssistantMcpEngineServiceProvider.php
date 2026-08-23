@@ -52,6 +52,10 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_08_10_130120_create_skills_table',
                 '2026_08_11_001048_create_memories_table',
                 '2026_08_15_090001_create_ai_model_options_table',
+                '2026_08_23_120000_rename_skills_to_assistant_skills_table',
+                '2026_08_23_120001_rename_memories_to_assistant_memories_table',
+                '2026_08_23_120002_rename_mail_accounts_to_assistant_mail_accounts_table',
+                '2026_08_23_120003_rename_ai_model_options_to_assistant_ai_model_options_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('channels');

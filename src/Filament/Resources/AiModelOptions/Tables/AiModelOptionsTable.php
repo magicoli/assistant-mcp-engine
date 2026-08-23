@@ -2,7 +2,7 @@
 
 namespace Magicoli\AssistantMcpEngine\Filament\Resources\AiModelOptions\Tables;
 
-use Magicoli\AssistantMcpEngine\Models\AiModelOption;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 use Magicoli\AssistantMcpEngine\Support\LocalizedDate;
 use Filament\Actions\Action;
@@ -64,8 +64,8 @@ class AiModelOptionsTable
                 Action::make('setDefault')
                     ->label(__('ai_model_options.set_default'))
                     ->icon(Heroicon::Star)
-                    ->color(fn (AiModelOption $record): string => $record->is_default ? 'success' : 'gray')
-                    ->action(function (AiModelOption $record): void {
+                    ->color(fn (AssistantAiModelOption $record): string => $record->is_default ? 'success' : 'gray')
+                    ->action(function (AssistantAiModelOption $record): void {
                         $record->markAsDefault();
 
                         Notification::make()->success()->title(__('ai_model_options.set_default_result', ['label' => $record->display_label]))->send();
@@ -73,8 +73,8 @@ class AiModelOptionsTable
                 Action::make('setFailover')
                     ->label(__('ai_model_options.set_failover'))
                     ->icon(Heroicon::ArrowPath)
-                    ->color(fn (AiModelOption $record): string => $record->is_failover ? 'success' : 'gray')
-                    ->action(function (AiModelOption $record): void {
+                    ->color(fn (AssistantAiModelOption $record): string => $record->is_failover ? 'success' : 'gray')
+                    ->action(function (AssistantAiModelOption $record): void {
                         $record->markAsFailover();
 
                         Notification::make()->success()->title(__('ai_model_options.set_failover_result', ['label' => $record->display_label]))->send();

@@ -83,7 +83,7 @@ class ApplicationSettings extends SettingsPage
                         // resets, notifications), it doesn't read anything. makeSectionSmtp()
                         // is the same section MailAccountForm itself uses, unmodified: its field
                         // names (smtp_host, smtp_port, ...) match GeneralSettings' own properties
-                        // one for one, so it binds here exactly as it does to a MailAccount.
+                        // one for one, so it binds here exactly as it does to an AssistantMailAccount.
                         MailAccountForm::makeSectionSmtp($schema, required: false),
                     ]),
                 ]),

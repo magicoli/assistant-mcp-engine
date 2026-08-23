@@ -10,21 +10,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use InvalidArgumentException;
-use Magicoli\AssistantMcpEngine\Database\Factories\MailAccountFactory;
+use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMailAccountFactory;
 
 #[Fillable(['user_id', 'label', 'type', 'context', 'from_name', 'from_address',
     'imap_host', 'imap_port', 'imap_encryption', 'imap_username', 'imap_password',
     'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password',
     'signature', 'templates_folder', 'drafts_folder', 'sent_folder'])]
 #[Hidden(['imap_password', 'smtp_password'])]
-class MailAccount extends Model
+class AssistantMailAccount extends Model
 {
-    /** @use HasFactory<MailAccountFactory> */
+    /** @use HasFactory<AssistantMailAccountFactory> */
     use HasFactory;
 
-    protected static function newFactory(): MailAccountFactory
+    protected static function newFactory(): AssistantMailAccountFactory
     {
-        return MailAccountFactory::new();
+        return AssistantMailAccountFactory::new();
     }
 
     /**
@@ -42,7 +42,7 @@ class MailAccount extends Model
     {
         // Same pattern as Assistant::owner_id — the form never shows user_id at all, a person
         // only ever manages their own accounts (see MailAccountResource::getEloquentQuery()).
-        static::creating(function (MailAccount $account): void {
+        static::creating(function (AssistantMailAccount $account): void {
             $account->user_id ??= auth()->id();
         });
     }

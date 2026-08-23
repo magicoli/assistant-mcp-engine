@@ -3,7 +3,7 @@
 namespace Magicoli\AssistantMcpEngine\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Magicoli\AssistantMcpEngine\Models\MailAccount;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 
 trait HasMailAccounts
 {
@@ -14,6 +14,6 @@ trait HasMailAccounts
      */
     public function mailAccounts(): HasMany
     {
-        return $this->hasMany(MailAccount::class);
+        return $this->hasMany(AssistantMailAccount::class);
     }
 }

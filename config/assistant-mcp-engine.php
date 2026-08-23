@@ -32,19 +32,50 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Tenant model
+    |--------------------------------------------------------------------------
+    |
+    | The consuming app's own tenant model, if it isn't Assistant itself - a static setting, not
+    | something resolved live: migrations and console commands run with no Filament tenant in
+    | scope at all, and every place that needs "the current Assistant" or "the current tenant"
+    | reads this same config rather than each guessing its own way to the same answer.
+    |
+    | Left null (the default), the panel's tenant model IS Assistant - this engine's own
+    | tenancy, nothing to resolve. A host whose tenant is a different model with its own
+    | Assistant (bokit-light's Property, one optional Assistant per property, say) sets this to
+    | that model's class.
+    |
+    */
+
+    'tenant_model' => null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Tenant → Assistant relation
     |--------------------------------------------------------------------------
     |
-    | Filament widgets that need "the current Assistant" (AssistantWidget, ToolsWidget) read it
-    | from Filament::getTenant() via Assistant::resolveFromTenant(). Left null (the default), the
-    | panel's tenant model IS Assistant itself - this engine's own tenancy, nothing to resolve.
-    |
-    | A host whose tenant is a different model with its own Assistant (bokit-light's Property,
-    | one optional Assistant per property, say) sets this to the relation/accessor name on ITS
-    | tenant model that reaches it - 'assistant' for a plain hasOne, most commonly.
+    | Only meaningful alongside tenant_model above. The relation/accessor name on the host's own
+    | tenant model that reaches its Assistant - 'assistant' for a plain hasOne, most commonly.
+    | Assistant::resolveFromTenant() (read by AssistantWidget/ToolsWidget) and Assistant::
+    | tenant() (the inverse direction, read by oauthUrl() for a URL that matches the tenant's own
+    | slug rather than the Assistant's separately-generated one) both use it.
     |
     */
 
     'tenant_assistant_relation' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tenant slug attribute
+    |--------------------------------------------------------------------------
+    |
+    | Only meaningful alongside tenant_model above. The attribute Assistant::oauthUrl() reads the
+    | slug from on the host's own tenant record, so the MCP URL matches the same slug the tenant
+    | is reachable at everywhere else in the host app (Filament's own ->tenant(..., slugAttribute:
+    | ...) is usually the same value) rather than the Assistant's own separately-generated one.
+    |
+    */
+
+    'tenant_slug_attribute' => 'slug',
 
 ];

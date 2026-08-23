@@ -5,7 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\Memory;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -55,7 +55,7 @@ class CreateMemoryTool extends Tool
 
         $name = $request->string('name')->value();
 
-        $memory = new Memory([
+        $memory = new AssistantMemory([
             'owner_user_id' => $owner === 'assistant' ? null : $this->user->getAuthIdentifier(),
             'owner_assistant_id' => $owner === 'assistant' ? $this->assistant->getKey() : null,
             'assistant_id' => ($owner === 'assistant' ? null : $request->integer('assistant_id')) ?: null,

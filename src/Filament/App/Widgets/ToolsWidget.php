@@ -32,7 +32,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
  */
 class ToolsWidget extends Widget
 {
-    protected static ?int $sort = -1;
+    // protected static ?int $sort = -1;
 
     // Filament widgets lazy-load by default (a placeholder first, the real content fetched via
     // a follow-up Livewire request) — this list is cheap and has nothing to wait for, and a
@@ -70,7 +70,7 @@ class ToolsWidget extends Widget
             // Active state and the visible tool list are computed per-tool, not
             // assumed uniform across the group: every Mail tool shares one identical
             // condition (so this reduces to the old per-group behavior there), but
-            // Skill's create_skill is deliberately ungated while get_skill/update_skill
+            // AssistantSkill's create_skill is deliberately ungated while get_skill/update_skill
             // aren't — a group can have some active tools and some inactive ones.
             ->map(function (Collection $tools) use ($strict): array {
                 $activeTools = $tools->filter(fn (Tool $tool): bool => $tool->isActive($strict));

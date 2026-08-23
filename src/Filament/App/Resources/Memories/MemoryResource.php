@@ -15,22 +15,22 @@ use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Pages\ViewMemory
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Schemas\MemoryForm;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Schemas\MemoryInfolist;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Tables\MemoriesTable;
-use Magicoli\AssistantMcpEngine\Models\Memory;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 
 /**
  * Deliberately a separate resource from Skills, own nav entry — never merged into or
- * nested under it. Skills are deliberate, human-curated reference content; Memory is
+ * nested under it. Skills are deliberate, human-curated reference content; AssistantMemory is
  * what the assistant learns and saves on its own initiative during conversations. See
- * App\Models\Memory's own docblock for the full distinction.
+ * App\Models\AssistantMemory's own docblock for the full distinction.
  */
 class MemoryResource extends Resource
 {
-    protected static ?string $model = Memory::class;
+    protected static ?string $model = AssistantMemory::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'ri-brain-line';
 
     /**
-     * Memory has a relation literally named `assistant()` — but that's the scope
+     * AssistantMemory has a relation literally named `assistant()` — but that's the scope
      * restriction on a user-owned memory (see the migration's own comment), not
      * tenancy. Leaving $isScopedToTenant at Filament's default true would NOT throw
      * (unlike MailAccountResource's own documented crash, which has no such relation
@@ -55,7 +55,7 @@ class MemoryResource extends Resource
      * Visible here: the current user's own memories, plus assistant-owned memories for
      * assistants they administer. A plain team member never sees an assistant-owned
      * memory in this resource — it still silently applies to their own conversations
-     * (see Memory::forContext()), same as app-wide SMTP settings apply without every
+     * (see AssistantMemory::forContext()), same as app-wide SMTP settings apply without every
      * user managing them.
      */
     public static function getEloquentQuery(): Builder

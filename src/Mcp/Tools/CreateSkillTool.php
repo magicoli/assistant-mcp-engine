@@ -15,7 +15,7 @@ use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\Skill;
+use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 /**
  * Deliberately ungated (no depends()) — always registered, since the whole point is
@@ -53,7 +53,7 @@ class CreateSkillTool extends Tool
 
         $name = $request->string('name')->value();
 
-        $skill = new Skill([
+        $skill = new AssistantSkill([
             'owner_user_id' => $owner === 'assistant' ? null : $this->user->getAuthIdentifier(),
             'owner_assistant_id' => $owner === 'assistant' ? $this->assistant->getKey() : null,
             'assistant_id' => ($owner === 'assistant' ? null : $request->integer('assistant_id')) ?: null,

@@ -21,7 +21,7 @@ use Laravel\Ai\Responses\QueuedAgentResponse;
 use Livewire\Attributes\Renderless;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Jobs\Ai\ClassifyingBroadcastAgent;
-use Magicoli\AssistantMcpEngine\Models\AiModelOption;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
@@ -228,11 +228,11 @@ class Chat extends Page
      * $this->form->getState(), which would also run 'message''s own required() validation on
      * every render (getProviderLabel()/getModel() are called from the header, not just send()).
      */
-    private function selectedModelOption(): ?AiModelOption
+    private function selectedModelOption(): ?AssistantAiModelOption
     {
         $id = $this->data['model_option_id'] ?? null;
 
-        return $id ? AiModelOption::find($id) : null;
+        return $id ? AssistantAiModelOption::find($id) : null;
     }
 
     public function form(Schema $schema): Schema
@@ -265,15 +265,15 @@ class Chat extends Page
                 Flex::make([
                     // A per-conversation override, not a saved preference — resets to the
                     // resolved default (see resolvedProviderAndModel()) every fresh page load.
-                    // The list itself is app-wide (AiModelOption isn't tenant-scoped — every
+                    // The list itself is app-wide (AssistantAiModelOption isn't tenant-scoped — every
                     // assistant picks from the same admin-curated set); the default/failover
                     // rows are always in it regardless of their own is_available.
                     Select::make('model_option_id')
                         ->grow(false)
                         ->hiddenLabel()
                         ->placeholder(fn (): string => __('chat.model_default', ['model' => $this->getProviderLabel().'/'.($this->getModel() ?? '?')]))
-                        ->options(fn (): array => AiModelOption::availableForAssistants()->get()
-                            ->mapWithKeys(fn (AiModelOption $option): array => [
+                        ->options(fn (): array => AssistantAiModelOption::availableForAssistants()->get()
+                            ->mapWithKeys(fn (AssistantAiModelOption $option): array => [
                                 $option->id => match (true) {
                                     $option->is_default => __('chat.model_option_default', ['label' => $option->display_label]),
                                     $option->is_failover => __('chat.model_option_failover', ['label' => $option->display_label]),
@@ -360,7 +360,7 @@ class Chat extends Page
     /**
      * The resolved provider/model first (the per-conversation picker if one was chosen, else
      * ResolveAiModel's own assistant/user/app cascade) — then the app's own designated
-     * failover row (AiModelOption::failoverOption(), via ResolveAiModel::failover()), if one is
+     * failover row (AssistantAiModelOption::failoverOption(), via ResolveAiModel::failover()), if one is
      * configured and isn't the same provider as the primary. Only a rate limit or provider
      * outage on the primary ever reaches it; anything else fails outright, same as today.
      *

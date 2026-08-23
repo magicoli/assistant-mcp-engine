@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Magicoli\AssistantMcpEngine\Database\Factories\AiModelOptionFactory;
+use Magicoli\AssistantMcpEngine\Database\Factories\AssistantAiModelOptionFactory;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 
 /**
@@ -19,14 +19,14 @@ use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
  * 'is_available', which only governs the OTHER rows.
  */
 #[Fillable(['label', 'provider', 'model', 'is_available'])]
-class AiModelOption extends Model
+class AssistantAiModelOption extends Model
 {
-    /** @use HasFactory<AiModelOptionFactory> */
+    /** @use HasFactory<AssistantAiModelOptionFactory> */
     use HasFactory;
 
-    protected static function newFactory(): AiModelOptionFactory
+    protected static function newFactory(): AssistantAiModelOptionFactory
     {
-        return AiModelOptionFactory::new();
+        return AssistantAiModelOptionFactory::new();
     }
 
     protected function casts(): array

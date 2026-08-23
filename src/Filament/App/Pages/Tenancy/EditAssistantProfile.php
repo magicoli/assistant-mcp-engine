@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 use Laravel\Passport\Token;
 use Magicoli\AssistantMcpEngine\Filament\Concerns\AssistantContextFields;
 use Magicoli\AssistantMcpEngine\Filament\Concerns\CuratedAiModelField;
-use Magicoli\AssistantMcpEngine\Models\AiModelOption;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
@@ -98,7 +98,7 @@ class EditAssistantProfile extends EditTenantProfile
                             ->label(__('assistants.profile.mcp_oauth_label'))
                             ->helperText(__('assistants.profile.mcp_oauth_helper'))
                             ->afterStateHydrated(fn (TextInput $component) => $component->state(
-                                url("/mcp/{$assistant->slug}/personal-assistant")
+                                $assistant->oauthUrl()
                             ))
                             ->dehydrated(false)
                             ->readOnly()
@@ -140,7 +140,7 @@ class EditAssistantProfile extends EditTenantProfile
                             ->label(__('assistants.profile.mcp_config'))
                             ->helperText(new HtmlString(
                                 e(__('assistants.profile.mcp_config_helper')).' '.
-                                '<a href="'.e(route('filament.app.pages.edit-profile', ['tenant' => $assistant->slug])).'">'.
+                                '<a href="'.e(route('filament.app.pages.edit-profile', ['tenant' => $this->tenant])).'">'.
                                 e(__('assistants.profile.mcp_token_link')).'</a>'
                             ))
                             ->copyable()
@@ -150,7 +150,7 @@ class EditAssistantProfile extends EditTenantProfile
                             // for one. state()/getStateUsing() is an Entry's own equivalent: a
                             // computed value read straight at render time.
                             ->state(function () use ($assistant): string {
-                                $url = url("/mcp/{$assistant->slug}/personal-assistant");
+                                $url = $assistant->oauthUrl();
                                 $args = ['mcp-remote@latest'];
 
                                 if (app()->isLocal()) {
@@ -176,12 +176,14 @@ class EditAssistantProfile extends EditTenantProfile
     }
 
     /**
-     * $this->tenant (EditTenantProfile's own property, set in mount()) is typed ?Model — always
-     * really an Assistant here, the only tenant model this app has.
+     * $this->tenant (EditTenantProfile's own property, set in mount()) is typed ?Model — the
+     * panel's own tenant model, which may or may not be Assistant itself (see config(
+     * 'assistant-mcp-engine.tenant_model')). Always resolvable here in practice: this page is
+     * only ever reached through the tenant menu of a panel that already has a tenant in scope.
      */
     private function assistant(): Assistant
     {
-        return $this->tenant;
+        return Assistant::resolveFromTenant($this->tenant);
     }
 
     /**
@@ -201,7 +203,7 @@ class EditAssistantProfile extends EditTenantProfile
 
         [$provider, $model] = $result;
 
-        $label = AiModelOption::where('provider', $provider)->where('model', $model)->first()?->display_label
+        $label = AssistantAiModelOption::where('provider', $provider)->where('model', $model)->first()?->display_label
             ?? (AiProviderOptions::options()[$provider] ?? $provider).($model ? "/{$model}" : '');
 
         return __('common.inherited_value', ['value' => $label]);

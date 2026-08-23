@@ -6,7 +6,7 @@ use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMemory;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\Memory;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -28,7 +28,7 @@ class GetMemoryTool extends Tool
     public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null)
     {
         $this->depends(
-            fn (): bool => $this->user && Memory::forContext($this->user, $this->assistant)->isNotEmpty(),
+            fn (): bool => $this->user && AssistantMemory::forContext($this->user, $this->assistant)->isNotEmpty(),
             __('tools.groups.memory.unavailable_reason'),
         );
     }

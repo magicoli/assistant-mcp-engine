@@ -83,7 +83,7 @@ class Assistant extends Model implements HasAvatar, HasMedia
      * exists yet (every other team member shares the same Spatie 'member' role, see
      * RegisterAssistant::handleRegistration()). Its own method, not an alias for
      * isOwnedBy(), so a future admin-role tier only has to change this definition —
-     * every caller (Skill::canBeEditedBy(), SkillResource, the skill MCP tools) stays
+     * every caller (AssistantSkill::canBeEditedBy(), SkillResource, the skill MCP tools) stays
      * correct without touching any of them.
      */
     public function isAdministeredBy(AssistantUser $user): bool
@@ -125,22 +125,41 @@ class Assistant extends Model implements HasAvatar, HasMedia
         return cascade_merge($default, data_get($this->options, $key));
     }
 
-    /** Skills this assistant owns — see Skill::forContext() for who a skill actually applies to. */
+    /** Skills this assistant owns — see AssistantSkill::forContext() for who a skill actually applies to. */
     public function skills(): HasMany
     {
-        return $this->hasMany(Skill::class, 'owner_assistant_id');
+        return $this->hasMany(AssistantSkill::class, 'owner_assistant_id');
     }
 
-    /** Memories this assistant owns — see Memory::forContext() for who a memory actually applies to. */
+    /** Memories this assistant owns — see AssistantMemory::forContext() for who a memory actually applies to. */
     public function memories(): HasMany
     {
-        return $this->hasMany(Memory::class, 'owner_assistant_id');
+        return $this->hasMany(AssistantMemory::class, 'owner_assistant_id');
     }
 
     /** Same URL shape as EditAssistantProfile's own mcp_oauth_url field. */
+    /**
+     * The tenant's own slug when one is configured, not this Assistant's separately-generated
+     * one - otherwise the same conceptual thing is reachable at two different, unrelated-looking
+     * URLs (bokit-light's tenant at /app/mosaiques, its MCP server at /mcp/gites-mosaiques/...,
+     * "gites-mosaiques" being the Assistant's own name-derived slug, not the property's).
+     */
     public function oauthUrl(): string
     {
-        return url("/mcp/{$this->slug}/personal-assistant");
+        return url('/mcp/'.$this->urlSlug().'/personal-assistant');
+    }
+
+    private function urlSlug(): string
+    {
+        $tenant = $this->tenant();
+
+        if (! $tenant) {
+            return $this->slug;
+        }
+
+        $slugAttribute = config('assistant-mcp-engine.tenant_slug_attribute', 'slug');
+
+        return $tenant->{$slugAttribute} ?? $this->slug;
     }
 
     /**
@@ -205,6 +224,29 @@ class Assistant extends Model implements HasAvatar, HasMedia
         $resolved = $tenant->{$relation};
 
         return $resolved instanceof self ? $resolved : null;
+    }
+
+    /**
+     * The inverse of resolveFromTenant(): the host's own tenant record this Assistant belongs
+     * to, or null in the generic case (this Assistant IS the tenant, or the host never
+     * configured tenant_model at all). Derives the foreign key from the SAME
+     * tenant_assistant_relation the forward direction already uses, rather than a second config
+     * key to keep in sync with it - $tenantModel->{$relation}() is the hasOne Assistant::
+     * resolveFromTenant() calls, and a hasOne's own foreign key is exactly the column this
+     * Assistant stores the tenant's id under.
+     */
+    public function tenant(): ?Model
+    {
+        $tenantModelClass = config('assistant-mcp-engine.tenant_model');
+        $relation = config('assistant-mcp-engine.tenant_assistant_relation');
+
+        if (! $tenantModelClass || ! $relation) {
+            return null;
+        }
+
+        $foreignKey = (new $tenantModelClass)->{$relation}()->getForeignKeyName();
+
+        return $tenantModelClass::find($this->{$foreignKey});
     }
 
     /**

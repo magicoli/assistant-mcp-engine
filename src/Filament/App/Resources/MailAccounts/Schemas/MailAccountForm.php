@@ -17,7 +17,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
-use Magicoli\AssistantMcpEngine\Models\MailAccount;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 use Magicoli\AssistantMcpEngine\Support\MailAutodiscovery;
 use Magicoli\AssistantMcpEngine\Support\MailProviderPresets;
 use Throwable;
@@ -267,7 +267,7 @@ class MailAccountForm
                     // password from ever reaching the form in the first place. UserForm
                     // gets away without that because User::password uses the 'hashed'
                     // cast (the getter returns a bcrypt hash, never the real password) —
-                    // MailAccount's 'encrypted' cast getter returns the real plaintext.
+                    // AssistantMailAccount's 'encrypted' cast getter returns the real plaintext.
                     ->dehydrated(fn (?string $state): bool => filled($state))
                     ->placeholder(fn (string $operation): ?string => $operation === 'create' ? null : __('mail_accounts.password_placeholder'))
                     ->live(onBlur: true)
@@ -297,7 +297,7 @@ class MailAccountForm
             ->label(fn ($livewire) => $livewire->imapVerified ? __('mail_accounts.verified') : __('mail_accounts.test_connection'))
             ->icon(fn ($livewire) => $livewire->imapVerified ? 'ri-checkbox-circle-fill' : null)
             ->color(fn ($livewire) => $livewire->imapVerified ? 'success' : 'gray')
-            ->action(function (Get $get, Set $set, $livewire, ?MailAccount $record): void {
+            ->action(function (Get $get, Set $set, $livewire, ?AssistantMailAccount $record): void {
                 $password = filled($get('imap_password')) ? $get('imap_password') : $record?->imap_password;
 
                 try {
@@ -372,14 +372,14 @@ class MailAccountForm
 
     /**
      * $required is false for ApplicationSettings: a blank app-wide SMTP override is a
-     * valid, expected state (falls through to config('mail.*')), unlike a MailAccount
+     * valid, expected state (falls through to config('mail.*')), unlike an AssistantMailAccount
      * with no working SMTP, which is useless — so the fields themselves stay optional
      * there. The verify-before-save gate is a separate, unrelated concern:
      * ApplicationSettings has no such gate wired at all right now (see its own
      * class docblock), only the "Test SMTP" button this section already carries.
      *
      * Same flag also gates the config('mail.mailers.smtp.*') placeholders: a
-     * MailAccount has no config-level fallback to name, blank there just means "not
+     * AssistantMailAccount has no config-level fallback to name, blank there just means "not
      * filled in yet", not "will use this other value instead".
      */
     public static function makeSectionSmtp(Schema $schema, bool $required = true): Section
@@ -447,7 +447,7 @@ class MailAccountForm
             ->label(fn ($livewire) => $livewire->smtpVerified ? __('mail_accounts.verified') : __('mail_accounts.test_connection'))
             ->icon(fn ($livewire) => $livewire->smtpVerified ? 'ri-checkbox-circle-fill' : null)
             ->color(fn ($livewire) => $livewire->smtpVerified ? 'success' : 'gray')
-            ->action(function (Get $get, $livewire, ?MailAccount $record): void {
+            ->action(function (Get $get, $livewire, ?AssistantMailAccount $record): void {
                 $password = filled($get('smtp_password')) ? $get('smtp_password') : $record?->smtp_password;
 
                 try {

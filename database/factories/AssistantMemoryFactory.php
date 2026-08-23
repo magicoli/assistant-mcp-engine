@@ -5,18 +5,18 @@ namespace Magicoli\AssistantMcpEngine\Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\Memory;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 
 /**
- * @extends Factory<Memory>
+ * @extends Factory<AssistantMemory>
  */
-class MemoryFactory extends Factory
+class AssistantMemoryFactory extends Factory
 {
-    protected $model = Memory::class;
+    protected $model = AssistantMemory::class;
 
     /**
      * Default state is user-owned — see forAssistant() for the other side of the
-     * exclusive-ownership invariant enforced by Memory::booted().
+     * exclusive-ownership invariant enforced by AssistantMemory::booted().
      *
      * @return array<string, mixed>
      */
@@ -54,7 +54,7 @@ class MemoryFactory extends Factory
         ]);
     }
 
-    /** Assistant-owned instead of user-owned — see Memory::booted() for the exclusivity rule. */
+    /** Assistant-owned instead of user-owned — see AssistantMemory::booted() for the exclusivity rule. */
     public function forAssistant(?Assistant $assistant = null): static
     {
         return $this->state(fn (array $attributes): array => [

@@ -6,7 +6,7 @@ use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Magicoli\AssistantMcpEngine\Models\Memory;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Support\LocalizedDate;
 
 class MemoryInfolist
@@ -44,14 +44,14 @@ class MemoryInfolist
                     ->schema([
                         TextEntry::make('owner')
                             ->label(__('memories.owner_type'))
-                            ->state(fn (Memory $record): string => $record->owner_assistant_id !== null
+                            ->state(fn (AssistantMemory $record): string => $record->owner_assistant_id !== null
                                 ? __('memories.owner_type_assistant')
                                 : __('memories.owner_type_me'))
                             ->badge(),
                         TextEntry::make('assistant.name')
                             ->label(__('memories.scope'))
                             ->placeholder(__('memories.scope_all_assistants'))
-                            ->visible(fn (Memory $record): bool => $record->owner_assistant_id === null),
+                            ->visible(fn (AssistantMemory $record): bool => $record->owner_assistant_id === null),
                     ]),
                 Section::make(__('memories.content'))
                     ->aside()

@@ -3,7 +3,7 @@
 namespace Magicoli\AssistantMcpEngine\Mcp\Concerns;
 
 use Laravel\Mcp\Request;
-use Magicoli\AssistantMcpEngine\Models\MailAccount;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 
 /**
  * Shared by every mail tool that operates on one account: resolves it scoped to the
@@ -12,7 +12,7 @@ use Magicoli\AssistantMcpEngine\Models\MailAccount;
  */
 trait ResolvesMailAccount
 {
-    protected function resolveMailAccount(Request $request): ?MailAccount
+    protected function resolveMailAccount(Request $request): ?AssistantMailAccount
     {
         return $this->user->mailAccounts()->find($request->integer('mail_account_id'));
     }

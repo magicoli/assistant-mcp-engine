@@ -9,7 +9,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Magicoli\AssistantMcpEngine\Models\Skill;
+use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 use Magicoli\AssistantMcpEngine\Support\LocalizedDate;
 
 class SkillsTable
@@ -28,7 +28,7 @@ class SkillsTable
                     ->searchable(),
                 TextColumn::make('owner')
                     ->label(__('skills.owner_type'))
-                    ->state(fn (Skill $record): string => $record->owner_assistant_id !== null
+                    ->state(fn (AssistantSkill $record): string => $record->owner_assistant_id !== null
                         ? __('skills.owner_type_assistant')
                         : __('skills.owner_type_me'))
                     ->badge(),
@@ -43,11 +43,11 @@ class SkillsTable
             ])
             ->recordActions([
                 Action::make('toggleActive')
-                    ->label(fn (Skill $record): string => $record->is_active ? __('skills.active') : __('skills.inactive'))
+                    ->label(fn (AssistantSkill $record): string => $record->is_active ? __('skills.active') : __('skills.inactive'))
                     ->hiddenLabel()
-                    ->icon(fn (Skill $record): string => $record->is_active ? 'ri-toggle-fill' : 'ri-toggle-line')
-                    ->color(fn (Skill $record): string => $record->is_active ? 'success' : 'gray')
-                    ->action(fn (Skill $record) => $record->update(['is_active' => ! $record->is_active])),
+                    ->icon(fn (AssistantSkill $record): string => $record->is_active ? 'ri-toggle-fill' : 'ri-toggle-line')
+                    ->color(fn (AssistantSkill $record): string => $record->is_active ? 'success' : 'gray')
+                    ->action(fn (AssistantSkill $record) => $record->update(['is_active' => ! $record->is_active])),
                 ViewAction::make()->hiddenLabel(),
                 EditAction::make()->hiddenLabel(),
                 // A quick-glance/quick-toggle row action instead of a static column —

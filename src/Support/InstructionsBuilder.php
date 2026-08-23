@@ -7,8 +7,8 @@ use Illuminate\Support\Str;
 use Locale;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\Memory;
-use Magicoli\AssistantMcpEngine\Models\Skill;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
+use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 /**
  * The one place the assistant's system prompt is assembled — from config/prompts.php's template
@@ -87,11 +87,11 @@ class InstructionsBuilder
     }
 
     /**
-     * Tier 1 of Skill's own "progressive disclosure" — each skill's short description,
+     * Tier 1 of AssistantSkill's own "progressive disclosure" — each skill's short description,
      * always present here so the model knows WHEN one is relevant without a round trip;
      * the full content (tier 2) is only fetched via the get_skill tool once it actually
      * is. $user is nullable here (build(null, null) is a real path — MCP with no route
-     * context) even though Skill::forContext() itself requires one.
+     * context) even though AssistantSkill::forContext() itself requires one.
      */
     private static function skills(?Assistant $assistant, ?AssistantUser $user): string
     {
@@ -99,20 +99,20 @@ class InstructionsBuilder
             return '';
         }
 
-        $skills = Skill::forContext($user, $assistant);
+        $skills = AssistantSkill::forContext($user, $assistant);
 
         if ($skills->isEmpty()) {
             return '';
         }
 
         return config('prompts.skills_intro')."\n"
-            .$skills->map(fn (Skill $skill): string => "- **{$skill->name}** (id {$skill->id}): {$skill->description}")->implode("\n");
+            .$skills->map(fn (AssistantSkill $skill): string => "- **{$skill->name}** (id {$skill->id}): {$skill->description}")->implode("\n");
     }
 
     /**
      * Same tier-1 progressive-disclosure shape as skills() above, but grouped by
-     * category — Memory is what the assistant learns and saves on its own initiative
-     * (see Memory's own docblock for the full distinction from Skill), and
+     * category — AssistantMemory is what the assistant learns and saves on its own initiative
+     * (see AssistantMemory's own docblock for the full distinction from AssistantSkill), and
      * grouping by category makes it easier for the model to scan the categories that
      * relate to whatever's actually being discussed right now, rather than a flat list.
      *
@@ -128,7 +128,7 @@ class InstructionsBuilder
 
         $watch = config('prompts.memories_watch');
 
-        $memories = Memory::forContext($user, $assistant);
+        $memories = AssistantMemory::forContext($user, $assistant);
 
         if ($memories->isEmpty()) {
             return $watch;
@@ -136,7 +136,7 @@ class InstructionsBuilder
 
         $body = $memories->groupBy('category')->map(
             fn (Collection $group, string $category): string => "- {$category}:\n".$group
-                ->map(fn (Memory $memory): string => "  - **{$memory->name}** (id {$memory->id}): {$memory->description}")
+                ->map(fn (AssistantMemory $memory): string => "  - **{$memory->name}** (id {$memory->id}): {$memory->description}")
                 ->implode("\n")
         )->implode("\n");
 

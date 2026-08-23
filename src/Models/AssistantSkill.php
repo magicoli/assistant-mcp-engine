@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use InvalidArgumentException;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
-use Magicoli\AssistantMcpEngine\Database\Factories\SkillFactory;
+use Magicoli\AssistantMcpEngine\Database\Factories\AssistantSkillFactory;
 
 /**
  * Belongs to exactly one of a User or an Assistant, never both, never neither — see
@@ -21,14 +21,14 @@ use Magicoli\AssistantMcpEngine\Database\Factories\SkillFactory;
  * into, and canBeEditedBy() for who's allowed to change one.
  */
 #[Fillable(['owner_user_id', 'owner_assistant_id', 'assistant_id', 'name', 'slug', 'description', 'content', 'is_active'])]
-class Skill extends Model
+class AssistantSkill extends Model
 {
-    /** @use HasFactory<SkillFactory> */
+    /** @use HasFactory<AssistantSkillFactory> */
     use HasFactory;
 
-    protected static function newFactory(): SkillFactory
+    protected static function newFactory(): AssistantSkillFactory
     {
-        return SkillFactory::new();
+        return AssistantSkillFactory::new();
     }
 
     protected function casts(): array
@@ -38,10 +38,10 @@ class Skill extends Model
 
     protected static function booted(): void
     {
-        static::saving(function (Skill $skill): void {
+        static::saving(function (AssistantSkill $skill): void {
             throw_if(
                 filled($skill->owner_user_id) === filled($skill->owner_assistant_id),
-                new InvalidArgumentException('A Skill must have exactly one of owner_user_id or owner_assistant_id set.')
+                new InvalidArgumentException('An AssistantSkill must have exactly one of owner_user_id or owner_assistant_id set.')
             );
 
             throw_if(
@@ -57,7 +57,7 @@ class Skill extends Model
      * NULL to a unique index), so it's done here instead, with whereNull()/where()
      * chosen per column so an actual NULL correctly matches another NULL.
      */
-    private static function duplicateSlugQuery(Skill $skill): Builder
+    private static function duplicateSlugQuery(AssistantSkill $skill): Builder
     {
         return static::query()
             ->where('slug', $skill->slug)
@@ -99,7 +99,7 @@ class Skill extends Model
      * reach here after that's already been checked elsewhere; a new caller must check
      * it itself before relying on this.
      *
-     * @return Collection<int, Skill>
+     * @return Collection<int, AssistantSkill>
      */
     public static function forContext(AssistantUser $user, ?Assistant $assistant): Collection
     {

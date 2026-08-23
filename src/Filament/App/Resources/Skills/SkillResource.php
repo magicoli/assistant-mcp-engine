@@ -15,16 +15,16 @@ use Magicoli\AssistantMcpEngine\Filament\App\Resources\Skills\Pages\ViewSkill;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Skills\Schemas\SkillForm;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Skills\Schemas\SkillInfolist;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Skills\Tables\SkillsTable;
-use Magicoli\AssistantMcpEngine\Models\Skill;
+use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 class SkillResource extends Resource
 {
-    protected static ?string $model = Skill::class;
+    protected static ?string $model = AssistantSkill::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'ri-file-ai-line';
 
     /**
-     * Skill has a relation literally named `assistant()` — but that's the scope
+     * AssistantSkill has a relation literally named `assistant()` — but that's the scope
      * restriction on a user-owned skill (see the migration's own comment), not
      * tenancy. Leaving $isScopedToTenant at Filament's default true would NOT throw
      * (unlike MailAccountResource's own documented crash, which has no such relation
@@ -49,7 +49,7 @@ class SkillResource extends Resource
      * Visible here: the current user's own skills, plus assistant-owned skills for
      * assistants they administer. A plain team member never sees an assistant-owned
      * skill in this resource — it still silently applies to their own conversations
-     * (see Skill::forContext()), same as app-wide SMTP settings apply without every
+     * (see AssistantSkill::forContext()), same as app-wide SMTP settings apply without every
      * user managing them.
      */
     public static function getEloquentQuery(): Builder

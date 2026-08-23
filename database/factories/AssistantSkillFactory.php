@@ -5,18 +5,18 @@ namespace Magicoli\AssistantMcpEngine\Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\Skill;
+use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 /**
- * @extends Factory<Skill>
+ * @extends Factory<AssistantSkill>
  */
-class SkillFactory extends Factory
+class AssistantSkillFactory extends Factory
 {
-    protected $model = Skill::class;
+    protected $model = AssistantSkill::class;
 
     /**
      * Default state is user-owned — see forAssistant() for the other side of the
-     * exclusive-ownership invariant enforced by Skill::booted().
+     * exclusive-ownership invariant enforced by AssistantSkill::booted().
      *
      * @return array<string, mixed>
      */
@@ -46,7 +46,7 @@ class SkillFactory extends Factory
         ]);
     }
 
-    /** Assistant-owned instead of user-owned — see Skill::booted() for the exclusivity rule. */
+    /** Assistant-owned instead of user-owned — see AssistantSkill::booted() for the exclusivity rule. */
     public function forAssistant(?Assistant $assistant = null): static
     {
         return $this->state(fn (array $attributes): array => [

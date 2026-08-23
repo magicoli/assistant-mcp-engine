@@ -13,22 +13,22 @@ use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\Pages\ListMa
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\Schemas\MailAccountForm;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\Tables\MailAccountsTable;
 use Magicoli\AssistantMcpEngine\Filament\Concerns\HasCountAwareNavigationLabel;
-use Magicoli\AssistantMcpEngine\Models\MailAccount;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 
 class MailAccountResource extends Resource
 {
     use HasCountAwareNavigationLabel;
 
-    protected static ?string $model = MailAccount::class;
+    protected static ?string $model = AssistantMailAccount::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'ri-mail-ai-line';
 
     /**
-     * MailAccount belongs to a User, not to this panel's tenant (Assistant) — without this,
+     * AssistantMailAccount belongs to a User, not to this panel's tenant (Assistant) — without this,
      * Filament::registerTenancyModelGlobalScope() (run unconditionally for every resource on a
-     * tenanted panel) adds a scope expecting an "assistant" relationship on MailAccount, which
+     * tenanted panel) adds a scope expecting an "assistant" relationship on AssistantMailAccount, which
      * doesn't exist, and every query on this resource throws:
-     * "The model [App\Models\MailAccount] does not have a relationship named [assistant]".
+     * "The model [App\Models\AssistantMailAccount] does not have a relationship named [assistant]".
      * Scoped by user_id below instead — see getEloquentQuery().
      */
     protected static bool $isScopedToTenant = false;

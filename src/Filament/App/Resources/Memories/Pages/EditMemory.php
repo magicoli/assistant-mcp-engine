@@ -36,7 +36,7 @@ class EditMemory extends EditRecord
     /**
      * owner_type is a virtual field (see MemoryForm) with no column of its own — derived
      * here from whichever of the two real owner columns is actually set, the same
-     * "exactly one" invariant Memory::booted() enforces.
+     * "exactly one" invariant AssistantMemory::booted() enforces.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

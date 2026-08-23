@@ -16,7 +16,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
  */
 class AssistantWidget extends Widget
 {
-    protected static ?int $sort = -3;
+    // protected static ?int $sort = -3;
 
     protected static bool $isLazy = false;
 

@@ -10,7 +10,7 @@ use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Magicoli\AssistantMcpEngine\Models\Memory;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Support\LocalizedDate;
 
 class MemoriesTable
@@ -34,7 +34,7 @@ class MemoriesTable
                     ->searchable(),
                 TextColumn::make('owner')
                     ->label(__('memories.owner_type'))
-                    ->state(fn (Memory $record): string => $record->owner_assistant_id !== null
+                    ->state(fn (AssistantMemory $record): string => $record->owner_assistant_id !== null
                         ? __('memories.owner_type_assistant')
                         : __('memories.owner_type_me'))
                     ->badge(),
@@ -59,11 +59,11 @@ class MemoriesTable
                 // Filament has no dedicated "switch" action component, so a button whose
                 // own icon/label/color reflect current state is the standard equivalent.
                 Action::make('toggleActive')
-                    ->label(fn (Memory $record): string => $record->is_active ? __('memories.active') : __('memories.inactive'))
+                    ->label(fn (AssistantMemory $record): string => $record->is_active ? __('memories.active') : __('memories.inactive'))
                     ->hiddenLabel()
-                    ->icon(fn (Memory $record): string => $record->is_active ? 'ri-toggle-fill' : 'ri-toggle-line')
-                    ->color(fn (Memory $record): string => $record->is_active ? 'success' : 'gray')
-                    ->action(fn (Memory $record) => $record->update(['is_active' => ! $record->is_active])),
+                    ->icon(fn (AssistantMemory $record): string => $record->is_active ? 'ri-toggle-fill' : 'ri-toggle-line')
+                    ->color(fn (AssistantMemory $record): string => $record->is_active ? 'success' : 'gray')
+                    ->action(fn (AssistantMemory $record) => $record->update(['is_active' => ! $record->is_active])),
                 ViewAction::make()->hiddenLabel(),
                 EditAction::make()->hiddenLabel(),
             ])
