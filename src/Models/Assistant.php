@@ -2,7 +2,6 @@
 
 namespace Magicoli\AssistantMcpEngine\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,13 +16,20 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantFactory;
 use Magicoli\AssistantMcpEngine\Models\Concerns\HasAvatarMedia;
 use Spatie\MediaLibrary\HasMedia;
 
-#[Fillable(['name', 'slug', 'owner_id', 'options'])]
 class Assistant extends Model implements HasAvatar, HasMedia
 {
     use HasAvatarMedia;
 
     /** @use HasFactory<AssistantFactory> */
     use HasFactory;
+
+    /**
+     * The standard property, not #[Fillable(...)]: that attribute isn't read by Laravel 12 at
+     * all (confirmed live - Illuminate\Database\Eloquent\Attributes\Fillable doesn't exist in
+     * the framework as of 12.67, the latest release as this was written), so Assistant::create()
+     * always threw MassAssignmentException regardless of what the attribute listed.
+     */
+    protected $fillable = ['name', 'slug', 'owner_id', 'options'];
 
     protected static function newFactory(): AssistantFactory
     {
@@ -238,24 +244,10 @@ class Assistant extends Model implements HasAvatar, HasMedia
             return null;
         }
 
-        $existing = static::where('owner_id', $user->getAuthIdentifier())->first();
-
-        if ($existing) {
-            return $existing;
-        }
-
-        // Not firstOrCreate()/create(): the #[Fillable(...)] attribute this class declares its
-        // mass-assignable fields with isn't read by every Laravel version (confirmed live on at
-        // least one - Attribute-based fillable is newer than the mass-assignment check itself),
-        // so create() can throw MassAssignmentException even for fields the attribute lists.
-        // Setting attributes directly and saving sidesteps guarding entirely, the same way this
-        // engine's own migrations already had to for the same reason.
-        $assistant = new self;
-        $assistant->owner_id = $user->getAuthIdentifier();
-        $assistant->name = method_exists($user, 'getAttribute') ? ($user->getAttribute('name') ?? 'Assistant') : 'Assistant';
-        $assistant->save();
-
-        return $assistant;
+        return static::firstOrCreate(
+            ['owner_id' => $user->getAuthIdentifier()],
+            ['name' => method_exists($user, 'getAttribute') ? ($user->getAttribute('name') ?? 'Assistant') : 'Assistant'],
+        );
     }
 
     /**

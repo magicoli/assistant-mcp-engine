@@ -4,23 +4,31 @@ namespace Magicoli\AssistantMcpEngine\Models;
 
 use DirectoryTree\ImapEngine\Laravel\ImapManager;
 use DirectoryTree\ImapEngine\MailboxInterface;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use InvalidArgumentException;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMailAccountFactory;
 
-#[Fillable(['user_id', 'label', 'type', 'context', 'from_name', 'from_address',
-    'imap_host', 'imap_port', 'imap_encryption', 'imap_username', 'imap_password',
-    'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password',
-    'signature', 'templates_folder', 'drafts_folder', 'sent_folder'])]
-#[Hidden(['imap_password', 'smtp_password'])]
 class AssistantMailAccount extends Model
 {
     /** @use HasFactory<AssistantMailAccountFactory> */
     use HasFactory;
+
+    /**
+     * The standard properties, not #[Fillable(...)]/#[Hidden(...)] - see Assistant's own
+     * docblock note on why (neither attribute exists in Laravel at all, not a version-timing
+     * gap - confirmed against the framework's real Attributes namespace, which has ObservedBy/
+     * ScopedBy/UseFactory/etc. but no Fillable or Hidden). $hidden matters here specifically:
+     * without it, imap_password/smtp_password were never actually excluded from array/JSON
+     * serialization despite the attribute claiming to.
+     */
+    protected $fillable = ['user_id', 'label', 'type', 'context', 'from_name', 'from_address',
+        'imap_host', 'imap_port', 'imap_encryption', 'imap_username', 'imap_password',
+        'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password',
+        'signature', 'templates_folder', 'drafts_folder', 'sent_folder'];
+
+    protected $hidden = ['imap_password', 'smtp_password'];
 
     protected static function newFactory(): AssistantMailAccountFactory
     {

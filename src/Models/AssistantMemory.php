@@ -2,7 +2,6 @@
 
 namespace Magicoli\AssistantMcpEngine\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,11 +27,13 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMemoryFactory;
  * A plain string, not a DB enum — adding a new category later is a lang/Select change, not a
  * migration. Deliberately orthogonal to visibility: forContext() never filters by it.
  */
-#[Fillable(['owner_user_id', 'owner_assistant_id', 'assistant_id', 'category', 'name', 'slug', 'description', 'content', 'is_active'])]
 class AssistantMemory extends Model
 {
     /** @use HasFactory<AssistantMemoryFactory> */
     use HasFactory;
+
+    /** The standard property, not #[Fillable(...)] - see Assistant's own docblock note on why. */
+    protected $fillable = ['owner_user_id', 'owner_assistant_id', 'assistant_id', 'category', 'name', 'slug', 'description', 'content', 'is_active'];
 
     protected static function newFactory(): AssistantMemoryFactory
     {

@@ -2,7 +2,6 @@
 
 namespace Magicoli\AssistantMcpEngine\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,11 +19,13 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantSkillFactory;
  * whoever's chatting. See forContext() for the actual visibility rule both collapse
  * into, and canBeEditedBy() for who's allowed to change one.
  */
-#[Fillable(['owner_user_id', 'owner_assistant_id', 'assistant_id', 'name', 'slug', 'description', 'content', 'is_active'])]
 class AssistantSkill extends Model
 {
     /** @use HasFactory<AssistantSkillFactory> */
     use HasFactory;
+
+    /** The standard property, not #[Fillable(...)] - see Assistant's own docblock note on why. */
+    protected $fillable = ['owner_user_id', 'owner_assistant_id', 'assistant_id', 'name', 'slug', 'description', 'content', 'is_active'];
 
     protected static function newFactory(): AssistantSkillFactory
     {
