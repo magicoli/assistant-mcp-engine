@@ -24,12 +24,12 @@ if (! function_exists('settings')) {
         $base = data_get(app($settingsClass), $key);
         $base = blank($base) ? config($key, $default) : $base;
 
-        if ($user = auth()->user()) {
+        if (($user = auth()->user()) && method_exists($user, 'option')) {
             $base = $user->option($key, $base);
         }
 
         try {
-            if ($tenant = Filament::getTenant()) {
+            if (($tenant = Filament::getTenant()) && method_exists($tenant, 'option')) {
                 $base = $tenant->option($key, $base);
             }
         } catch (Throwable) {
