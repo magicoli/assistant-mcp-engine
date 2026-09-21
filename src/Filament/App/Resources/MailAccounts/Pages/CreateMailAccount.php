@@ -13,10 +13,8 @@ class CreateMailAccount extends CreateRecord
 
     protected static string $resource = MailAccountResource::class;
 
-    // Both start false (the trait's own default): a brand new account has nothing to be
-    // verified against yet, so nothing survives to prove the IMAP/SMTP fields it's about to
-    // save actually work. disabled() below is the UX guard (the button itself); beforeCreate()
-    // is the real one — see HasMailAccountVerification::guardMailAccountVerified().
+    // Both start false: a new account has nothing to be verified against. disabled() is the UX guard,
+    // beforeCreate() the real one (HasMailAccountVerification::guardMailAccountVerified()).
     protected function getCreateFormAction(): Action
     {
         return parent::getCreateFormAction()
@@ -30,13 +28,9 @@ class CreateMailAccount extends CreateRecord
     }
 
     /**
-     * create(another: true) (Filament\Resources\Pages\CreateRecord) resets the form's own
-     * fields via fillForm() but has no idea $imapVerified/$smtpVerified/$discoveredFolders
-     * exist — those live on this page component (see HasMailAccountVerification), entirely
-     * outside $this->form's state, so they silently carried the PREVIOUS account's verified
-     * status into the next, blank form. Confirmed live: "✓ Vérifié" showing on a form with no
-     * password even typed yet, staying that way until any IMAP field's own afterStateUpdated()
-     * happened to flip it off as a side effect.
+     * create(another: true) resets the form fields but not $imapVerified, $smtpVerified and
+     * $discoveredFolders, which live on this page component: they are reset here so the next blank form
+     * does not inherit the previous account's verified status.
      */
     public function createAnother(): void
     {

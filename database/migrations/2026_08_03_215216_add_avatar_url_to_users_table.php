@@ -11,8 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Guarded for the same reason as 2026_07_30_235241_add_avatar_url_to_users_table (a host
-        // may already provide this column, or the earlier add-migration already did).
+        // Skipped when the users table already has an avatar column.
         $column = config('filament-edit-profile.avatar_column', 'avatar_url');
         if (! Schema::hasColumn('users', $column)) {
             Schema::table('users', function (Blueprint $table) use ($column) {

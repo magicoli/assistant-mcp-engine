@@ -3,13 +3,9 @@
 namespace Magicoli\AssistantMcpEngine\Support;
 
 /**
- * A best-effort auto-fill, always overridable — not real autoconfiguration. Genuine discovery
- * (Mozilla's ISPDB, Microsoft Autodiscover, RFC 6186 DNS SRV records) means an outbound call to
- * a third party per email address typed, or a DNS lookup with its own failure modes, for a value
- * every one of these fields already lets someone correct by hand. This table covers the handful
- * of major providers whose real settings don't already match the imap.{domain}/smtp.{domain}
- * convention MailAccountForm falls back to for everything else — worth having, not worth a
- * network dependency.
+ * A best-effort auto-fill, always overridable, not real autoconfiguration (which costs a third-party
+ * call or a DNS lookup per typed address). Covers the major providers whose settings do not match the
+ * imap.{domain}/smtp.{domain} convention MailAccountForm falls back to.
  */
 class MailProviderPresets
 {

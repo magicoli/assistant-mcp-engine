@@ -18,14 +18,9 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
 /**
- * Deliberately ungated (no depends()) — always registered, since the whole point is
- * letting the assistant save its very first memory unprompted, the moment it learns
- * something worth remembering. "Ungated" means always registered, not unauthenticated:
- * handle() still guards against a missing user, and against a non-administering member
- * asking for an assistant-owned memory — a privilege-escalation path the Filament
- * form's own owner_type guard doesn't cover, since this is a different surface
- * entirely. Same rule as CreateSkillTool, reused deliberately rather than invented
- * fresh for this tool.
+ * Ungated (no depends()): always registered, so the assistant can save its first memory. handle()
+ * still refuses a missing user and a non-administering member asking for an assistant-owned memory,
+ * which the Filament form's owner_type guard does not cover.
  */
 #[Name('create_memory')]
 #[Title('Create Memory')]

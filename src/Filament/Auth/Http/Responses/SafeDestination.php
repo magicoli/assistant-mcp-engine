@@ -7,20 +7,11 @@ use Illuminate\Support\Facades\Session;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 
 /**
- * Where a login/logout redirect should land — and the generic safety net that catches it landing
- * somewhere that turns out to be a dead end.
- *
- * Regression seen twice in one day: a 404 straight after signing in, then another straight after
- * signing OUT, both landing on a tenant-scoped page plainly unreachable while anonymous.
- * {@see LoginResponse}'s own pre-check (`safeIntendedUrl()`) only verifies a URL's PREFIX
- * (`/admin`, `/app`) against a coarse "does this user have ANY tenant" test — it cannot know
- * whether the SPECIFIC page underneath that prefix is actually reachable (a tenant the user has
- * since lost access to, a page gated by a narrower policy, a slug that no longer resolves for
- * this session). The filter has to be generic: judged by the RESULT rather than by enumerating
- * predefined scenarios — so this doesn't try to list more prefixes; it marks the ONE request
- * right after a
- * login/logout redirect, and {@see bootstrap/app.php}'s exception handler catches a 403/404 on
- * THAT specific request and redirects here instead of rendering the error, whatever page it was.
+ * Where a login or logout redirect lands, plus the generic net that catches it landing on a dead end.
+ * LoginResponse's pre-check only verifies a URL's prefix (/admin, /app), not whether the page under it
+ * is reachable (a lost tenant, a narrower policy). So the one request following a login or logout
+ * redirect is marked, and the exception handler of {@see bootstrap/app.php} redirects here on a 403 or
+ * 404 for that request instead of rendering the error.
  */
 class SafeDestination
 {
@@ -41,18 +32,12 @@ class SafeDestination
             return route('filament.admin.pages.dashboard');
         }
 
-        // if ($user) {
-        //     return route('dashboard');
-        // }
-
         return '/';
     }
 
     /**
-     * Marks the NEXT request as "immediately follows a login/logout redirect" — a one-shot flag
-     * (Laravel's flash session data survives exactly one subsequent request), so it only ever
-     * covers the page the redirect itself lands on, never a later, unrelated 404 from the user
-     * genuinely mistyping a URL or following a stale link minutes later.
+     * Marks the NEXT request as following a login/logout redirect. A flash flag lives for exactly one
+     * request, so it covers the page the redirect lands on, never a later 404 from a mistyped URL.
      */
     public static function markTransition(): void
     {

@@ -34,9 +34,8 @@ class EditMemory extends EditRecord
     }
 
     /**
-     * owner_type is a virtual field (see MemoryForm) with no column of its own — derived
-     * here from whichever of the two real owner columns is actually set, the same
-     * "exactly one" invariant AssistantMemory::booted() enforces.
+     * owner_type is a virtual field (see MemoryForm), derived here from whichever real owner column is
+     * set.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -49,8 +48,7 @@ class EditMemory extends EditRecord
     }
 
     /**
-     * Same real enforcement as CreateMemory::mutateFormDataBeforeCreate() — see its own
-     * docblock.
+     * Same enforcement as CreateMemory::mutateFormDataBeforeCreate().
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

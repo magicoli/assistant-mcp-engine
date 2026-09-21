@@ -24,12 +24,9 @@ class MailAccountResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = 'ri-mail-ai-line';
 
     /**
-     * AssistantMailAccount belongs to a User, not to this panel's tenant (Assistant) — without this,
-     * Filament::registerTenancyModelGlobalScope() (run unconditionally for every resource on a
-     * tenanted panel) adds a scope expecting an "assistant" relationship on AssistantMailAccount, which
-     * doesn't exist, and every query on this resource throws:
-     * "The model [App\Models\AssistantMailAccount] does not have a relationship named [assistant]".
-     * Scoped by user_id below instead — see getEloquentQuery().
+     * AssistantMailAccount belongs to a User, not to the panel's tenant (Assistant): with tenant scoping
+     * on, Filament's global scope would look for an "assistant" relationship that does not exist and
+     * every query would throw. getEloquentQuery() scopes by user_id instead.
      */
     protected static bool $isScopedToTenant = false;
 

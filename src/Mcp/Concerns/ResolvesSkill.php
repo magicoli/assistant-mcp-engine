@@ -6,12 +6,10 @@ use Laravel\Mcp\Request;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 /**
- * Shared by every skill tool that operates on one skill: resolves it through
- * AssistantSkill::forContext(), so a stray/foreign skill_id comes back as an ordinary tool
- * error the calling model can react to, rather than another user's or another
- * assistant's private skill. Load-bearing, not a convenience — a bare
- * AssistantSkill::findOrFail() here would let any authenticated MCP caller read or mutate any
- * skill in the table by id.
+ * Shared by every skill tool operating on one skill: resolves it through AssistantSkill::forContext(),
+ * so a foreign skill_id comes back as an ordinary tool error the model can react to, never as another
+ * user's or assistant's private skill. A bare findOrFail() would let any authenticated MCP caller read
+ * or change any skill by id.
  */
 trait ResolvesSkill
 {

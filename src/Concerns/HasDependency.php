@@ -5,22 +5,16 @@ namespace Magicoli\AssistantMcpEngine\Concerns;
 use Closure;
 
 /**
- * Generic, domain-agnostic activation mechanism — nothing here knows about tools, mail
- * accounts, or MCP. A condition can be built from anything: $user->status(), another
- * object's own isActive(), the day of the week, whatever a caller closes over. depends()
- * just accumulates boolean-returning checks; isMet()/isActive()/isEnabled() layer three
- * independent toggles on top of them, each one strictly narrower than the last:
+ * Generic activation mechanism, unaware of tools, mail accounts or MCP: depends() accumulates
+ * boolean-returning checks, and three toggles narrow them down.
  *
- * - isMet(): purely the registered conditions, nothing else.
- * - isActive(): isMet() AND the raw $active flag.
- * - isEnabled(): isActive() AND the raw $enabled flag.
+ * - isMet(): the registered conditions only.
+ * - isActive(): isMet() AND the $active flag.
+ * - isEnabled(): isActive() AND the $enabled flag.
  *
- * $active/$enabled are public on purpose: two unrelated concerns (a dependency chain
- * here, an admin on/off switch elsewhere) need to flip either one directly without this
- * trait knowing who's asking or why. A consumer that needs to tell "explicitly disabled"
- * apart from "enabled but its dependencies aren't met" — two different states a UI might
- * want to render differently — reads $enabled and isActive() separately rather than only
- * the combined isEnabled().
+ * $active and $enabled are public so that unrelated concerns (a dependency chain, an admin switch) can
+ * flip them directly. Read $enabled and isActive() separately to tell "explicitly disabled" from
+ * "enabled but its dependencies are not met".
  */
 trait HasDependency
 {
@@ -49,12 +43,7 @@ trait HasDependency
         return true;
     }
 
-    /**
-     * The reason for the first unmet dependency, in registration order — good enough
-     * for every case this app has today (one condition per dependent), and simpler
-     * than deciding how to combine several reasons into one message before anything
-     * actually needs that.
-     */
+    /** The reason for the first unmet dependency, in registration order. */
     public function unmetReason(): ?string
     {
         foreach ($this->dependencies as $dependency) {
@@ -67,13 +56,9 @@ trait HasDependency
     }
 
     /**
-     * $strict = false skips the registered conditions entirely, checking only the raw
-     * $active flag — a "would this be active, ignoring who's asking" catalog view,
-     * needed by a context with no meaningful subject for the condition to evaluate
-     * against (e.g. the Admin dashboard, not scoped to any one Assistant, showing what
-     * the app can do rather than what's active for the admin's own account right now).
-     * Real gating (shouldRegister(), actual tool exposure) never uses this — only a
-     * consumer explicitly choosing to ignore dependencies for display purposes should.
+     * With $strict = false, skips the registered conditions and checks only the $active flag: a catalog
+     * view for a context with no subject to evaluate them against (the Admin dashboard). Real gating
+     * (shouldRegister(), tool exposure) never uses it.
      */
     public function isActive(bool $strict = true): bool
     {

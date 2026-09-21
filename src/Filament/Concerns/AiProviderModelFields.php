@@ -12,28 +12,20 @@ use Magicoli\AssistantMcpEngine\Support\AiModelCatalog;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 
 /**
- * The provider + model Select pair, identical everywhere it appears (an Assistant's own admin
- * CRUD form, a User's own admin CRUD form, a User's own preference form) except for which field
- * names back them. A static factory rather than a trait: those surfaces share no base class — a
- * plain static schema-builder class with no $this (AssistantForm, UserForm), a Livewire
- * component — so a method returning components is what actually fits all of them, not a mixin.
+ * The provider + model Select pair, identical everywhere it appears except for the field names that
+ * back it. A static factory rather than a trait, since those surfaces share no base class.
  *
- * $modelField remembers one model per provider, not a single value wiped on every switch: a
- * hidden {provider: model} map ($modelsMapField) is kept in sync as the model Select changes,
- * and read back when the provider Select changes, so returning to a provider restores what was
- * last chosen for it instead of an invalid or blank field. $modelField itself is still what
- * settings('ai.model') reads — always in sync with the map entry for whichever provider is
- * currently selected, so nothing downstream needs to know the map exists.
+ * The model is remembered per provider: a hidden {provider: model} map ($modelsMapField) follows the
+ * model Select and is read back when the provider changes, so returning to a provider restores its
+ * last model. $modelField itself stays what settings('ai.model') reads.
  */
 class AiProviderModelFields
 {
     /**
-     * $providerHelperText varies per surface (what overriding this level actually means).
-     * $inheritsFrom says which level a blank value falls through to next — 'user' for a
-     * tenant-level field (an Assistant's own), 'app' for a user-level field — so the
-     * placeholder can name that level's actual current value, not just "User default" with no
-     * way to tell what that default currently is without saving and reopening. Omit it for the
-     * app-wide field itself, which has nothing above it to preview.
+     * $providerHelperText says what overriding this level means. $inheritsFrom names the level a blank
+     * value falls through to ('user' for a tenant-level field, 'app' for a user-level one), so the
+     * placeholder shows that level's current value; omit it for the app-wide field, which has nothing
+     * above it.
      *
      * @return array{0: Select, 1: Select, 2: Hidden}
      */
@@ -93,11 +85,9 @@ class AiProviderModelFields
     }
 
     /**
-     * What a blank field at $inheritsFrom's level would actually resolve to — the same cascade
-     * settings() itself walks, started one level below the field being edited: 'user' skips
-     * straight to the signed-in user's own override (a tenant-level field's blank inherits from
-     * the user, not from itself), 'app' skips the user level too (a user-level field's blank
-     * inherits app-wide, not from another user).
+     * What a blank field at $inheritsFrom's level resolves to: the settings() cascade started one level
+     * below the edited field ('user' skips to the signed-in user's override, 'app' skips the user level
+     * too).
      */
     private static function inherited(string $level): ?string
     {

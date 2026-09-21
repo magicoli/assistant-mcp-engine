@@ -15,14 +15,6 @@ class AssistantMailAccount extends Model
     /** @use HasFactory<AssistantMailAccountFactory> */
     use HasFactory;
 
-    /**
-     * The standard properties, not #[Fillable(...)]/#[Hidden(...)] - see Assistant's own
-     * docblock note on why (neither attribute exists in Laravel at all, not a version-timing
-     * gap - confirmed against the framework's real Attributes namespace, which has ObservedBy/
-     * ScopedBy/UseFactory/etc. but no Fillable or Hidden). $hidden matters here specifically:
-     * without it, imap_password/smtp_password were never actually excluded from array/JSON
-     * serialization despite the attribute claiming to.
-     */
     protected $fillable = ['user_id', 'label', 'type', 'context', 'from_name', 'from_address',
         'imap_host', 'imap_port', 'imap_encryption', 'imap_username', 'imap_password',
         'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password',
@@ -68,11 +60,9 @@ class AssistantMailAccount extends Model
     }
 
     /**
-     * mailbox($name) first, not register(): register() unconditionally rebuilds and
-     * overwrites ImapManager's cache entry, which would clobber a test's prior
-     * Imap::fake($name, ...) the moment this method ran. mailbox() checks that same
-     * cache first (real or faked) and only throws when nothing is registered yet —
-     * caught here, and only then do we build the real connection.
+     * mailbox($name) first, not register(): register() rebuilds and overwrites ImapManager's cache entry,
+     * which would clobber a test's Imap::fake($name, ...). mailbox() checks that cache first and only
+     * throws when nothing is registered, then the real connection is built.
      */
     public function mailbox(): MailboxInterface
     {
@@ -101,8 +91,8 @@ class AssistantMailAccount extends Model
     }
 
     /**
-     * Laravel's Mail::build() infers the SMTP scheme from the port (465 => smtps) when
-     * none is given — pinned explicitly here instead of relying on that guess.
+     * Pins the SMTP scheme explicitly: Laravel's Mail::build() would infer it from the port (465 =>
+     * smtps).
      *
      * @return array<string, mixed>
      */

@@ -25,12 +25,9 @@ class AiModelOptionsTable
             ->columns([
                 TextColumn::make('display_label')
                     ->label(__('ai_model_options.label_field'))
-                    // display_label is a PHP-side accessor (label, or "provider / model" when
-                    // blank), not a real column — plain ->sortable() emits `order by
-                    // "display_label"`, which SQLite silently accepts as a no-op (an unresolved
-                    // double-quoted identifier falls back to a string literal there) rather
-                    // than erroring, so nothing ever visibly happens. COALESCE(label, provider)
-                    // mirrors that same fallback in SQL, portable across SQLite and MariaDB.
+                    // display_label is a PHP accessor, not a column: plain ->sortable() emits `order by "display_label"`,
+                    // which SQLite accepts as a no-op. COALESCE(label, provider) mirrors the fallback in SQL, portable
+                    // across SQLite and MariaDB.
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query
                         ->orderByRaw('COALESCE(label, provider) '.$direction)
                         ->orderBy('model', $direction))

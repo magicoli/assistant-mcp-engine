@@ -13,9 +13,7 @@ return new class extends Migration
     {
         $tableNames = config('permission.table_names');
 
-        // Guarded: this is spatie/laravel-permission's own stub migration, bundled here for a
-        // host that doesn't have that package - a host that does (this engine only needs the
-        // package, not this copy of its migration) already creates these five tables itself.
+        // Skipped when the host already has these tables (spatie/laravel-permission's own migration).
         if (! empty($tableNames['permissions']) && Schema::hasTable($tableNames['permissions'])) {
             return;
         }

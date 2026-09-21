@@ -4,18 +4,14 @@ use Filament\Facades\Filament;
 
 if (! function_exists('settings')) {
     /**
-     * Read a preference through the full cascade: the current Assistant's own override, else
-     * the current user's (their own cross-assistant default — useful since one person can own
-     * several assistants and probably wants the same provider everywhere, but not necessarily),
-     * else the app-wide admin setting, else config(). Same signature and key space as config():
-     * a present value at any level REPLACES the level below it; config is only the seed nobody
-     * has overridden yet.
+     * Reads a preference through the full cascade: the current Assistant's override, else the current
+     * user's (their cross-assistant default), else the app-wide admin setting, else config(). Same
+     * signature and key space as config(): a value present at any level REPLACES the level below, and
+     * config is only the seed nobody has overridden.
      *
-     * The app-wide settings class is resolved via config('assistant-mcp-engine.general_settings_class')
-     * rather than a hardcoded App\Settings\GeneralSettings reference — the engine doesn't own the
-     * consuming app's settings class (same reasoning as AssistantUser not owning User). Defaults
-     * to App\Settings\GeneralSettings, the spatie/laravel-settings convention every consumer of
-     * this package is expected to have, so this is a zero-config default in practice.
+     * The app-wide settings class is config('assistant-mcp-engine.general_settings_class'), defaulting to
+     * App\Settings\GeneralSettings (the spatie/laravel-settings convention), since the engine does not own
+     * the app's settings class.
      */
     function settings(string $key, mixed $default = null): mixed
     {

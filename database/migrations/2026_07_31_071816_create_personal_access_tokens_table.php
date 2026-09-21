@@ -11,9 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Guarded: this is laravel/sanctum's own stub migration, bundled here for a host that
-        // doesn't have Sanctum - a host that does (like most Laravel apps) already creates this
-        // table itself, via that package's own migration.
+        // Skipped when the host already has the table (Sanctum's own migration).
         if (! Schema::hasTable('personal_access_tokens')) {
             Schema::create('personal_access_tokens', function (Blueprint $table) {
                 $table->id();

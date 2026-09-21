@@ -11,10 +11,8 @@ class ListMailAccounts extends ListRecords
     protected static string $resource = MailAccountResource::class;
 
     /**
-     * A list only means something once there's something to choose between. Nothing to
-     * configure yet — go straight to creating the first one; exactly one — go straight to it,
-     * skipping a list of one row nobody needs to see. Two or more is the only case this page
-     * itself actually has to render.
+     * Skips the list when there is nothing to choose between: no account goes straight to creating the
+     * first one, exactly one straight to it.
      */
     public function mount(): void
     {

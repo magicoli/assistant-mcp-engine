@@ -20,10 +20,9 @@ class EditMailAccount extends EditRecord
     {
         parent::mount($record);
 
-        // Unlike Create, this account already has stored credentials that worked the last time
-        // they were saved — start verified, and let the form's own afterStateUpdated() hooks
-        // (see MailAccountForm) flip either flag back to false the moment someone actually
-        // touches an IMAP/SMTP field, so only a real, unverified change blocks Save.
+        // The stored credentials worked when they were saved: start verified. The afterStateUpdated() hooks of
+        // MailAccountForm reset a flag when an IMAP/SMTP field is touched, so only a real, unverified change
+        // blocks Save.
         $this->imapVerified = true;
         $this->smtpVerified = true;
 
@@ -31,13 +30,9 @@ class EditMailAccount extends EditRecord
     }
 
     /**
-     * discoveredFolders lives on this Livewire component, not the database — it starts
-     * empty on every fresh page load, leaving a saved templates_folder/drafts_folder/
-     * sent_folder value with nothing to validate its Select option against ("The
-     * selected ... folder is invalid"). Re-fetching here fixes that and doubles as an
-     * opportunistic re-check that the stored credentials still actually work — if they
-     * don't anymore, imapVerified goes back to false exactly as a failed manual "Test
-     * IMAP" would, and Save stays blocked until it's re-verified for real.
+     * discoveredFolders lives on this component, not in the database: it starts empty on each load and
+     * the saved folders would fail validation ("The selected ... folder is invalid"). Re-fetching it also
+     * re-checks the stored credentials: if they no longer work, imapVerified goes back to false.
      */
     protected function refreshImapFolders(): void
     {
@@ -49,14 +44,9 @@ class EditMailAccount extends EditRecord
         }
     }
 
-    // House convention: Save lives up here with the other actions, last (the emphasized
-    // position), Delete first — never left at the bottom, where a long form buries it. See
-    // AssistantResource's EditAssistant / two-way-ticket's EditTicket.
-    //
-    // "Add another mailbox" only exists on this page (not the usual header CreateAction on a
-    // List page) because ListMailAccounts::mount() redirects straight past the list to here
-    // the moment there's exactly one account — so this is the only place left to reach Create
-    // without going through the URL by hand.
+    // Save sits with the other actions, last (the emphasized position), Delete first, like
+    // AssistantResource's EditAssistant and two-way-ticket's EditTicket. "Add another mailbox" lives here
+    // because ListMailAccounts::mount() skips the list when there is exactly one account.
     protected function getHeaderActions(): array
     {
         return [
@@ -88,11 +78,10 @@ class EditMailAccount extends EditRecord
     }
 
     /**
-     * EditRecord fills the form from $record->attributesToArray(), which applies casts —
-     * for the 'encrypted' imap_password/smtp_password (getter returns the real plaintext) that
-     * means the actual credentials would otherwise be serialized into the page's Livewire wire
-     * payload on every edit-page load. dehydrated() on the form fields only stops them being
-     * SAVED back; this stops them being LOADED in, in the first place.
+     * EditRecord fills the form from attributesToArray(), which applies casts: the 'encrypted'
+     * imap_password/smtp_password would put the plaintext credentials in the Livewire payload of every
+     * edit page. They are dropped here so they are never loaded; dehydrated() on the fields only stops
+     * them being saved back.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

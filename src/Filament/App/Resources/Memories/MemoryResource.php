@@ -18,10 +18,8 @@ use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Tables\MemoriesT
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 
 /**
- * Deliberately a separate resource from Skills, own nav entry — never merged into or
- * nested under it. Skills are deliberate, human-curated reference content; AssistantMemory is
- * what the assistant learns and saves on its own initiative during conversations. See
- * App\Models\AssistantMemory's own docblock for the full distinction.
+ * A resource of its own, with its own navigation entry: memories are what the assistant learns and
+ * saves on its own, skills are human-curated reference content (see AssistantMemory).
  */
 class MemoryResource extends Resource
 {
@@ -30,14 +28,10 @@ class MemoryResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = 'ri-brain-line';
 
     /**
-     * AssistantMemory has a relation literally named `assistant()` — but that's the scope
-     * restriction on a user-owned memory (see the migration's own comment), not
-     * tenancy. Leaving $isScopedToTenant at Filament's default true would NOT throw
-     * (unlike MailAccountResource's own documented crash, which has no such relation
-     * at all) — it would silently add `where('assistant_id', $tenant->id)` as a global
-     * scope on every query here, hiding every assistant-owned memory (their
-     * assistant_id is always null) and every "applies to all my assistants" user-owned
-     * memory. getEloquentQuery() below does the real, deliberate scoping instead.
+     * AssistantMemory has a relation named assistant(), which is the scope restriction of a user-owned
+     * memory, not tenancy. With $isScopedToTenant left true, Filament would add
+     * where('assistant_id', $tenant->id) to every query and hide the assistant-owned and all-assistants
+     * memories: getEloquentQuery() does the scoping instead.
      */
     protected static bool $isScopedToTenant = false;
 
@@ -52,11 +46,9 @@ class MemoryResource extends Resource
     }
 
     /**
-     * Visible here: the current user's own memories, plus assistant-owned memories for
-     * assistants they administer. A plain team member never sees an assistant-owned
-     * memory in this resource — it still silently applies to their own conversations
-     * (see AssistantMemory::forContext()), same as app-wide SMTP settings apply without every
-     * user managing them.
+     * Visible: the current user's own memories, and the assistant-owned ones of the assistants they
+     * administer. A plain team member never sees an assistant-owned memory here, though it still applies
+     * to their conversations (see AssistantMemory::forContext()).
      */
     public static function getEloquentQuery(): Builder
     {

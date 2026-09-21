@@ -6,13 +6,8 @@ use Filament\Widgets\Widget;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 /**
- * The App panel's own replacement for Filament's stock AccountWidget (see AppPanelProvider) —
- * the Assistant's own identity on its dashboard (the current tenant's, or the signed-in user's
- * own, depending on config('assistant-mcp-engine.resolve_assistant_by') - see Assistant::
- * current()), never a second, separate account panel: the user already has their own account
- * details reachable from the user menu. Also carries the "connect an AI client" getting-started
- * content (see Assistant::help(), the same data reachable through the Help MCP tool) — no
- * reason for a second, separate widget just for that (see twt-29).
+ * The App panel's replacement for Filament's AccountWidget: shows the current Assistant (see
+ * Assistant::current()) and how to connect an AI client to it (see Assistant::help()).
  */
 class AssistantWidget extends Widget
 {

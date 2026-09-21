@@ -7,10 +7,8 @@ use Illuminate\Http\RedirectResponse;
 use Livewire\Features\SupportRedirects\Redirector;
 
 /**
- * The default LogoutResponse sends everyone back to Filament::getUrl() for whichever panel the
- * logout request happened on — for the tenant panel, that can resolve to wherever the
- * user JUST WAS, tenant slug included, which is exactly what a now-anonymous visitor can no
- * longer reach.
+ * The default LogoutResponse can resolve to the tenant page the user just left, which an anonymous
+ * visitor cannot reach.
  */
 class LogoutResponse implements Responsable
 {

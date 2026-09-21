@@ -9,13 +9,10 @@ use Laravel\Ai\Exceptions\RateLimitedException;
 use Throwable;
 
 /**
- * Maps a caught AI-provider failure to one of a small, translated set of reasons — see
- * lang/*\/chat.php's own 'stream_failed_*' keys. Only laravel/ai's own FailoverableException
- * family is reliably typed (rate limit/overload/credits); an auth failure has no dedicated
- * exception in the package at all, so it's inferred from the raw RequestException's status
- * code instead. Anything else (a network failure, a bug, an unrecognised status) falls through
- * to null — the pre-existing generic message — this never invents a category it isn't
- * confident about.
+ * Maps a caught AI-provider failure to one of a few translated reasons (lang/{locale}/chat.php
+ * 'stream_failed_*'). Only laravel/ai's FailoverableException family is typed (rate limit, overload,
+ * credits); an auth failure is inferred from the RequestException's status code. Anything else returns
+ * null, the generic message.
  */
 class ClassifyAiException
 {

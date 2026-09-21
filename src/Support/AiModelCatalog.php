@@ -8,17 +8,9 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Which models a provider actually offers right now, fetched from that provider's own API —
- * laravel/ai has no such list itself (Promptable::getProvidersAndModels()/
- * Provider::formatProviderAndModelList() only normalise the provider/model arguments a caller
- * already passed, for the failover chain; they call no API and return no catalog). Verified
- * directly: Anthropic, OpenRouter, Mistral and OpenAI all answer a real GET .../models with the
- * keys already in config('ai.providers').
- *
- * One class with a fetcher per provider, not an interface-plus-registry: this app has exactly
- * one config instance per driver already (see AiProviderOptions/config('ai.providers')), so
- * there is no second layer of indirection to earn its keep the way it does in a codebase with
- * several named instances of the same driver.
+ * The models a provider offers right now, fetched from its own API (laravel/ai has no such list). One
+ * class with a fetcher per provider rather than an interface and a registry: there is one config
+ * instance per driver.
  */
 class AiModelCatalog
 {
@@ -92,9 +84,8 @@ class AiModelCatalog
             ->get(rtrim($config['url'] ?? 'https://api.openai.com/v1', '/').'/models')
             ->throw()->json('data', []);
 
-        // OpenAI's list mixes whisper/embedding/tts/dall-e ids in with chat models, with no
-        // capability field to filter on cleanly — a human picking from a slightly noisy list
-        // beats a name-pattern filter that could silently hide the right one.
+        // OpenAI's list mixes whisper, embedding, tts and dall-e ids with chat models, with no capability
+        // field to filter on: a slightly noisy list beats a name filter that could hide the right model.
         return collect($models)->mapWithKeys(
             fn (array $model): array => [$model['id'] => $model['id']],
         )->all();

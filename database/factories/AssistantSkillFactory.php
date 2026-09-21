@@ -15,8 +15,7 @@ class AssistantSkillFactory extends Factory
     protected $model = AssistantSkill::class;
 
     /**
-     * Default state is user-owned — see forAssistant() for the other side of the
-     * exclusive-ownership invariant enforced by AssistantSkill::booted().
+     * Default state is user-owned; forAssistant() gives the assistant-owned one.
      *
      * @return array<string, mixed>
      */

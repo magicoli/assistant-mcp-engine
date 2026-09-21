@@ -4,11 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * See 2026_08_23_120000_rename_skills_to_assistant_skills_table for why: 'ai_model_options' is a
- * generic name a host app could already have for something unrelated, so AiModelOption is
- * renamed to AssistantAiModelOption. A new migration, not an edit to
- * create_ai_model_options_table - that one already ran in every environment this engine has
- * ever been installed in.
+ * Renames the ai_model_options table to assistant_ai_model_options.
  */
 return new class extends Migration
 {

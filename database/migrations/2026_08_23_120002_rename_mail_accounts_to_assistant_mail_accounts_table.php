@@ -4,10 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * See 2026_08_23_120000_rename_skills_to_assistant_skills_table for why: 'mail_accounts' is a
- * generic name a host app could already have for something unrelated, so MailAccount is renamed
- * to AssistantMailAccount. A new migration, not an edit to create_mail_accounts_table - that one
- * already ran in every environment this engine has ever been installed in.
+ * Renames the mail_accounts table to assistant_mail_accounts.
  */
 return new class extends Migration
 {

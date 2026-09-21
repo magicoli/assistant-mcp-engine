@@ -13,15 +13,10 @@ use Joaopaulolndev\FilamentEditProfile\Livewire\BaseProfileForm;
 use Laravel\Passport\Token;
 
 /**
- * The user's own authorized OAuth clients (Claude, ChatGPT, ...) — Passport's own token model,
- * not Sanctum's: the plugin's built-in SanctumTokens component (see its own class, same package)
- * only ever queries Sanctum's PersonalAccessToken, so it never lists these. Same shape as that
- * component, deliberately: a table scoped to the current user with a revoke row-action, no
- * create action (grants only ever come from the OAuth flow itself, never created by hand here).
- *
- * One token row per authorization rather than one row per client: a user reconnecting the same
- * client repeatedly accumulates multiple rows. Left as-is for now — revisit only if that turns
- * out noisy in practice.
+ * The user's own authorized OAuth clients (Claude, ChatGPT, ...): Passport's token model, which the
+ * plugin's SanctumTokens component never lists. Same shape as that component: a table scoped to the
+ * current user with a revoke row-action and no create action, since grants only come from the OAuth
+ * flow. One row per authorization, so a client reconnected repeatedly accumulates rows.
  */
 class ConnectedApps extends BaseProfileForm implements HasTable
 {

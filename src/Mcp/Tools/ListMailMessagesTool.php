@@ -16,9 +16,8 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
 /**
- * Folds mail.py's unread/latest/search into one tool: three near-identical "list messages"
- * commands would only differ by which filters are pre-applied, which is exactly what
- * optional parameters are for.
+ * Folds mail.py's unread, latest and search into one tool: they only differ by their pre-applied
+ * filters, which optional parameters express.
  */
 #[Name('list_mail_messages')]
 #[Title('List Mail Messages')]

@@ -27,10 +27,9 @@ class LocalizedDate
     }
 
     /**
-     * ICU patterns and PHP date() tokens don't overlap — translate the handful of symbols a
-     * SHORT date pattern can contain (ICU 'dd/MM/y' -> PHP 'd/m/Y'). Every year width maps to
-     * a 4-digit 'Y': ICU's SHORT pattern is 2-digit in some locales (en is 'M/d/yy'), and an
-     * ambiguous "31/07/26" is worse than a slightly longer column.
+     * Translates the symbols a SHORT ICU pattern can contain into PHP date() tokens ('dd/MM/y' ->
+     * 'd/m/Y'). Every year width maps to a 4-digit 'Y': some locales have a 2-digit short year (en is
+     * 'M/d/yy'), and an ambiguous "31/07/26" is worse than a longer column.
      */
     private static function fromIcu(string $pattern): string
     {

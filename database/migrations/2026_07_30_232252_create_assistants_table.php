@@ -10,9 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        // Guarded: 'assistants' is a standard table this engine expects to exist - a host may
-        // provide it itself (its own Assistant concept, wired into its own tenancy) rather than
-        // taking the package's bare id+timestamps starting point.
+        // Skipped when the host already has an 'assistants' table.
         if (! Schema::hasTable('assistants')) {
             Schema::create('assistants', function (Blueprint $table) {
                 $table->id();

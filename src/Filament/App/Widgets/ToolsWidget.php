@@ -11,33 +11,21 @@ use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 /**
- * Displays the available MCP tools for this server on both the App and Admin
- * dashboards, grouped, with a disabled tool fully hidden and an enabled-but-inactive
- * group shown with one explanatory message + config link instead of a list.
+ * The available MCP tools on the App and Admin dashboards, grouped: a disabled tool is hidden, and an
+ * enabled-but-inactive group shows one explanatory message and a config link instead of its list.
  *
- * "Disabled" and "inactive" are deliberately checked separately, not via the combined
- * isEnabled() (App\Concerns\HasDependency: isEnabled() = isActive() && $enabled — an
- * inactive tool is already not-enabled by that formula, so isEnabled() alone can't tell
- * "explicitly turned off" apart from "on, but its dependency isn't met" — the two things
- * this widget needs to render differently). $enabled is read directly for the "hide
- * entirely" case; isActive()/unmetReason() (dependency-only, ignoring $enabled) for the
- * "show inactive" case.
+ * $enabled and isActive()/unmetReason() are read separately rather than through isEnabled(), which
+ * cannot tell "turned off" from "on, but its dependency is not met".
  *
- * Active state itself is checked strictly on the App panel (the signed-in user's own,
- * real, currently-usable tools) but loosely on Admin: the Admin dashboard isn't scoped
- * to any one Assistant, and the admin viewing it isn't necessarily a mail-account
- * holder themselves — it's a catalog of what the app can do, not a live status of what
- * this particular admin can do right now, so a mail dependency the admin's own account
- * doesn't happen to satisfy shouldn't hide the mail tools from that overview.
+ * The App panel checks the active state strictly (the signed-in user's own tools); the Admin panel
+ * loosely, as a catalog of what the app can do, since the admin is not scoped to one Assistant nor
+ * necessarily a mail-account holder.
  */
 class ToolsWidget extends Widget
 {
     // protected static ?int $sort = -1;
 
-    // Filament widgets lazy-load by default (a placeholder first, the real content fetched via
-    // a follow-up Livewire request) — this list is cheap and has nothing to wait for, and a
-    // lazy widget's real content never appears in a plain HTTP response at all (confirmed live:
-    // AppDashboardTest saw the widget's own wrapper but none of its actual content).
+    // Not lazy: the list is cheap, and a lazy widget's content never appears in a plain HTTP response.
     protected static bool $isLazy = false;
 
     protected string $view = 'filament.app.widgets.tools';
@@ -67,11 +55,8 @@ class ToolsWidget extends Widget
         $this->groups = collect($tools)
             ->filter(fn (Tool $tool): bool => $tool->enabled)
             ->groupBy(fn (Tool $tool) => $tool->group()->value)
-            // Active state and the visible tool list are computed per-tool, not
-            // assumed uniform across the group: every Mail tool shares one identical
-            // condition (so this reduces to the old per-group behavior there), but
-            // AssistantSkill's create_skill is deliberately ungated while get_skill/update_skill
-            // aren't — a group can have some active tools and some inactive ones.
+            // Active state and visible tools are computed per tool, not per group: AssistantSkill's create_skill
+            // is ungated while get_skill and update_skill are not.
             ->map(function (Collection $tools) use ($strict): array {
                 $activeTools = $tools->filter(fn (Tool $tool): bool => $tool->isActive($strict));
 

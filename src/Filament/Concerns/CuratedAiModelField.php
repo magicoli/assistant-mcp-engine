@@ -7,11 +7,9 @@ use Closure;
 use Filament\Forms\Components\Select;
 
 /**
- * One Select per override (an assistant's own default, an assistant's own failover, Chat's own
- * per-conversation picker...) sourced from AssistantAiModelOption::availableForAssistants() — the
- * admin-curated list is the only place these choices come from now, see that model's own
- * docblock. The stored value is the row's own id, not a provider+model string pair: one id to
- * keep in sync, never two strings that could drift from the list a row was picked from.
+ * One Select per override (an assistant's default, its failover, Chat's per-conversation picker)
+ * sourced from AssistantAiModelOption::availableForAssistants(), the admin-curated list. The stored
+ * value is the row's id, not a provider+model string pair.
  */
 class CuratedAiModelField
 {

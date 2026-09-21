@@ -11,11 +11,9 @@ use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 /**
- * The one place the assistant's system prompt is assembled — from config/prompts.php's template
- * strings and, when available, the current assistant/user's own identity and notes.
- *
- * Both gateways call this: PersonalAssistantServer (MCP, no assistant/user — no auth/tenant
- * there yet) and PersonalAssistant::instructions() (chat, both available from the request).
+ * The one place the assistant's system prompt is assembled, from config/prompts.php's templates and,
+ * when available, the current assistant's and user's identity and notes. Used by
+ * PersonalAssistantServer (MCP, no assistant/user context) and PersonalAssistant::instructions() (chat).
  */
 class InstructionsBuilder
 {
@@ -87,11 +85,9 @@ class InstructionsBuilder
     }
 
     /**
-     * Tier 1 of AssistantSkill's own "progressive disclosure" — each skill's short description,
-     * always present here so the model knows WHEN one is relevant without a round trip;
-     * the full content (tier 2) is only fetched via the get_skill tool once it actually
-     * is. $user is nullable here (build(null, null) is a real path — MCP with no route
-     * context) even though AssistantSkill::forContext() itself requires one.
+     * Tier 1 of AssistantSkill's progressive disclosure: each skill's short description, so the model
+     * knows WHEN one is relevant; the full content is fetched with the get_skill tool. $user is nullable
+     * (build(null, null) is a real path: MCP with no route context).
      */
     private static function skills(?Assistant $assistant, ?AssistantUser $user): string
     {
@@ -110,15 +106,9 @@ class InstructionsBuilder
     }
 
     /**
-     * Same tier-1 progressive-disclosure shape as skills() above, but grouped by
-     * category — AssistantMemory is what the assistant learns and saves on its own initiative
-     * (see AssistantMemory's own docblock for the full distinction from AssistantSkill), and
-     * grouping by category makes it easier for the model to scan the categories that
-     * relate to whatever's actually being discussed right now, rather than a flat list.
-     *
-     * Unlike skills() above, this returns something even with zero memories: the
-     * "watch for cues" line has to be there from the very first turn — the first time
-     * someone says "remember this" there's nothing in the list yet to imply it.
+     * Tier-1 shape like skills(), grouped by category so the model can scan the ones relating to the
+     * current topic (see AssistantMemory). Unlike skills(), it returns something even with no memory: the
+     * "watch for cues" line must be there from the first turn.
      */
     private static function memories(?Assistant $assistant, ?AssistantUser $user): string
     {

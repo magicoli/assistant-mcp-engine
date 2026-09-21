@@ -14,18 +14,10 @@ use Magicoli\AssistantMcpEngine\Filament\Concerns\AiProviderModelFields;
 use Magicoli\AssistantMcpEngine\Filament\Concerns\AssistantContextFields;
 
 /**
- * The user's own cross-assistant default provider — see settings()/User::option(). Its own
- * section, the plugin's own custom-component mechanism (Edit Profile has no stock field for
- * this): App\Filament\Concerns\HasSharedPanelConfig registers it via customProfileComponents().
- *
- * Deliberately flat under App\Livewire, not App\Livewire\Profile: Livewire auto-discovers
- * every class under its configured namespace root and registers it under a name derived from
- * that namespace path, regardless of BaseProfileForm's own manual getName()/render() — a class
- * nested one level deeper picks up a SECOND, conflicting registration. The component then
- * renders fine once, but any second request against the same instance ("Invalid Livewire
- * snapshot structure") fails, because the two names disagree on which one is authoritative.
- * Reproduced and confirmed empirically; if a nested custom profile component is ever needed
- * again (as the old AvatarForm was), keep it flat here too rather than re-nesting.
+ * The user's cross-assistant default provider, registered through HasSharedPanelConfig's
+ * customProfileComponents() since Edit Profile has no stock field for it. Kept flat in this
+ * namespace: Livewire registers every class under its root, so a class nested deeper gets a second,
+ * conflicting registration ("Invalid Livewire snapshot structure").
  */
 class AiPreferenceForm extends BaseProfileForm
 {
@@ -65,10 +57,8 @@ class AiPreferenceForm extends BaseProfileForm
                             'ai_models',
                             inheritsFrom: 'app',
                         ),
-                        // Timezone, gender and notes aren't AI-provider settings — they're what the
-                        // assistant is told about the person it's talking to (see
-                        // App\Support\InstructionsBuilder), grouped here rather than moved out of this
-                        // component entirely: see twt-23/twt-24's own resolution for why.
+                        // Timezone, gender and notes are what the assistant is told about the person (see
+                        // App\Support\InstructionsBuilder), kept in this component.
                         Section::make(__('users.personal_info_title'))
                             ->contained(false)
                             ->collapsible(true)

@@ -8,10 +8,9 @@ use Illuminate\Support\Collection;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 /**
- * A consuming app's User composes this to satisfy AssistantUser's tenancy methods. Assumes the
- * composing class also `use`s Spatie\Permission\Traits\HasRoles (for `teams()`) and implements
- * Filament\Models\Contracts\HasTenants — this trait alone doesn't declare either, since PHP
- * traits can't add interfaces and a consumer may already compose HasRoles for its own reasons.
+ * A consuming app's User composes this to satisfy AssistantUser's tenancy methods. The composing class
+ * must also `use` Spatie\Permission\Traits\HasRoles (for `teams()`) and implement
+ * Filament\Models\Contracts\HasTenants: a trait cannot declare either.
  */
 trait HasAssistantTenancy
 {
@@ -28,13 +27,9 @@ trait HasAssistantTenancy
     }
 
     /**
-     * Filament's tenants for the App panel are exactly Spatie's teams (see config/permission.php,
-     * models.team => Assistant) — teams() already comes from HasRoles, no separate
-     * relationship to define. A user with no role under any Assistant just sees none.
-     *
-     * App admins see every Assistant: they administer the whole application, and being locked
-     * out of an Assistant's own workspace would leave them unable to diagnose anything from
-     * the inside.
+     * Filament's tenants for the App panel are Spatie's teams (config/permission.php, models.team =>
+     * Assistant), from HasRoles::teams(). A user with no role under any Assistant sees none; app admins
+     * see every Assistant, to diagnose from the inside.
      */
     public function getTenants(Panel $panel): Collection
     {

@@ -7,20 +7,10 @@ use SimpleXMLElement;
 use Throwable;
 
 /**
- * Real per-domain discovery — unlike MailProviderPresets' static table, this actually
- * asks the domain. Two mechanisms, tried in order:
- *
- * 1. RFC 6186 DNS SRV records (_imaps._tcp.<domain>, _submission._tcp.<domain>) — what
- *    mailcow and most self-hosted stacks publish alongside their MX records.
- * 2. Mozilla/Thunderbird autoconfig XML, at the two URLs the standard defines
- *    (autoconfig.<domain>, then <domain>/.well-known/autoconfig/...) — also served out
- *    of the box by mailcow and most self-hosted webmail stacks.
- *
- * Both are genuine network lookups with their own latency and failure modes, which is
- * exactly why MailAccountForm only reaches this after MailProviderPresets' offline
- * table comes up empty, and why every result here still only fills fields that are
- * still blank — a wrong guess is always one keystroke away from being overwritten by
- * hand, on either path.
+ * Per-domain discovery, unlike MailProviderPresets' static table: it asks the domain, through RFC 6186
+ * DNS SRV records (_imaps._tcp, _submission._tcp) then Mozilla/Thunderbird autoconfig XML
+ * (autoconfig.<domain>, <domain>/.well-known/autoconfig/...). Both are network lookups, so
+ * MailAccountForm only reaches them after the offline table comes up empty.
  */
 class MailAutodiscovery
 {

@@ -12,27 +12,21 @@ use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMemoryFactory;
 
 /**
- * A fact the assistant learns during a conversation and saves on its own initiative — distinct
- * from AssistantSkill, which is deliberate, human-curated reference content the user maintains
- * themselves (a separate resource, a separate nav entry, deliberately never merged with this
- * one). Same ownership/visibility mechanics as AssistantSkill throughout (see its own docblock): belongs
- * to exactly one of a User or an Assistant, never both, never neither.
+ * A fact the assistant learns during a conversation and saves on its own initiative, unlike
+ * AssistantSkill, the human-curated reference content (a separate resource, never merged with this
+ * one). Ownership and visibility work as for AssistantSkill: it belongs to exactly one of a User or
+ * an Assistant.
  *
- * `category` groups a memory for display and for how the model scans its own instructions
- * (see InstructionsBuilder::memories()) — currently one of:
- * - 'user' — facts about the person themselves
- * - 'topics' — general subjects — also the catch-all default
- * - 'projects' — specific zones/business contexts
- * - 'people' — specific named individuals
- * A plain string, not a DB enum — adding a new category later is a lang/Select change, not a
- * migration. Deliberately orthogonal to visibility: forContext() never filters by it.
+ * `category` groups a memory for display and for InstructionsBuilder::memories(): 'user' (facts about
+ * the person), 'topics' (general subjects, the default), 'projects' (zones, business contexts) or
+ * 'people' (named individuals). A plain string, not a DB enum, and independent of visibility:
+ * forContext() never filters by it.
  */
 class AssistantMemory extends Model
 {
     /** @use HasFactory<AssistantMemoryFactory> */
     use HasFactory;
 
-    /** The standard property, not #[Fillable(...)] - see Assistant's own docblock note on why. */
     protected $fillable = ['owner_user_id', 'owner_assistant_id', 'assistant_id', 'category', 'name', 'slug', 'description', 'content', 'is_active'];
 
     protected static function newFactory(): AssistantMemoryFactory
@@ -69,10 +63,8 @@ class AssistantMemory extends Model
     }
 
     /**
-     * Not a DB-level unique() — see the migration's own comment: a composite index over
-     * two columns where exactly one is always NULL can't enforce this. Enforced here
-     * instead, with whereNull()/where() chosen per column so an actual NULL correctly
-     * matches another NULL.
+     * No DB-level unique(): a composite index over two columns where exactly one is always NULL cannot
+     * enforce it, so it is checked here, with whereNull()/where() chosen per column.
      */
     private static function duplicateSlugQuery(AssistantMemory $memory): Builder
     {
@@ -110,14 +102,9 @@ class AssistantMemory extends Model
     }
 
     /**
-     * Memories that actually apply to this exact user+assistant conversation. Assumes
-     * $user is already a verified member of $assistant — see AssistantSkill::forContext()'s own
-     * docblock, same precondition and same callers.
-     *
-     * Deliberately not filtered or grouped by category here — visibility (who can see a
-     * memory) stays orthogonal to category (what it's about). Category-based grouping
-     * belongs at the presentation layer (InstructionsBuilder::memories(), the Filament
-     * table's own filter), not the authorization layer.
+     * Memories that apply to this user+assistant conversation. Assumes $user is a verified member of
+     * $assistant (see AssistantSkill::forContext()). Not filtered by category, which belongs to the
+     * presentation layer.
      *
      * @return Collection<int, AssistantMemory>
      */

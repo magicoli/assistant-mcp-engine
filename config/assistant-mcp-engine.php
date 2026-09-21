@@ -35,16 +35,11 @@ return [
     | Assistant resolution strategy
     |--------------------------------------------------------------------------
     |
-    | How Assistant::current() (read by AssistantWidget, ToolsWidget, EditAssistantProfile - the
-    | one entry point every "what's the current Assistant" call site shares) finds it:
+    | How Assistant::current() finds the current Assistant:
     |
-    | - 'tenant' (the default): via resolveFromTenant(Filament::getTenant()) - a panel tenanted
-    |   by Assistant itself, or by a host model with its own tenant_assistant_relation to one.
-    |   Right for a host where each tenant genuinely has its own separate Assistant.
-    | - 'user': via forUser($user) instead, entirely independent of whatever tenant/panel is
-    |   currently active - one Assistant per user (owner_id), created on first access. Right for
-    |   a host whose users each manage several of its own tenants (bokit-light's properties) and
-    |   want one Assistant/MCP connection covering all of them, not one per tenant.
+    | - 'tenant' (default): the Assistant behind the current panel tenant, one per tenant.
+    | - 'user': the signed-in user's own Assistant (owner_id), created on first access,
+    |   whichever tenant is open.
     |
     */
 
@@ -55,16 +50,8 @@ return [
     | Tenant model
     |--------------------------------------------------------------------------
     |
-    | Only meaningful with resolve_assistant_by = 'tenant' above. The consuming app's own tenant
-    | model, if it isn't Assistant itself - a static setting, not something resolved live:
-    | migrations and console commands run with no Filament tenant in scope at all, and every
-    | place that needs "the current tenant" reads this same config rather than each guessing its
-    | own way to the same answer.
-    |
-    | Left null (the default), the panel's tenant model IS Assistant - this engine's own
-    | tenancy, nothing to resolve. A host whose tenant is a different model with its own
-    | Assistant (one per tenant, unlike the 'user' strategy above) sets this to that model's
-    | class.
+    | The host's tenant model, with the 'tenant' strategy, when it is not Assistant itself. Null
+    | means the panel's tenant is the Assistant.
     |
     */
 
@@ -75,11 +62,8 @@ return [
     | Tenant → Assistant relation
     |--------------------------------------------------------------------------
     |
-    | Only meaningful alongside tenant_model above. The relation/accessor name on the host's own
-    | tenant model that reaches its Assistant - 'assistant' for a plain hasOne, most commonly.
-    | Assistant::resolveFromTenant() (read by AssistantWidget/ToolsWidget) and Assistant::
-    | tenant() (the inverse direction, read by oauthUrl() for a URL that matches the tenant's own
-    | slug rather than the Assistant's separately-generated one) both use it.
+    | With tenant_model: the relation or accessor on the tenant model that returns its
+    | Assistant, 'assistant' for a plain hasOne.
     |
     */
 
@@ -90,10 +74,7 @@ return [
     | Tenant slug attribute
     |--------------------------------------------------------------------------
     |
-    | Only meaningful alongside tenant_model above. The attribute Assistant::oauthUrl() reads the
-    | slug from on the host's own tenant record, so the MCP URL matches the same slug the tenant
-    | is reachable at everywhere else in the host app (Filament's own ->tenant(..., slugAttribute:
-    | ...) is usually the same value) rather than the Assistant's own separately-generated one.
+    | With tenant_model: the attribute of the tenant record that Assistant::oauthUrl() uses as slug.
     |
     */
 

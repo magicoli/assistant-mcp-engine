@@ -3,14 +3,9 @@
 namespace Magicoli\AssistantMcpEngine\Support;
 
 /**
- * Which of config('ai.providers') can actually answer a chat prompt right now.
- *
- * Not every driver defined there is text-capable (cohere/jina/voyageai are rerank/embedding
- * only — see laravel/ai's provider support table), and not every text-capable one has a key
- * in .env yet. A hand-picked list of "the good ones" would drift from .env the same way the
- * old hardcoded locale list drifted from lang/ — see App\Support\LocaleOptions. So this reads
- * config directly: text-capable AND has a key configured. The map below only supplies a
- * display label for the ones config knows about — it does not decide which providers exist.
+ * The providers of config('ai.providers') that can answer a chat prompt now: text-capable (cohere,
+ * jina and voyageai are rerank/embedding only) and with a key in .env. It reads config so it cannot
+ * drift from .env; the map below only gives display labels.
  */
 class AiProviderOptions
 {

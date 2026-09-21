@@ -9,19 +9,16 @@ use Filament\Forms\Components\TextInput;
 use Magicoli\AssistantMcpEngine\Support\TimezoneOptions;
 
 /**
- * Two independent fields for what the assistant should know beyond its tools — a timezone
- * (see settings('timezone')) and free-text notes (options.ai.notes, not cascaded: an
- * assistant's and a user's notes both surface together, see InstructionsBuilder). Static
- * factory, same reasoning as AiProviderModelFields: the surfaces these appear on share no
- * base class.
+ * Two independent fields for what the assistant should know beyond its tools: a timezone (see
+ * settings('timezone')) and free-text notes (options.ai.notes, not cascaded: an assistant's and a
+ * user's notes both surface, see InstructionsBuilder). A static factory, like AiProviderModelFields.
  */
 class AssistantContextFields
 {
     /**
-     * $inheritsFrom names which level a blank value falls through to — 'user' for a
-     * tenant-level field, 'app' for a user-level field — so the placeholder can show that
-     * level's actual current timezone, not just "User default" with no way to tell which
-     * timezone that is without saving and reopening. Omit it for the app-wide field itself.
+     * $inheritsFrom names the level a blank value falls through to ('user' for a tenant-level field,
+     * 'app' for a user-level one), so the placeholder shows that level's current timezone. Omit it for
+     * the app-wide field.
      */
     public static function timezone(string $field, ?string $inheritsFrom = null): Select
     {
@@ -72,11 +69,9 @@ class AssistantContextFields
     }
 
     /**
-     * Owner-editable — was frozen at creation, auto-generated from the name, and never exposed
-     * anywhere; the app's own URLs and the MCP path (/mcp/{slug}/...) read $assistant->slug
-     * fresh on every request, so nothing else needs updating when this changes — but
-     * EditAssistantProfile's own URL is keyed by the slug it's currently showing, so that page
-     * redirects to the new one after a change; see its getRedirectUrl().
+     * Owner-editable slug. The app's URLs and the MCP path (/mcp/{slug}/...) read $assistant->slug on
+     * every request; EditAssistantProfile redirects to the new URL after a change (see its
+     * getRedirectUrl()).
      */
     public static function slug(): TextInput
     {

@@ -13,8 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Guarded: a host providing its own 'assistants' table (see create_assistants_table)
-        // may already have name/slug in whatever shape it chose.
+        // Skipped when the assistants table already has name and slug.
         if (! Schema::hasColumn('assistants', 'name') || ! Schema::hasColumn('assistants', 'slug')) {
             Schema::table('assistants', function (Blueprint $table) {
                 if (! Schema::hasColumn('assistants', 'name')) {
@@ -25,8 +24,7 @@ return new class extends Migration
                 }
             });
 
-            // Backfill any pre-existing rows (dev data only, before tenancy existed) before
-            // tightening the columns to not-null below.
+            // Backfill existing rows before the columns become not-null.
             foreach (DB::table('assistants')->whereNull('name')->get() as $assistant) {
                 DB::table('assistants')->where('id', $assistant->id)->update([
                     'name' => $name = "Assistant {$assistant->id}",

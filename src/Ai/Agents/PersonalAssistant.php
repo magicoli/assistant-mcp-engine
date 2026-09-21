@@ -18,25 +18,12 @@ use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 use Stringable;
 
 /**
- * The in-app chat's counterpart to the external MCP surface (routes/ai.php) — same tools,
- * reached from a browser instead of an MCP client. Consumes the server's own tools rather
- * than reimplementing them: a tool is written once, against the MCP contract, and reachable
- * both ways.
+ * The in-app chat's counterpart to the external MCP surface (routes/ai.php): the same tools, reached
+ * from a browser through the MCP server's own Tool instances (which laravel/ai wraps through
+ * McpServerTool::supports()) instead of the auth:sanctum HTTP route.
  *
- * MCP is the shared capability layer, not an authentication layer — it's reachable via several
- * auth methods (web user > login > chat ui > mcp; external client > oauth > mcp; external
- * client > token > mcp), of which this is only one. The chat is already authenticated by
- * design (the user is logged in), so unlike an external client it has no business minting a
- * token and hitting the auth:sanctum-protected HTTP route just to reach tools that live in the
- * very same process — that used to happen here and crashed the chat the moment the route
- * started requiring a real Sanctum-guarded token. Directly using the same Tool instances
- * as the MCP server, which laravel/ai auto-wraps via Laravel\Ai\Tools\McpServerTool::supports().
- *
- * ToolResult is deliberately never broadcast (see the Chat page, which streams this agent's
- * turns over a Reverb channel): a mail tool's own result can carry a full message body, large
- * enough to risk the Pusher-protocol frame-size limit Reverb enforces too — the chat UI only
- * ever needs to know a tool ran, not its raw payload (the actual answer still arrives via
- * ordinary text_delta events regardless).
+ * ToolResult is never broadcast: a mail tool's result can carry a whole message body, large enough to
+ * hit the frame-size limit of the Pusher protocol, and the UI only needs to know that a tool ran.
  */
 #[WithoutBroadcasting(ToolResult::class)]
 class PersonalAssistant implements Agent, Conversational, HasTools
@@ -44,14 +31,9 @@ class PersonalAssistant implements Agent, Conversational, HasTools
     use Promptable, RemembersConversations;
 
     /**
-     * Both nullable, both explicit-if-given: Filament::getTenant()/auth()->user() only
-     * resolve anything inside an actual web request — chat's own queued turns (see the Chat
-     * page's own send(), which passes both explicitly) run entirely inside a queue worker
-     * process, with no panel booted and no session at all, where both facades would silently
-     * return null and produce a context-less reply with none of this user's tools (mail,
-     * skills) available. Left null here only for whatever still constructs this with no args —
-     * every current caller runs inside a real request (tests, the tool-listing paths), where
-     * the facade fallback is correct.
+     * Both are optional and explicit when given: Filament::getTenant() and auth()->user() resolve nothing
+     * in a queue worker, where chat turns run (see the Chat page's send()). Left null only by callers
+     * running inside a real request.
      */
     public function __construct(
         protected ?AssistantUser $chatUser = null,
@@ -68,11 +50,9 @@ class PersonalAssistant implements Agent, Conversational, HasTools
     }
 
     /**
-     * Unlike the MCP server path, laravel/ai's McpServerTool wrapper calls a raw tool
-     * instance's name()/description()/schema()/handle() directly — nothing upstream
-     * checks eligibleForRegistration() for this path, so it has to be done explicitly
-     * here or an inactive tool (e.g. a mail tool with no mail account configured) would
-     * stay fully callable from chat.
+     * The tools available to this user and assistant. laravel/ai's McpServerTool wrapper calls a raw tool
+     * directly, so eligibleForRegistration() is checked here: an inactive tool (a mail tool without a mail
+     * account, say) must not stay callable from the chat.
      *
      * @return Tool[]
      */

@@ -76,14 +76,9 @@ class MemoryForm
                             ->default('me')
                             ->live()
                             ->inline()
-                            // UX guard only — CreateMemory/EditMemory's own mutate hooks are
-                            // the real enforcement, since a crafted request could still
-                            // submit owner_type=assistant regardless of this. Not
-                            // dehydrated(false): those hooks read this value from $data
-                            // themselves (then strip it) to decide owner_user_id/
-                            // owner_assistant_id — the real enforcement, re-checking
-                            // isAdministeredBy() server-side rather than trusting this
-                            // field's value as submitted.
+                            // UX guard only: the mutate hooks of CreateMemory/EditMemory enforce it server-side, re-checking
+                            // isAdministeredBy(), since a crafted request could submit owner_type=assistant. Not dehydrated(false):
+                            // those hooks read this value from $data.
                             ->visible(fn (): bool => Filament::getTenant()?->isAdministeredBy(auth()->user()) ?? false),
                         Select::make('assistant_id')
                             ->label(__('memories.scope'))
@@ -111,12 +106,10 @@ class MemoryForm
     }
 
     /**
-     * Same owner_type -> owner_user_id/owner_assistant_id resolution the Create/Edit
-     * pages' own mutate hooks use (via resolveOwnerIdsFromData() below), shared here so
-     * the slug's own uniqueness validation checks against the same owner the record
-     * will actually be saved under. Only trusts owner_type=assistant when the current
-     * user genuinely administers the tenant — the record-saving guard, re-applied here
-     * so this can't be tricked into validating against the wrong scope either.
+     * The owner_type to owner_user_id/owner_assistant_id resolution shared with the Create/Edit pages'
+     * mutate hooks (via resolveOwnerIdsFromData()), so the slug's uniqueness check runs against the owner
+     * the record will be saved under. owner_type=assistant is only trusted when the current user
+     * administers the tenant.
      *
      * @return array{0: ?int, 1: ?int} [owner_user_id, owner_assistant_id]
      */
@@ -126,17 +119,12 @@ class MemoryForm
     }
 
     /**
-     * Same resolution as resolveOwnerIds(), for CreateMemory/EditMemory's own
-     * mutateFormDataBeforeCreate()/mutateFormDataBeforeSave() — those read owner_type
-     * out of $data (a plain array from Livewire) rather than through a Get closure.
+     * Same resolution as resolveOwnerIds(), for the mutate hooks of CreateMemory/EditMemory, which read
+     * owner_type from a plain $data array.
      *
-     * $existingOwnerAssistantId matters for EditMemory only: this resource's own
-     * getEloquentQuery() shows every assistant a user administers, not only the one
-     * they're currently working in (MemoryResource isn't tenant-scoped) — so an admin
-     * editing a memory that already belongs to a DIFFERENT assistant than the current
-     * tenant must keep that original assistant, not get silently reassigned to
-     * whichever workspace happens to be open. Only a fresh user-owned -> assistant-owned
-     * conversion (or a brand new record) falls back to the current tenant.
+     * $existingOwnerAssistantId is for EditMemory: an admin editing a memory of another assistant keeps
+     * it instead of having it reassigned to the current tenant. Only a new record, or a user-owned to
+     * assistant-owned conversion, falls back to the current tenant.
      *
      * @param  array<string, mixed>  $data
      * @return array{0: ?int, 1: ?int} [owner_user_id, owner_assistant_id]

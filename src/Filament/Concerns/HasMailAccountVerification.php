@@ -5,15 +5,11 @@ namespace Magicoli\AssistantMcpEngine\Filament\Concerns;
 use Filament\Notifications\Notification;
 
 /**
- * Shared by CreateMailAccount/EditMailAccount and, for the SMTP half only, by
- * ApplicationSettings: the form's own "Test IMAP"/"Test SMTP" actions (see
- * MailAccountForm) write into these component properties on success, and the page's own
- * primary action reads them to stay disabled until what it actually has verification
- * for has passed — see each page's getFormActions()/getHeaderActions().
- *
- * A schema-builder class (MailAccountForm) is static and holds no state of its own; these
- * properties have to live on the Livewire component the schema is rendered inside instead — the
- * form's verify actions reach it via Filament's own `$livewire` closure injection.
+ * Shared by CreateMailAccount/EditMailAccount and, for the SMTP half, ApplicationSettings: the form's
+ * "Test IMAP"/"Test SMTP" actions (see MailAccountForm) write their result into these Livewire
+ * component properties, and the page's primary action stays disabled until what it needs has passed.
+ * They live on the component because MailAccountForm is a static schema builder with no state; the
+ * actions reach it through Filament's `$livewire` injection.
  */
 trait HasMailAccountVerification
 {
@@ -30,11 +26,8 @@ trait HasMailAccountVerification
     }
 
     /**
-     * disabled() on the primary action only hides/disables the rendered button — a real UX
-     * guard for someone clicking through the form, not a server-side one. Called from
-     * beforeCreate()/beforeSave(), this is the actual enforcement: halt() aborts the save
-     * (Filament's own mechanism for "stop, but leave the form open") if either check hasn't
-     * genuinely passed, regardless of how the request got here.
+     * The server-side enforcement: disabled() on the primary action only disables the button. Called from
+     * beforeCreate()/beforeSave(), halt() aborts the save (leaving the form open) unless the checks passed.
      */
     protected function guardMailAccountVerified(): void
     {

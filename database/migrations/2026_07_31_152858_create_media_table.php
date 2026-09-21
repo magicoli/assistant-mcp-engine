@@ -8,9 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Guarded: this is spatie/laravel-medialibrary's own stub migration, bundled here for a
-        // host that doesn't have that package - a host that does already creates this table
-        // itself, via that package's own migration.
+        // Skipped when the host already has the table (spatie/laravel-medialibrary's own migration).
         if (Schema::hasTable('media')) {
             return;
         }

@@ -18,12 +18,9 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 /**
- * Deliberately ungated (no depends()) — always registered, since the whole point is
- * letting the assistant create the very first skill from nothing. "Ungated" means
- * always registered, not unauthenticated: handle() still guards against a missing
- * user, and against a non-administering member asking for an assistant-owned skill —
- * a privilege-escalation path the Filament form's own owner_type guard doesn't cover,
- * since this is a different surface entirely.
+ * Ungated (no depends()): always registered, so the assistant can create its first skill. handle()
+ * still refuses a missing user and a non-administering member asking for an assistant-owned skill,
+ * which the Filament form's owner_type guard does not cover.
  */
 #[Name('create_skill')]
 #[Title('Create Skill')]

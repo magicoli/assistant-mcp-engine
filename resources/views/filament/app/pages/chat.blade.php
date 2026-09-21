@@ -1,17 +1,11 @@
 <x-filament-panels::page>
-    {{-- text_delta is buffered client-side (window.chatStreamBuffer(), resources/js/app.js)
-    instead of going through Livewire's own getListeners() like every other stream event — see
-    Chat::getListeners()'s own docblock for why: one Livewire round trip per raw token blew
-    through Livewire's per-request method-call limit. stream_end/stream_failed are wired
-    through the same helper rather than getListeners() too, so the buffer is flushed and
-    server-acknowledged before either one finalizes the transcript — see the same docblock.
+    {{-- text_delta, stream_end and stream_failed go through window.chatStreamBuffer()
+    (resources/js/app.js) rather than Livewire's getListeners() (see Chat::getListeners()): the buffer
+    is flushed and acknowledged before either end event finalizes the transcript.
 
-    Stuck-spinner guard: a dropped WebSocket (Reverb restart, network blip) fires no
-    stream_failed event on its own — armWatchdog() clears `streaming` client-side after a wait
-    with no activity at all. It's rearmed on every event the turn produces (chatStreamBuffer's
-    onActivity), not just once when streaming starts: a fixed one-shot delay couldn't tell "still
-    generating, just slow" from "connection actually dropped", and a free/rate-limited provider
-    routinely takes well over a minute for a turn that's progressing completely normally. --}}
+    Stuck-spinner guard: a dropped WebSocket fires no stream_failed event, so armWatchdog() clears
+    `streaming` after a wait with no activity. It is rearmed on every event of the turn (onActivity),
+    since a slow provider can take over a minute on a turn that is progressing normally. --}}
     <div
         class="conversation"
         x-data="{
@@ -63,14 +57,11 @@
                     <span class="avatar-name">{{ $this->getAssistantName() }}</span>
                 </div>
 
-                {{-- .message lays out its own children in a row (avatar beside the bubble) —
-                this wrapper keeps the tool indicator and the bubble stacked as a single unit
-                instead of becoming a third item in that same row, which pushed the bubble
-                further right for as long as any tool indicator was showing. --}}
+                {{-- .message lays out its children in a row (avatar beside the bubble): this wrapper
+                stacks the tool indicator and the bubble as one unit. --}}
                 <div class="message-content">
-                    {{-- Always rendered, even empty — #[Renderless] onToolCall() can only
-                    patch a wire:stream target that already exists in the DOM; a conditionally
-                    absent div here would give it nothing to patch on the very first call. --}}
+                    {{-- Always rendered, even empty: the #[Renderless] onToolCall() patches a wire:stream
+                    target, which must already be in the DOM. --}}
                     <div wire:stream="tool-indicator" class="tool-indicator">
                         @include('filament.app.pages.chat.tool-indicator')
                     </div>

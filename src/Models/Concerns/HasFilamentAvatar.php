@@ -7,10 +7,8 @@ use Illuminate\Support\Facades\Storage;
 trait HasFilamentAvatar
 {
     /**
-     * The avatar saved by the profile form reached from the user menu — the plugin's own field,
-     * a path in `avatar_url`. Failing that, Gravatar, which itself falls back to its built-in
-     * robot generator (`d=robohash`) when the address has no photo, so nobody is left with an
-     * empty circle.
+     * The avatar saved by the profile form (the plugin's field, a path in `avatar_url`), else Gravatar,
+     * which falls back to its robohash generator so nobody gets an empty circle.
      */
     public function getFilamentAvatarUrl(): ?string
     {

@@ -15,8 +15,7 @@ class AssistantMemoryFactory extends Factory
     protected $model = AssistantMemory::class;
 
     /**
-     * Default state is user-owned — see forAssistant() for the other side of the
-     * exclusive-ownership invariant enforced by AssistantMemory::booted().
+     * Default state is user-owned; forAssistant() gives the assistant-owned one.
      *
      * @return array<string, mixed>
      */

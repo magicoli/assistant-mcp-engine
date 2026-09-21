@@ -28,19 +28,14 @@ use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 use Throwable;
 
 /**
- * The in-app counterpart to the external MCP surface — see PLAN.md and
- * App\Ai\Agents\PersonalAssistant. A turn is dispatched via broadcastOnQueue() rather than run
- * inline: the LLM call (plus any tool calls along the way) used to block the whole Livewire
- * request, which is what caused recurring 504s on anything but a trivial reply — see twt-58.
- * The queue worker streams progress back over a private Reverb channel (routes/channels.php),
- * consumed here via Livewire's own Echo integration (getListeners()), so this page's own
- * request returns immediately and the browser gets live text/tool-call updates independently.
+ * The in-app chat, counterpart of the external MCP surface (see App\Ai\Agents\PersonalAssistant). A
+ * turn is dispatched with broadcastOnQueue() rather than run inline, so the request returns at once:
+ * the queue worker streams progress over a private Reverb channel (routes/channels.php), consumed
+ * through Livewire's Echo integration (getListeners()).
  *
- * A stream's own conversationId isn't known until the worker has fully finished the turn (see
- * RememberConversation middleware — it only resolves this after the generator drains), so the
- * channel is scoped to user+assistant, not to one conversation; onConversationReady() picks up
- * the resolved id from a small custom event broadcast once send()'s own then() callback runs
- * inside the worker.
+ * The conversation id is only known once the worker has finished the turn, so the channel is scoped
+ * to user and assistant, not to one conversation; onConversationReady() picks the id up from a custom
+ * event broadcast at the end of the turn.
  */
 class Chat extends Page
 {
@@ -84,16 +79,9 @@ class Chat extends Page
     }
 
     /**
-     * Reopening the page used to always start from zero, even mid-investigation — confirmed
-     * live as a real source of frustration, 2026-08-12 (twt-66). continueLastConversation()
-     * (laravel/ai's own RemembersConversations trait) resolves the most recent conversation and
-     * loads it back in; a brand new one only starts when startNewConversation() below is used
-     * on purpose.
-     *
-     * Caveat this doesn't introduce but does surface: laravel/ai's own Conversation model scopes
-     * a conversation to its participant (here, the user) only — nothing in that schema ties one
-     * to a specific assistant/tenant. For a user administering more than one assistant, "last
-     * conversation" means the last one with any of them, not just this one.
+     * Reopens the most recent conversation (laravel/ai's continueLastConversation()); a new one only
+     * starts through startNewConversation(). laravel/ai scopes a conversation to its user only, so for a
+     * user administering several assistants, "last conversation" is the last one with any of them.
      */
     private function resumeLastConversation(): void
     {
@@ -181,13 +169,9 @@ class Chat extends Page
     }
 
     /**
-     * The model a message sent right now would use, in priority order: $lastModel if a reply
-     * has already confirmed it; the per-conversation picker below the textarea, if the person
-     * chose one; otherwise resolvedProviderAndModel()'s own cascade (assistant/user override,
-     * else the app's designated default) — or, for a provider left with no explicit model, that
-     * provider's own resolved default (config('ai.php')'s providers.*.models.text.default, or
-     * the provider driver's own hardcoded fallback — see each Provider class's
-     * defaultTextModel()).
+     * The model a message sent now would use, in priority order: $lastModel when a reply has confirmed
+     * it, the conversation's picker when the person chose one, else resolvedProviderAndModel()'s cascade
+     * (assistant or user override, else the app default), else the provider's own default model.
      */
     public function getModel(): ?string
     {
@@ -209,8 +193,8 @@ class Chat extends Page
     }
 
     /**
-     * The picker below the textarea (see form()) if something was chosen for this
-     * conversation, else ResolveAiModel's own assistant/user/app cascade.
+     * The picker below the textarea (see form()) if something was chosen for this conversation, else
+     * ResolveAiModel's assistant/user/app cascade.
      *
      * @return array{0: ?string, 1: ?string}
      */
@@ -247,21 +231,14 @@ class Chat extends Page
                     ->rows(2)
                     ->autosize()
                     ->disabled(fn (): bool => $this->streaming)
-                    // Enter sends, Shift+Enter still inserts a newline (left to the browser's
-                    // own default) — the usual chat convention. $wire.streaming as a client-side
-                    // guard too: wire:stream() patches the DOM without a full component
-                    // re-render, so the server-side disabled() above only takes effect at the
-                    // renders that actually happen (send(), stream_end, stream_failed).
+                    // Enter sends, Shift+Enter inserts a newline. $wire.streaming guards client-side too: wire:stream()
+                    // patches the DOM without a full re-render, so the server-side disabled() only applies at the renders
+                    // that happen (send(), stream_end, stream_failed).
                     ->extraInputAttributes([
                         'x-on:keydown.enter' => 'if (!$event.shiftKey && !$wire.streaming) { $event.preventDefault(); $wire.send(); }',
                     ]),
-                // No visible Send button: Enter already submits (see the textarea's own
-                // x-on:keydown.enter above) — a second, redundant control just for that isn't
-                // worth the row. Flex + grow(false), Filament's own documented mechanism for a
-                // field sized to its own content instead of stretching full-width (a Grid
-                // column is still a container fraction, not a content width — same problem,
-                // different number) — right-aligned via alignEnd(), room here for other
-                // secondary, equally compact settings later.
+                // No Send button, Enter submits. Flex + grow(false) sizes the field to its content, right-aligned
+                // with alignEnd().
                 Flex::make([
                     // A per-conversation override, not a saved preference — resets to the
                     // resolved default (see resolvedProviderAndModel()) every fresh page load.
@@ -312,34 +289,22 @@ class Chat extends Page
             ? $agent->continue($this->conversationId, as: auth()->user())
             : $agent->forUser(auth()->user());
 
-        // Not ->broadcastOnQueue(): that convenience method always dispatches laravel/ai's own
-        // BroadcastAgent, whose failed() discards the real exception on any failure (rate
-        // limit, provider outage, bad credentials...) and shows one hardcoded generic message
-        // regardless of what happened — see ClassifyingBroadcastAgent's own docblock. Same
-        // constructor signature, same QueuedAgentResponse wrapper (its own constructor is
-        // public precisely to allow this), so ->then()/everything below is unaffected.
+        // Not ->broadcastOnQueue(): it dispatches laravel/ai's own BroadcastAgent, whose failed() drops the
+        // real exception (see ClassifyingBroadcastAgent). Same constructor and QueuedAgentResponse wrapper, so
+        // the ->then() below is unaffected.
         //
-        // $providers, not the plain configured provider/model pair: a keyed array
-        // (['mistral' => 'mistral-medium-...', 'openai' => null, ...]) is how laravel/ai's own
-        // failover works (Promptable::iterateProvidersWithFailover()) — a rate limit or
-        // provider outage (both FailoverableException) on the first one falls through to the
-        // next automatically, each using ITS OWN default model (null), never the chosen
-        // provider's model string reused on a provider it doesn't apply to.
+        // $providers is a keyed array (['mistral' => 'mistral-medium-...', 'openai' => null, ...]) so that
+        // laravel/ai fails over on a rate limit or an outage: each fallback provider uses its own default
+        // model (null), never the chosen provider's model string.
         $queued = new QueuedAgentResponse(
             ClassifyingBroadcastAgent::dispatch($configuredAgent, $message, $channels, [], $providers, null)
         );
 
-        // Runs inside the queue worker, once the stream has fully drained — the one place the
-        // resolved conversationId is actually known (see class docblock). Announced back over
-        // the same channel(s) rather than expected in any stream event, since none carry it.
+        // Runs in the queue worker once the stream has drained, the one place the conversationId is known
+        // (see class docblock). Announced over the same channel(s), since no stream event carries it.
         //
-        // static: a plain (non-static) closure defined inside an instance method implicitly
-        // binds $this — here, this whole Livewire/Filament page component — even though the
-        // body never references it. SerializableClosure then has to serialize that entire
-        // object graph into the job's queued payload, which isn't safely serializable and
-        // produces a corrupt payload (surfaces as InvalidSignatureException on the worker
-        // side, regardless of which queue runner reads it back). static prevents the capture;
-        // only $channels (plain PrivateChannel objects) needs to travel with the job.
+        // static: a non-static closure binds $this (this whole Livewire page), which SerializableClosure would
+        // serialize into the job payload and corrupt it. Only $channels travels with the job.
         $queued->then(static function ($response) use ($channels): void {
             if ($response->conversationId !== null) {
                 Broadcast::on($channels)
@@ -358,11 +323,10 @@ class Chat extends Page
     }
 
     /**
-     * The resolved provider/model first (the per-conversation picker if one was chosen, else
-     * ResolveAiModel's own assistant/user/app cascade) — then the app's own designated
-     * failover row (AssistantAiModelOption::failoverOption(), via ResolveAiModel::failover()), if one is
-     * configured and isn't the same provider as the primary. Only a rate limit or provider
-     * outage on the primary ever reaches it; anything else fails outright, same as today.
+     * The resolved provider/model first (the per-conversation picker, else ResolveAiModel's cascade), then
+     * the app's designated failover (AssistantAiModelOption::failoverOption(), via
+     * ResolveAiModel::failover()) when configured and not the same provider as the primary. Only a rate
+     * limit or an outage on the primary reaches it.
      *
      * @return array<string, ?string>
      */
@@ -381,11 +345,8 @@ class Chat extends Page
     }
 
     /**
-     * Bare channel name (no "private-" prefix — Echo adds that itself). Shared by channels()
-     * (server-side dispatch), getListeners() (Livewire's own low-frequency events), and the
-     * Blade view (window.chatStreamBuffer()'s own direct Echo subscription for text_delta,
-     * stream_end and stream_failed — see getListeners()'s own docblock for why those bypass
-     * Livewire's native wiring).
+     * Bare channel name (Echo adds the "private-" prefix). Shared by channels() (server-side dispatch),
+     * getListeners() and the Blade view's window.chatStreamBuffer() Echo subscription.
      */
     public function getChannelName(): string
     {
@@ -401,30 +362,15 @@ class Chat extends Page
     }
 
     /**
-     * Dynamic per-tenant channel name, so this can't be a static #[On(...)] attribute.
+     * Dynamic per-tenant channel name, hence not a static #[On(...)] attribute.
      *
-     * Every event name below is dot-prefixed — required whenever the broadcast name isn't a
-     * real PHP event class (see StreamEvent::broadcast(), which sends ->as($this->type()), a
-     * plain string like "text_delta", never a class). Without the leading dot, Laravel Echo's
-     * own EventFormatter treats the name as a class basename and silently listens for
-     * "App.Events.text_delta" instead — the actual "text_delta" the server sends never
-     * matches, so every event gets dropped client-side with no visible error at all. Confirmed
-     * live: this was the whole cause of a turn completing successfully server-side while the
-     * chat UI showed nothing.
+     * Event names are dot-prefixed: StreamEvent::broadcast() sends a plain string, not an event class, and
+     * without the dot Echo listens for "App.Events.text_delta" instead.
      *
-     * text_delta, stream_end and stream_failed are deliberately NOT listed here — see
-     * resources/js/app.js's own window.chatStreamBuffer(), which the Blade view wires up
-     * directly against window.Echo instead. text_delta is excluded because a turn can emit
-     * dozens of tiny deltas a second; routing each one through a full Livewire round trip like
-     * every other event here blew straight through Livewire's own per-request method-call
-     * limit (confirmed live: TooManyCallsException), aborting the request mid-flight and
-     * producing both the flickering and a garbled final reply. stream_end/stream_failed are
-     * excluded for a different reason: wiring them through this native mechanism races against
-     * text_delta's own 150ms client-side buffering — whichever fires first wins, and a turn
-     * ending while the last chunk still sat in that buffer lost it for good (confirmed live:
-     * replies missing text from either end). chatStreamBuffer() now flushes that buffer and
-     * awaits its completion before calling onStreamEnd()/onStreamFailed() itself, guaranteeing
-     * the ordering that this listener array can't.
+     * text_delta, stream_end and stream_failed are not listed: window.chatStreamBuffer()
+     * (resources/js/app.js, wired in the Blade view) handles them against window.Echo. A turn emits dozens
+     * of deltas a second, and one Livewire round trip each exceeds the per-request call limit; the buffer
+     * flushes its 150 ms of text before calling onStreamEnd() or onStreamFailed().
      *
      * @return array<string, string>
      */
@@ -450,15 +396,11 @@ class Chat extends Page
     }
 
     /**
-     * Called directly from the Blade view's window.chatStreamBuffer(), not via getListeners()
-     * — see that method's own docblock. $event['delta'] here is a batched chunk (everything
-     * accumulated since the last flush), not a single raw text_delta event.
+     * Called from the Blade view's window.chatStreamBuffer(), not through getListeners().
+     * $event['delta'] is a batched chunk (everything accumulated since the last flush).
      *
-     * #[Renderless]: without it, each throttled batch still did a full component re-render —
-     * every ~150ms during an active reply — which is what caused the provider line and the
-     * message field to visibly jump as the rest of the page kept getting re-diffed around the
-     * one element that actually needed to change. $this->stream() below already handles that
-     * one element directly; nothing else on the page needs touching for this event.
+     * #[Renderless]: a batch every ~150 ms would otherwise re-render the whole component and make the
+     * provider line and the message field jump; $this->stream() updates the one element that changes.
      *
      * @param  array{delta?: string}  $event
      */
@@ -467,18 +409,14 @@ class Chat extends Page
     {
         $this->pendingText .= $event['delta'] ?? '';
 
-        // ->toHtml(), not the bare Markdown instance: Livewire's stream() never casts its
-        // own $content to a string, and Markdown's $text/$isInline are protected — sent
-        // as-is, json_encode() serializes it to "{}", which the browser then renders as
-        // the literal text "[object Object]" while setting innerHTML. Confirmed live: this
-        // was the stray text at the very start of every streamed reply.
+        // ->toHtml(), not the Markdown instance: Livewire's stream() does not cast its content to a string,
+        // and json_encode() would serialize the object to "{}", rendered as "[object Object]".
         $this->stream(to: 'assistant-message', content: Markdown::block($this->pendingText)->toHtml(), replace: true);
     }
 
     /**
-     * #[Renderless] (see onTextDelta()'s own docblock for why) — this method has to patch its
-     * own wire:stream target explicitly, since a Renderless call never triggers the normal
-     * render that would otherwise pick up the $activeToolCalls change on its own.
+     * #[Renderless] (see onTextDelta()): patches its own wire:stream target explicitly, since no render
+     * picks up the $activeToolCalls change.
      *
      * @param  array{tool_id?: string, tool_name?: string}  $event
      */
@@ -502,13 +440,9 @@ class Chat extends Page
     }
 
     /**
-     * ToolResult itself is never broadcast (see PersonalAssistant's own
-     * #[WithoutBroadcasting] — a mail tool's result can carry a full message body, large
-     * enough to risk Reverb's frame-size limit) — the indicator for a finished tool call just
-     * clears on whatever arrives next (another tool_call, resumed text, or the turn ending).
-     *
-     * Called directly from the Blade view's window.chatStreamBuffer(), not via getListeners()
-     * — see that method's own docblock for why.
+     * ToolResult is never broadcast (see PersonalAssistant), so the indicator of a finished tool call
+     * clears on whatever arrives next: another tool_call, resumed text, or the end of the turn. Called
+     * from window.chatStreamBuffer(), not through getListeners().
      *
      * @param  array{reason?: string}  $event
      */
@@ -521,15 +455,10 @@ class Chat extends Page
     }
 
     /**
-     * ClassifyingBroadcastAgent::failed()'s own synthetic Error event — fired on any uncaught
-     * exception inside the queue worker (LLM API failure, tool exception, etc.), since the
-     * job's own $tries is 1. 'metadata.reason' (see ClassifyAiException) picks a specific,
-     * translated message for a recognised AI-provider failure — rate limit, provider overload,
-     * no credits, bad credentials — falling back to the generic one for anything else
-     * (a genuine bug, a timeout via timedOut() below, a dropped connection).
-     *
-     * Called directly from the Blade view's window.chatStreamBuffer(), not via getListeners()
-     * — see that method's own docblock for why. Also called directly from timedOut() below.
+     * The synthetic Error event of ClassifyingBroadcastAgent::failed(), fired on any uncaught exception in
+     * the queue worker (the job's $tries is 1). 'metadata.reason' (see ClassifyAiException) selects a
+     * translated message for a recognised provider failure (rate limit, overload, no credits, bad
+     * credentials), the generic one otherwise. Called from window.chatStreamBuffer() and from timedOut().
      *
      * @param  array{message?: string, metadata?: array{reason?: ?string}}  $event
      */
@@ -537,10 +466,8 @@ class Chat extends Page
     {
         $this->streaming = false;
         $this->activeToolCalls = [];
-        // Discarded, not kept as a transcript entry: RememberConversation's own
-        // storeAssistantMessage() never ran either, since the pipeline threw before the stream
-        // could drain — keeping a truncated bubble here would show something the real
-        // conversation history doesn't actually have.
+        // Discarded rather than kept as a transcript entry: RememberConversation never stored the assistant
+        // message, so a truncated bubble would show something the history does not have.
         $this->pendingText = '';
 
         $reason = $event['metadata']['reason'] ?? null;

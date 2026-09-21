@@ -23,12 +23,6 @@ class Assistant extends Model implements HasAvatar, HasMedia
     /** @use HasFactory<AssistantFactory> */
     use HasFactory;
 
-    /**
-     * The standard property, not #[Fillable(...)]: that attribute isn't read by Laravel 12 at
-     * all (confirmed live - Illuminate\Database\Eloquent\Attributes\Fillable doesn't exist in
-     * the framework as of 12.67, the latest release as this was written), so Assistant::create()
-     * always threw MassAssignmentException regardless of what the attribute listed.
-     */
     protected $fillable = ['name', 'slug', 'owner_id', 'options'];
 
     protected static function newFactory(): AssistantFactory
@@ -69,11 +63,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
-     * The user this Assistant belongs to. Distinct from membership (Spatie teams): everyone
-     * with a role under an Assistant can work in it, only one person owns it.
-     *
-     * config('auth.providers.users.model'), not a hardcoded User class: the engine never owns
-     * the consuming app's own User model — see AssistantUser's own docblock.
+     * The user this Assistant belongs to, distinct from membership (Spatie teams): everyone with a role
+     * under an Assistant can work in it, only one person owns it. Resolved through
+     * config('auth.providers.users.model'), since the engine never owns the app's User model.
      */
     public function owner(): BelongsTo
     {
@@ -86,12 +78,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
-     * "Administrator" means exactly the owner today — the only privileged role that
-     * exists yet (every other team member shares the same Spatie 'member' role, see
-     * RegisterAssistant::handleRegistration()). Its own method, not an alias for
-     * isOwnedBy(), so a future admin-role tier only has to change this definition —
-     * every caller (AssistantSkill::canBeEditedBy(), SkillResource, the skill MCP tools) stays
-     * correct without touching any of them.
+     * "Administrator" means the owner, the only privileged role for now (the other members share Spatie's
+     * 'member' role, see RegisterAssistant::handleRegistration()). A method of its own rather than an
+     * alias of isOwnedBy(), so a future admin tier changes one definition.
      */
     public function isAdministeredBy(AssistantUser $user): bool
     {
@@ -122,10 +111,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
-     * This assistant's own override of a cascaded preference (see settings()) — a sparse map
-     * in `options`, deep-merged onto whatever the caller already resolved for levels below it
-     * (the user's own default, else the app-wide setting, else config()). A blank override
-     * inherits $default entirely; see cascade_merge().
+     * This assistant's own override of a cascaded preference (see settings()): a sparse map in `options`,
+     * deep-merged onto what the caller already resolved for the levels below (the user's default, the
+     * app-wide setting, config()). A blank override inherits $default entirely; see cascade_merge().
      */
     public function option(string $key, mixed $default = null): mixed
     {
@@ -144,12 +132,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
         return $this->hasMany(AssistantMemory::class, 'owner_assistant_id');
     }
 
-    /** Same URL shape as EditAssistantProfile's own mcp_oauth_url field. */
     /**
-     * The tenant's own slug when one is configured, not this Assistant's separately-generated
-     * one - otherwise the same conceptual thing is reachable at two different, unrelated-looking
-     * URLs (bokit-light's tenant at /app/mosaiques, its MCP server at /mcp/gites-mosaiques/...,
-     * "gites-mosaiques" being the Assistant's own name-derived slug, not the property's).
+     * The URL an AI client connects to: built on the tenant's slug when there is a tenant, on
+     * this Assistant's own slug otherwise.
      */
     public function oauthUrl(): string
     {
@@ -170,9 +155,8 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
-     * Tested against each client directly — where to paste the URL differs. The one place these
-     * steps are written down: ConnectClientWidget's own Blade view renders real links from it,
-     * help() below turns it into plain text for the same content through the Help MCP tool.
+     * The steps to connect each client, tested against each one. ConnectClientWidget's Blade view renders
+     * links from it, and help() turns it into plain text for the Help MCP tool.
      *
      * @return array<int, array{client: string, url: string, steps: string}>
      */
@@ -203,15 +187,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
-     * The Assistant behind whatever a panel's own tenant model actually is.
-     *
-     * The generic case (no config('assistant-mcp-engine.tenant_assistant_relation')) is a panel
-     * tenanted by Assistant itself, matching this engine's own tenancy - Filament::getTenant()
-     * already IS the Assistant, nothing to resolve. A host with its own, different tenant model
-     * (bokit-light's Property, say, with one optional Assistant per property) sets that config
-     * to the relation/accessor name on ITS tenant that reaches the Assistant ('assistant', for a
-     * plain hasOne) - this calls it and returns whatever comes back, or null if it isn't an
-     * Assistant (no relation configured, tenant has none yet, wrong return type, etc.).
+     * The Assistant behind a panel tenant: the tenant itself when it is an Assistant, else what
+     * the relation named in config('assistant-mcp-engine.tenant_assistant_relation') returns on
+     * it. Null when there is none.
      */
     public static function resolveFromTenant(mixed $tenant): ?self
     {
@@ -234,9 +212,7 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
-     * The one Assistant belonging to $user (owner_id), created on first access - not every
-     * consumer needs a tenant model of its own between the user and their Assistant (see
-     * config('assistant-mcp-engine.resolve_assistant_by')); this is that direct path.
+     * The Assistant owned by $user (owner_id), created on first access.
      */
     public static function forUser(?AssistantUser $user): ?self
     {
@@ -251,16 +227,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
-     * The single entry point AssistantWidget/ToolsWidget/EditAssistantProfile use - which of the
-     * two resolution strategies actually applies is a host-wide setting
-     * (config('assistant-mcp-engine.resolve_assistant_by')), not something each call site
-     * decides for itself:
-     * - 'tenant' (the default - a panel tenanted by Assistant itself, or by a host model with
-     *   its own tenant_assistant_relation to one) resolves through resolveFromTenant().
-     * - 'user' resolves through forUser() instead, entirely independent of whatever tenant/panel
-     *   is currently active - the common case for a host whose users each manage several of its
-     *   own tenants (bokit-light's properties) and want one Assistant covering all of them,
-     *   rather than one per tenant.
+     * The current Assistant, as config('assistant-mcp-engine.resolve_assistant_by') says:
+     * - 'tenant' (default): the Assistant behind the current panel tenant, see resolveFromTenant()
+     * - 'user': the signed-in user's own Assistant, whichever tenant is open, see forUser()
      */
     public static function current(?AssistantUser $user = null): ?self
     {
@@ -271,13 +240,8 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /**
-     * The inverse of resolveFromTenant(): the host's own tenant record this Assistant belongs
-     * to, or null in the generic case (this Assistant IS the tenant, or the host never
-     * configured tenant_model at all). Derives the foreign key from the SAME
-     * tenant_assistant_relation the forward direction already uses, rather than a second config
-     * key to keep in sync with it - $tenantModel->{$relation}() is the hasOne Assistant::
-     * resolveFromTenant() calls, and a hasOne's own foreign key is exactly the column this
-     * Assistant stores the tenant's id under.
+     * The host's tenant record this Assistant belongs to, the inverse of resolveFromTenant().
+     * Null when this Assistant is the tenant or no tenant_model is configured.
      */
     public function tenant(): ?Model
     {
@@ -293,11 +257,7 @@ class Assistant extends Model implements HasAvatar, HasMedia
         return $tenantModelClass::find($this->{$foreignKey});
     }
 
-    /**
-     * This assistant's own connection info, not a UI widget's or a Module's: it's a fact about
-     * the Assistant regardless of which channel asks (an external AI client via the MCP Help
-     * tool, or the in-app chat) — see twt-29.
-     */
+    /** This assistant's connection info, whichever channel asks (the MCP Help tool, the in-app chat). */
     public function help(): string
     {
         return "Connecting an AI client: paste this assistant's own server URL, "

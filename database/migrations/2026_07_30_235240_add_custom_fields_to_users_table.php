@@ -11,8 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Guarded: 'users' is a standard/shared table a host almost always already provides -
-        // this only adds the column when it isn't already there under a different origin.
+        // Skipped when the column already exists.
         if (! Schema::hasColumn('users', 'custom_fields')) {
             Schema::table('users', function (Blueprint $table) {
                 $table->json('custom_fields')->nullable();

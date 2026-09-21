@@ -11,10 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Guarded: 'users', 'password_reset_tokens' and 'sessions' are standard Laravel tables
-        // almost every host already provides via its own copy of this exact stub migration -
-        // creating them again would collide. Only a genuinely fresh install without any of the
-        // three needs this to do anything.
+        // Skips the tables the host already has.
         if (! Schema::hasTable('users')) {
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
@@ -48,8 +45,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations. Never drops a table this migration did not itself create - a host
-     * that already provided one of these keeps it either way.
+     * Reverse the migrations. Never drops a table this migration did not create.
      */
     public function down(): void
     {

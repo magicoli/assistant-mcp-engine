@@ -19,10 +19,8 @@ use Laravel\Mcp\Server\Tool;
 use Symfony\Component\Mailer\Envelope;
 
 /**
- * MCP has no protocol-level "pause and ask the user" primitive — a generic client (Claude.ai,
- * ChatGPT) has no local execution capability to be interrupted mid-call the way Claude Code
- * can. The `confirmed` flag is the only guardrail this tool's own contract can offer, carrying
- * the same rule SKILL.md already enforces by convention for the human-run version of this task.
+ * MCP has no primitive to pause and ask the user, so the `confirmed` flag is the only guardrail this
+ * tool's contract can offer.
  */
 #[Name('send_mail_message')]
 #[Title('Send Mail Message')]

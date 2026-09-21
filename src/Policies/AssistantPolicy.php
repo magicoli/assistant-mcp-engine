@@ -6,14 +6,10 @@ use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 /**
- * Stub default (all false) replaced with the safe minimum: global admins can do everything,
- * and an Assistant's owner can see and edit their own. Per-member rights (full vs limited, via
- * Spatie teams) aren't designed yet — this deliberately doesn't guess at that logic. Members
- * who aren't the owner can work inside an Assistant but not alter the Assistant itself.
- *
- * Auto-discovered by Laravel's own Model->Policy namespace convention (swap Models for Policies
- * in the model's own namespace) — no explicit Gate::policy() registration needed, here or in a
- * consuming app, as long as both this class and Assistant live in this same package.
+ * Global admins can do everything, and an Assistant's owner can see and edit their own. Members who
+ * are not the owner work inside an Assistant without altering it; per-member rights are not designed
+ * yet. Auto-discovered by Laravel's Model->Policy naming convention, so no Gate::policy()
+ * registration is needed while this class and Assistant share the package.
  */
 class AssistantPolicy
 {
@@ -41,13 +37,9 @@ class AssistantPolicy
     }
 
     /**
-     * Determine whether the user can create models.
-     * Admins can create assistants, and any authenticated user can create their own assistant.
-     *
-     * Any authenticated user, deliberately: this also gates the tenant registration page —
-     * Filament's RegisterTenant::canView() authorizes 'create' on the tenant model and 404s
-     * otherwise. Restricting it to admins made registering a first assistant impossible for
-     * exactly the users who need it, since /app/new was the only way in.
+     * Admins and any authenticated user can create an assistant: this also gates the tenant registration
+     * page (Filament's RegisterTenant::canView() authorizes 'create' on the tenant model), the only way
+     * in for a first assistant.
      */
     public function create(AssistantUser $user): bool
     {
@@ -55,10 +47,8 @@ class AssistantPolicy
     }
 
     /**
-     * Determine whether the user can update the model.
-     *
-     * Also gates the tenant profile page — Filament's EditTenantProfile::canView() authorizes
-     * 'update' on the tenant and 404s otherwise.
+     * Whether the user can update the assistant; also gates the tenant profile page (Filament's
+     * EditTenantProfile::canView() authorizes 'update' on the tenant).
      */
     public function update(AssistantUser $user, Assistant $assistant): bool
     {

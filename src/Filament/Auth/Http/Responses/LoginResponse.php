@@ -9,26 +9,17 @@ use Livewire\Features\SupportRedirects\Redirector;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 
 /**
- * The default LoginResponse sends everyone to Filament::getUrl() — the main panel's home ('/'),
- * a marketing/pitch page. What every user actually wants after logging in is their tenant, so
- * send them to the tenant panel's own root (`filament.tenant.tenant`) instead: that route
- * resolves and redirects to the user's default tenant (see User::getDefaultTenant()).
+ * Sends every user to their tenant panel's root (`filament.tenant.tenant`), which redirects to the
+ * user's default tenant (see User::getDefaultTenant()), instead of Filament's default, the main
+ * panel's home page.
  *
- * A user with no tenant to land on (a pure administrator, or a freshly created account before
- * any tenant exists) has nothing for that route to resolve — fall back to the admin panel for
- * admins, or the plain Laravel dashboard placeholder otherwise. {@see SafeDestination} owns this
- * per-user fallback (shared with {@see LogoutResponse} and the redirect-landed-on-a-404 safety
- * net in bootstrap/app.php).
+ * A user with no tenant (a pure administrator, a fresh account) goes to the admin panel when
+ * administrator, else to the plain Laravel dashboard placeholder: {@see SafeDestination} owns that
+ * per-user fallback, shared with {@see LogoutResponse} and the 404 safety net in bootstrap/app.php.
  *
- * None of these branches use ->intended() on its own: `intended()` blindly trusts whatever URL is
- * stored in the session, which can be a page THIS user has no access to. Logout properly
- * invalidates the session, but a stray request between logout and the next login — a stale
- * /admin tab still open, a browser back button — can repopulate `url.intended` in the fresh
- * session before a totally different, non-admin user finishes logging in right after — observed
- * by signing out of an administrator account, back in as an assistant owner, and landing on
- * /admin with a 403. Every branch below verifies the stored intended URL's PREFIX is one this
- * specific user can plausibly reach before ever honoring it — a coarse, cheap first pass, not the
- * full guarantee: {@see SafeDestination::markTransition()} backs it up with the generic net.
+ * No branch uses ->intended() alone, since the session may hold a URL this user cannot access (a
+ * stale tab, the back button after a logout). Each one checks that the intended URL's prefix is one
+ * this user can reach, a coarse first pass backed by {@see SafeDestination::markTransition()}.
  */
 class LoginResponse implements Responsable
 {
@@ -42,10 +33,8 @@ class LoginResponse implements Responsable
     }
 
     /**
-     * The session's stored intended URL, but only if this user can actually reach it.
-     *
-     * Does the whole triage itself, signed in or not, so the caller never has to branch — an
-     * earlier version returned an undefined variable on the guest path.
+     * The session's stored intended URL, but only if this user can reach it. Does the whole triage itself,
+     * signed in or not, so the caller never branches.
      */
     private function safeIntendedUrl(?AssistantUser $user): ?string
     {
@@ -63,11 +52,9 @@ class LoginResponse implements Responsable
         }
 
         if (str_starts_with($path, '/app')) {
-            // Tenant registration is the one /app page that exists precisely BECAUSE the user
-            // has no tenant yet — demanding one here sent them away from the very form they
-            // came to fill in — observed by signing in from /app/new and landing on the home
-            // page. Asked of the panel rather than hardcoded, so renaming the route or its
-            // slug can't silently reintroduce it.
+            // Tenant registration is the one /app page that exists because the user has no tenant yet: it must
+            // not demand one. Asked of the panel rather than hardcoded, so renaming the route cannot reintroduce
+            // the problem.
             if ($this->isTenantRegistrationPath($path)) {
                 return $intended;
             }

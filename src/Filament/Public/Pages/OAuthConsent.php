@@ -13,16 +13,11 @@ use Laravel\Passport\Passport;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 
 /**
- * Passport's own consent screen — App\Providers\AppServiceProvider wires
- * Passport::authorizationView() to redirect here instead of rendering a view directly, so this
- * page gets a real panel's chrome (logo, language switcher, locale) for free. See DEVELOPERS.md
- * for why a hand-assembled Blade view can never reproduce that, only the bare layout shell.
- *
- * AuthorizationController::authorize() (vendor) already put authToken and a serialized
- * AuthorizationRequest in the session before redirecting; mount() only reads that back — the
- * same restricted unserialize() Passport's own RetrievesAuthRequestFromSession trait uses for
- * the approve/deny routes below. A non-destructive peek (session(), never ->pull()): those
- * routes still need the real session entry once the chosen form submits.
+ * Passport's consent screen: AppServiceProvider wires Passport::authorizationView() to redirect here,
+ * so the page gets a real panel's chrome (see DEVELOPERS.md). mount() only reads back the authToken
+ * and the serialized AuthorizationRequest that AuthorizationController::authorize() stored in the
+ * session, with the restricted unserialize() Passport's RetrievesAuthRequestFromSession uses. It peeks
+ * with session() rather than ->pull(), since the approve and deny routes still need the entry.
  */
 class OAuthConsent extends Page
 {
@@ -30,11 +25,8 @@ class OAuthConsent extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    // Page (unlike SimplePage) renders the full dashboard chrome by default — these three
-    // reproduce SimplePage's own centered-card look instead, which is what an auth-adjacent
-    // screen like this needs. Can't extend SimplePage directly: Panel::discoverPages() only
-    // discovers subclasses of Page, and SimplePage is a sibling of Page, not a child of it —
-    // confirmed by tracing discoverComponents()'s own is_subclass_of() check.
+    // Page renders the full dashboard chrome; these three reproduce SimplePage's centered card.
+    // SimplePage cannot be extended: Panel::discoverPages() only discovers subclasses of Page.
     protected string $view = 'filament-panels::pages.simple';
 
     protected static string $layout = 'filament-panels::components.layout.simple';

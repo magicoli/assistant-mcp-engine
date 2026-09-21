@@ -10,9 +10,7 @@ return new class extends Migration
     {
         $table = config('settings.repositories.database.table') ?? 'settings';
 
-        // Guarded: 'settings' is a generic name a host is likely to already have its own table
-        // under, or this may be spatie/laravel-settings' own migration if that package is
-        // installed directly.
+        // Skipped when the host already has a 'settings' table.
         if (Schema::hasTable($table)) {
             return;
         }

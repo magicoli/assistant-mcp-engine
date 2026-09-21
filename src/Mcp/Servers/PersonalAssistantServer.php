@@ -49,10 +49,8 @@ class PersonalAssistantServer extends Server
     }
 
     /**
-     * auth:sanctum (routes/ai.php) already required a valid bearer token to reach here at all —
-     * this is the authorization half: the token's owner must actually belong to THIS assistant,
-     * the same check (AssistantUser::canAccessTenant()) that already guards the Filament panel
-     * itself.
+     * The authorization half of the route's auth:sanctum (routes/ai.php): the token's owner must belong to
+     * THIS assistant, the same check as the Filament panel's (AssistantUser::canAccessTenant()).
      */
     private function authorizedUser(Assistant $assistant): AssistantUser
     {

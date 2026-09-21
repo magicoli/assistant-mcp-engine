@@ -34,9 +34,8 @@ class EditSkill extends EditRecord
     }
 
     /**
-     * owner_type is a virtual field (see SkillForm) with no column of its own — derived
-     * here from whichever of the two real owner columns is actually set, the same
-     * "exactly one" invariant AssistantSkill::booted() enforces.
+     * owner_type is a virtual field (see SkillForm), derived here from whichever real owner column is
+     * set.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -49,8 +48,7 @@ class EditSkill extends EditRecord
     }
 
     /**
-     * Same real enforcement as CreateSkill::mutateFormDataBeforeCreate() — see its own
-     * docblock.
+     * Same enforcement as CreateSkill::mutateFormDataBeforeCreate().
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

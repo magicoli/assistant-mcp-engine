@@ -12,19 +12,16 @@ use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantSkillFactory;
 
 /**
- * Belongs to exactly one of a User or an Assistant, never both, never neither — see
- * booted() below. A user-owned skill only ever applies when that specific user is the
- * one in the conversation (optionally narrowed to one of their own assistants via
- * `assistant`); an assistant-owned skill applies to every member of that assistant,
- * whoever's chatting. See forContext() for the actual visibility rule both collapse
- * into, and canBeEditedBy() for who's allowed to change one.
+ * Belongs to exactly one of a User or an Assistant (see booted()). A user-owned skill applies only
+ * when that user is in the conversation, optionally narrowed to one of their assistants via
+ * `assistant`; an assistant-owned skill applies to every member. See forContext() for the visibility
+ * rule and canBeEditedBy() for who may change one.
  */
 class AssistantSkill extends Model
 {
     /** @use HasFactory<AssistantSkillFactory> */
     use HasFactory;
 
-    /** The standard property, not #[Fillable(...)] - see Assistant's own docblock note on why. */
     protected $fillable = ['owner_user_id', 'owner_assistant_id', 'assistant_id', 'name', 'slug', 'description', 'content', 'is_active'];
 
     protected static function newFactory(): AssistantSkillFactory
@@ -53,10 +50,8 @@ class AssistantSkill extends Model
     }
 
     /**
-     * Not a DB-level unique() — see the migration's own comment: a composite index over
-     * two columns where exactly one is always NULL can't enforce this (NULL never equals
-     * NULL to a unique index), so it's done here instead, with whereNull()/where()
-     * chosen per column so an actual NULL correctly matches another NULL.
+     * No DB-level unique(): exactly one owner column is always NULL and NULL never equals NULL to a
+     * unique index, so it is checked here, with whereNull()/where() chosen per column.
      */
     private static function duplicateSlugQuery(AssistantSkill $skill): Builder
     {
@@ -94,11 +89,9 @@ class AssistantSkill extends Model
     }
 
     /**
-     * Skills that actually apply to this exact user+assistant conversation. Assumes
-     * $user is already a verified member of $assistant — both existing callers
-     * (PersonalAssistantServer::boot() and the App-panel Filament context) only ever
-     * reach here after that's already been checked elsewhere; a new caller must check
-     * it itself before relying on this.
+     * Skills that apply to this user+assistant conversation. Assumes $user is already a verified member of
+     * $assistant: both callers (PersonalAssistantServer::boot(), the App panel context) check it
+     * beforehand, and a new caller must too.
      *
      * @return Collection<int, AssistantSkill>
      */

@@ -24,22 +24,13 @@ use ReflectionNamedType;
 use ReflectionParameter;
 
 /**
- * Fluent tool builder — accumulates context via chained setters, then resolves a list
- * of tool classes against it. Each tool's constructor is inspected via reflection; a
- * param whose type matches a known context type gets that context's current value,
- * anything else gets its own declared default. New context types are a new protected
- * property + a new chainable setter + a new match arm — existing callers that never
- * call the new setter are unaffected.
+ * Fluent tool builder: chained setters accumulate context, then tools() resolves the tool classes
+ * against it. Each tool's constructor is inspected by reflection: a parameter whose type matches a
+ * known context type gets its value, any other gets its default. A new context type is a new
+ * property, setter and match arm.
  *
- * Not container auto-resolution: every tool's constructor param is nullable-with-default,
- * so a missing container binding would silently construct a tool with null instead of
- * erroring — a mail tool would just go permanently inactive with no signal why. This
- * stays explicit and inspectable instead.
- *
- * The registry itself owns the canonical list (via tools()), not whoever constructs
- * it — the whole point of centralizing this is that it's the one place tool discovery
- * (a directory scan, package-contributed tools) will eventually live, and that only
- * works if nothing outside this class also gets to hand it a list.
+ * Not container auto-resolution: every constructor parameter is nullable with a default, so a missing
+ * binding would silently build a tool with null and leave it inactive with no signal.
  */
 class ToolRegistry
 {
@@ -55,10 +46,8 @@ class ToolRegistry
     public function __construct(protected array $toolClasses) {}
 
     /**
-     * The single source of truth for which tools this app offers, and in what order —
-     * every consumer (the MCP server, the in-app chat agent, the dashboard widget)
-     * calls this rather than declaring its own copy, which is what let them drift out
-     * of order with each other before this existed.
+     * The single source of truth for the tools this app offers and their order, used by the MCP server,
+     * the in-app chat agent and the dashboard widget.
      */
     public static function tools(): static
     {

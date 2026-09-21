@@ -22,11 +22,8 @@ use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 use Phiki\Grammar\Grammar;
 
 /**
- * The Assistant's own identity — "profile" is the odd word Filament uses for a tenant's
- * settings page, but here it fits: an Assistant genuinely has a name and a face.
- *
- * This is also the tenant menu's destination. Without it registered via ->tenantProfile(),
- * that menu opens onto nothing but the switcher itself.
+ * The Assistant's own identity page, and the destination of the tenant menu (registered via
+ * ->tenantProfile()).
  */
 class EditAssistantProfile extends EditTenantProfile
 {
@@ -88,12 +85,8 @@ class EditAssistantProfile extends EditTenantProfile
                 Section::make(__('assistants.profile.mcp_title'))
                     ->description(__('assistants.profile.mcp_description'))
                     ->schema([
-                        // OAuth-capable clients (Claude, Mistral's Vibe — confirmed the only
-                        // two mainstream ones with real custom-MCP support today) need nothing
-                        // but this URL: native "Add custom connector" flows handle discovery,
-                        // dynamic registration (routes/ai.php's Mcp::oauthRoutes()) and the
-                        // consent screen themselves. Not persisted — see the identical note on
-                        // mcp_config below.
+                        // OAuth-capable clients (Claude, Mistral's Vibe) only need this URL: their "Add custom connector"
+                        // flow handles discovery, dynamic registration (routes/ai.php) and consent. Not persisted.
                         TextInput::make('mcp_oauth_url')
                             ->label(__('assistants.profile.mcp_oauth_label'))
                             ->helperText(__('assistants.profile.mcp_oauth_helper'))
@@ -104,37 +97,13 @@ class EditAssistantProfile extends EditTenantProfile
                             ->readOnly()
                             ->copyable(),
 
-                        // For clients without OAuth support: bridged via mcp-remote (needs
-                        // Node.js/npx), not a direct url+headers entry — confirmed live (Claude
-                        // Desktop rejected a url+headers entry outright; its config file only
-                        // ever runs local "command" servers). mcp-remote is a real local bridge
-                        // other stdio-only clients use for exactly this gap, and stays useful
-                        // even with OAuth now wired up — a fallback for whatever OAuth doesn't
-                        // reach.
+                        // For clients without OAuth support, bridged through mcp-remote (needs Node.js/npx): Claude Desktop
+                        // only runs local "command" servers, not a url+headers entry. http:// with --allow-http in local dev
+                        // only, since Node does not trust a mkcert certificate.
                         //
-                        // http:// + --allow-http only in local dev: Node's own certificate store
-                        // doesn't trust a local mkcert-style certificate the way the OS/browsers
-                        // do (confirmed live: mcp-remote's own UNABLE_TO_VERIFY_LEAF_SIGNATURE).
-                        // A real deployment's CA-signed certificate has no such gap, and this is
-                        // private data — never downgrade off https there.
-                        //
-                        // Just the one entry, not wrapped in {"mcpServers": {...}}: someone who
-                        // already has other servers configured only wants to merge this one in,
-                        // not reconstruct their whole file — the helper text explains the wrapper
-                        // for someone starting fresh instead.
-                        //
-                        // CodeEntry, not a Field: purely informational, computed from the
-                        // assistant's own name/slug, never stored on the model — see its own
-                        // ->state() below for why that's the right hook, not afterStateHydrated().
-                        //
-                        // The object key is "personal-assistant-{name}" ("personal-assistant-pam"),
-                        // not the bare name or the URL's own slug: other entries in a real config
-                        // (ssh, filesystem) are named for what they are, and a person could have
-                        // more than one assistant — the app-identifying prefix says which service
-                        // this is at a glance among unrelated servers, the name suffix says which
-                        // assistant among more than one of these. A fresh slug of the CURRENT
-                        // name, not $assistant->slug: the owner can set that to anything (see
-                        // AssistantContextFields::slug()), so it can drift from the name.
+                        // A single entry to merge into an existing config, not wrapped in {"mcpServers": {...}} (the helper
+                        // text explains the wrapper). Its key is built from a fresh slug of the current name, not
+                        // $assistant->slug, which the owner can set to anything.
                         CodeEntry::make('mcp_config')
                             ->grammar(Grammar::Json)
                             ->label(__('assistants.profile.mcp_config'))
@@ -176,12 +145,7 @@ class EditAssistantProfile extends EditTenantProfile
     }
 
     /**
-     * Assistant::current() - same entry point as AssistantWidget/ToolsWidget. This page is meant
-     * for a host using the 'tenant' resolution strategy (see config('assistant-mcp-engine.
-     * resolve_assistant_by')), where it's always resolvable in practice: reached only through
-     * the tenant menu of a panel that already has a tenant in scope. A host using the 'user'
-     * strategy instead typically registers its own tenant-profile page for its own tenant model,
-     * not this one.
+     * The current Assistant. This page is meant for hosts using the 'tenant' resolution strategy.
      */
     private function assistant(): Assistant
     {
@@ -189,9 +153,8 @@ class EditAssistantProfile extends EditTenantProfile
     }
 
     /**
-     * What this field would resolve to if left blank here — the user's own choice, or the
-     * app's designated default/failover row. $resolver already walks that whole cascade (see
-     * ResolveAiModel), this just turns the result into a readable placeholder.
+     * What this field would resolve to if left blank, as a readable placeholder: the user's choice, or the
+     * app's designated default/failover row. $resolver walks the cascade (see ResolveAiModel).
      *
      * @param  Closure(): (array{0: ?string, 1: ?string}|null)  $resolver
      */
@@ -225,10 +188,8 @@ class EditAssistantProfile extends EditTenantProfile
     }
 
     /**
-     * This very page's URL is keyed by the tenant's slug (AppPanelProvider's
-     * ->tenant(slugAttribute: 'slug')) — after a save that changes it, the browser is still on
-     * the now-stale old URL, one refresh away from a 404. Only redirects when the slug actually
-     * changed; every other save keeps EditTenantProfile's own default (no redirect at all).
+     * The page URL is keyed by the tenant slug: after a save that changes it, the browser would sit on a
+     * stale URL and 404 on refresh. Redirects only when the slug changed.
      */
     protected function getRedirectUrl(): ?string
     {
@@ -246,11 +207,9 @@ class EditAssistantProfile extends EditTenantProfile
                 ->label(__('common.save'))
                 ->action('save')
                 ->keyBindings(['mod+s'])
-                // A client connected via OAuth has this assistant's current slug baked into the
-                // MCP server URL it's already configured with — changing the slug silently
-                // breaks that connection until it's reconnected from this same page. Only worth
-                // the interruption when the slug is actually about to change AND there's really
-                // something that could break.
+                // A client connected through OAuth has the current slug in its MCP server URL: changing the slug
+                // breaks that connection until it is reconnected. Only worth an interruption when the slug changes
+                // and something could break.
                 ->requiresConfirmation(fn (): bool => ($this->data['slug'] ?? null) !== $this->tenant->slug
                     && $this->hasActiveConnectedApps())
                 ->modalHeading(__('assistants.profile.slug_change_warning_heading'))
@@ -260,11 +219,8 @@ class EditAssistantProfile extends EditTenantProfile
     }
 
     /**
-     * Passport tokens aren't tied to a specific assistant (an OAuth grant is "use this server",
-     * not "use this one assistant" — see routes/ai.php's own OAuth design notes), so this is the
-     * owner's own active tokens, the same ones they'd have used to connect a client here in the
-     * first place — not a guarantee this exact assistant is what they're pointed at, but the
-     * closest signal available without tracking per-assistant token usage.
+     * The owner's active Passport tokens. Tokens are not tied to one assistant (an OAuth grant is "use
+     * this server"), so this is the closest signal available that a client is connected.
      */
     private function hasActiveConnectedApps(): bool
     {

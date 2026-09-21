@@ -125,17 +125,11 @@ class MailAccountForm
     }
 
     /**
-     * Picks templates/drafts/sent from a set of discovered folders, without ever
-     * overriding a field that already holds a value. Pure and Filament-free (plain
-     * arrays and a Collection in, an array of field => path out) specifically so it can
-     * be unit tested without a live or fake IMAP connection — the connection itself is
-     * the one part of this form nothing but a real socket can exercise, per this
-     * resource's own test suite.
+     * Picks templates/drafts/sent from a set of discovered folders, never overriding a field that already
+     * holds a value. Pure and Filament-free, so it is unit tested without an IMAP connection.
      *
-     * The server's own RFC 6154 SPECIAL-USE flags (\Drafts, \Sent) are authoritative
-     * where present — trusted first. There's no such flag for "templates" (not a
-     * standard special-use attribute), so name-matching is the only signal for that
-     * one, and the fallback for whichever of drafts/sent the server didn't flag.
+     * The server's RFC 6154 SPECIAL-USE flags (\Drafts, \Sent) win where present. Templates have no such
+     * flag, so name matching is the only signal for them and the fallback for drafts/sent.
      *
      * @param  Collection<int, array{path: string, flags: string[]}>  $folders
      * @param  array<string, string|null>  $current  current form values, keyed by field name
@@ -184,17 +178,10 @@ class MailAccountForm
     }
 
     /**
-     * Only touches host/port/encryption while the relevant host field is still blank —
-     * the moment either one holds a value (preset-filled a keystroke ago, or typed by
-     * hand), this stops overwriting anything. IMAP and SMTP are gated independently so
-     * customizing one side doesn't block auto-fill on the other.
-     *
-     * Three layers, cheapest first: MailProviderPresets' static table (instant, a
-     * handful of majors), then MailAutodiscovery's real per-domain DNS/autoconfig
-     * lookup (a genuine network round trip — this is what actually resolves a
-     * self-hosted domain correctly, unlike a guess), then the bare
-     * imap.{domain}/smtp.{domain} convention as the last resort when neither finds
-     * anything.
+     * Fills host, port and encryption only while the relevant host field is blank; IMAP and SMTP are
+     * independent. Three layers, cheapest first: MailProviderPresets' static table, MailAutodiscovery's
+     * per-domain DNS/autoconfig lookup (a network round trip), then the imap.{domain}/smtp.{domain}
+     * convention.
      */
     private static function applyDomainDefaults(Get $get, Set $set, ?string $email): void
     {
@@ -261,24 +248,16 @@ class MailAccountForm
                     ->revealable()
                     ->autocomplete('new-password')
                     ->required(fn (string $operation): bool => $operation === 'create')
-                    // Same dehydrated()-on-blank pattern as UserForm's own password
-                    // field — but that alone isn't enough here: see EditMailAccount's
-                    // mutateFormDataBeforeFill(), which stops the *existing* decrypted
-                    // password from ever reaching the form in the first place. UserForm
-                    // gets away without that because User::password uses the 'hashed'
-                    // cast (the getter returns a bcrypt hash, never the real password) —
-                    // AssistantMailAccount's 'encrypted' cast getter returns the real plaintext.
+                    // Same dehydrated()-on-blank pattern as UserForm's password field, plus EditMailAccount's
+                    // mutateFormDataBeforeFill(): AssistantMailAccount's 'encrypted' cast returns the real plaintext,
+                    // unlike the 'hashed' cast of User::password.
                     ->dehydrated(fn (?string $state): bool => filled($state))
                     ->placeholder(fn (string $operation): ?string => $operation === 'create' ? null : __('mail_accounts.password_placeholder'))
                     ->live(onBlur: true)
-                    // Same-account IMAP/SMTP credentials are the common case — copied across
-                    // like the host/port/encryption defaults above, only while smtp_password is
-                    // still blank. create-only, unlike the username copy just above: on edit, a
-                    // blank smtp_password field doesn't mean "no password set" the way a blank
-                    // username field would — see this field's own docblock (mutateFormDataBeforeFill
-                    // keeps the real, already-stored password out of the form on purpose). Copying
-                    // here on edit would silently overwrite a genuinely different, already-saved
-                    // SMTP password with whatever IMAP's was just changed to.
+                    // Same-account IMAP/SMTP credentials are the common case: copied across like the host, port and
+                    // encryption defaults, only while smtp_password is blank. Create-only: on edit a blank smtp_password
+                    // field does not mean "no password" (mutateFormDataBeforeFill keeps the stored one out of the form),
+                    // and copying would overwrite it.
                     ->afterStateUpdated(function ($livewire, Get $get, Set $set, ?string $state, string $operation): void {
                         $livewire->imapVerified = false;
 
@@ -340,23 +319,13 @@ class MailAccountForm
     }
 
     /**
-     * Connects and lists real folders — the core of "Test IMAP", also called from
-     * EditMailAccount::mount() to repopulate discoveredFolders on every page load (it
-     * lives on the Livewire component, not the database, so it starts empty on a fresh
-     * load — leaving a saved templates_folder/drafts_folder/sent_folder with nothing to
-     * validate against, hence "The selected ... folder is invalid") and, as a side
-     * effect, to opportunistically re-check the stored credentials still actually work.
+     * Connects and lists the real folders: the core of "Test IMAP", also called by
+     * EditMailAccount::mount() to repopulate discoveredFolders and re-check the stored credentials.
      *
-     * Takes an already-built mailbox rather than raw config, so each caller supplies
-     * whichever connection its own context needs: a fresh Mailbox::make() straight from
-     * live, possibly-unsaved form values for the Action; the account's own registered
-     * mailbox() — real or, in tests, faked via Imap::fake() — for mount()'s re-check of
-     * what's already stored, which Mailbox::make() has no way to satisfy since it always
-     * opens a brand new, unfakeable connection.
-     *
-     * Throws on failure rather than swallowing it — each caller decides what a failed
-     * connection means for it (the Action shows the exception message; mount() just
-     * flips imapVerified back off).
+     * Takes an already-built mailbox, so each caller supplies its own connection: a fresh Mailbox::make()
+     * from the form's live values for the Action, the account's registered mailbox() for mount()
+     * (fakeable with Imap::fake() in tests). Throws on failure; each caller decides what that means (the
+     * Action shows the message, mount() resets imapVerified).
      *
      * @return array<int, array{path: string, flags: string[]}>
      */
@@ -371,16 +340,10 @@ class MailAccountForm
     }
 
     /**
-     * $required is false for ApplicationSettings: a blank app-wide SMTP override is a
-     * valid, expected state (falls through to config('mail.*')), unlike an AssistantMailAccount
-     * with no working SMTP, which is useless — so the fields themselves stay optional
-     * there. The verify-before-save gate is a separate, unrelated concern:
-     * ApplicationSettings has no such gate wired at all right now (see its own
-     * class docblock), only the "Test SMTP" button this section already carries.
-     *
-     * Same flag also gates the config('mail.mailers.smtp.*') placeholders: a
-     * AssistantMailAccount has no config-level fallback to name, blank there just means "not
-     * filled in yet", not "will use this other value instead".
+     * $required is false for ApplicationSettings: a blank app-wide SMTP override is valid (it falls
+     * through to config('mail.*')), unlike an AssistantMailAccount without working SMTP. It also gates the
+     * config('mail.mailers.smtp.*') placeholders, since an AssistantMailAccount has no config-level
+     * fallback to name.
      */
     public static function makeSectionSmtp(Schema $schema, bool $required = true): Section
     {
@@ -483,11 +446,9 @@ class MailAccountForm
     }
 
     /**
-     * "Use config default (:value)" — shared by makeSectionSmtp()'s own fields and
-     * ApplicationSettings' address/name (outside any shared section, so it calls this
-     * directly). Null when there's nothing configured to name, so the field falls back
-     * to Filament's own generic empty-state placeholder rather than claiming a default
-     * exists when it doesn't.
+     * "Use config default (:value)", shared by makeSectionSmtp()'s fields and ApplicationSettings'
+     * address/name. Null when nothing is configured to name, so the field keeps Filament's generic
+     * empty-state placeholder.
      */
     public static function placeholderConfigDefault(mixed $value): ?string
     {

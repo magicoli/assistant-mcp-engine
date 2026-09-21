@@ -11,18 +11,15 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantAiModelOptionFactory
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 
 /**
- * One named provider/model pair an admin has curated for the whole app to pick from — the
- * list itself IS the app's AI configuration now, not a single settings field (see
- * ApplicationSettings' own docblock note on why that changed). Exactly one row can be the app
- * default, exactly one the app failover; both stay pickable by an assistant/user regardless of
- * 'is_available', which only governs the OTHER rows.
+ * One named provider/model pair an admin curated for the app to pick from: the list is the app's AI
+ * configuration. Exactly one row is the app default and exactly one the app failover; both stay
+ * pickable regardless of 'is_available', which only governs the other rows.
  */
 class AssistantAiModelOption extends Model
 {
     /** @use HasFactory<AssistantAiModelOptionFactory> */
     use HasFactory;
 
-    /** The standard property, not #[Fillable(...)] - see Assistant's own docblock note on why. */
     protected $fillable = ['label', 'provider', 'model', 'is_available'];
 
     protected static function newFactory(): AssistantAiModelOptionFactory
@@ -73,10 +70,8 @@ class AssistantAiModelOption extends Model
     }
 
     /**
-     * Unsets any other row's is_default first — never two at once. Wrapped in a transaction:
-     * a crash mid-way should never leave the table with zero defaults or two of them.
-     * forceFill(), not update(): is_default is deliberately left out of $fillable so a form
-     * field could never mass-assign it by accident — this is the one place allowed to set it.
+     * Unsets any other row's is_default first, in a transaction, so the table never holds zero defaults or
+     * two. forceFill() because is_default is not mass-assignable: this is the one place allowed to set it.
      */
     public function markAsDefault(): void
     {

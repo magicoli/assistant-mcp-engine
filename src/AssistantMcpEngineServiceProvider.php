@@ -15,14 +15,11 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         $package
             ->name('assistant-mcp-engine')
             ->hasConfigFile(['ai', 'mcp', 'passport', 'prompts', 'permission', 'settings', 'filament-edit-profile', 'assistant-mcp-engine'])
-            // Not ->hasViews(): same namespacing issue as translations (see packageBooted()) —
-            // it always registers the package's views under an "assistant-mcp-engine::" prefix,
-            // but every moved Filament page/widget/Livewire component references its own view
-            // by a bare path (e.g. protected string $view = 'filament.app.pages.chat';, copied
-            // unchanged from the app). Handled manually in packageBooted() instead.
-            // Run straight from the package, no publish-then-copy step — same reasoning as
-            // magicoli/two-way-ticket's own provider (timestamp prefixes already order these
-            // correctly regardless of which path they load from).
+            // Not ->hasViews(): it registers the views under an "assistant-mcp-engine::" prefix, while the pages
+            // and components reference their views by bare path (packageBooted() registers them instead).
+            //
+            // Migrations run straight from the package, with no publish-then-copy step: their timestamp prefixes
+            // order them whichever path they load from.
             ->runsMigrations()
             ->hasMigrations([
                 '0001_01_01_000000_create_users_table',
@@ -62,48 +59,26 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Not $package->hasTranslations(): spatie/laravel-package-tools always namespaces
-     * translations under the package's own short name (loadTranslationsFrom($path,
-     * 'assistant-mcp-engine')), which would force every __('common.xxx')/__('assistants.xxx')
-     * call site across both this package's own code and any consumer to become
-     * __('assistant-mcp-engine::common.xxx') instead. Calling loadTranslationsFrom() directly
-     * here, with no namespace argument, registers an *unnamespaced* path instead
-     * (Translator::addPath(), confirmed by reading vendor/laravel/framework's own source) —
-     * this package's lang/en/common.php merges into the app's own 'common' translation group,
-     * so every existing call site keeps working completely unchanged, and a consumer can still
-     * override any string by shipping its own lang/en/common.php with the same keys.
+     * Not $package->hasTranslations(): it namespaces translations under the package name, so every
+     * __('common.xxx') call would become __('assistant-mcp-engine::common.xxx'). loadTranslationsFrom()
+     * without a namespace registers an unnamespaced path: lang/en/common.php merges into the app's
+     * 'common' group, and a consumer can override any string with its own file.
      */
     public function packageBooted(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang');
 
-        // addLocation(), not loadViewsFrom(): the latter only ever registers a namespaced
-        // path (Illuminate\Support\ServiceProvider::loadViewsFrom() calls addNamespace(),
-        // unconditionally — confirmed by reading vendor/laravel/framework's own source, same
-        // as loadTranslationsFrom() without the unnamespaced-when-no-namespace-given escape
-        // hatch translations have). addLocation() appends a plain search path to the view
-        // finder instead — view('filament.app.pages.chat') resolves here whenever the
-        // consuming app has no file of its own at that path, exactly like the translation
-        // merge above; a consumer can still override any view by shipping its own copy at the
-        // same bare path, since addLocation() is appended after the app's own resources/views.
+        // addLocation() rather than loadViewsFrom(), which only registers a namespaced path:
+        // view('filament.app.pages.chat') resolves here when the consumer has no file at that path, and a
+        // consumer can override any view by shipping its own copy.
         $this->callAfterResolving('view', function ($view): void {
             $view->addLocation(__DIR__.'/../resources/views');
         });
 
-        // Livewire's own directory-based auto-discovery only scans config('livewire.class_
-        // namespace') (App\Livewire by default) — these two classes live outside it, so
-        // they're never auto-registered under any name at all. Left unregistered, a raw
-        // Livewire::test(AiPreferenceForm::class) resolves the class through Finder's own
-        // FQCN-based fallback naming (the fully namespaced, kebab-cased path), while
-        // BaseProfileForm's own getName() override (both classes extend it, for the plugin's
-        // customProfileComponents() slot) returns a completely different name (snake_case of
-        // just the class basename) — that mismatch between the name Livewire mounted the
-        // component under and the name embedded in its own rendered snapshot is exactly what
-        // corrupted every subsequent request against it (confirmed live: an empty snapshot
-        // array on the very first fillForm()/set() call, "Invalid Livewire snapshot
-        // structure"). Registering explicitly under getName()'s own name is what the app's
-        // own filesystem auto-discovery happened to approximate before the move (though not
-        // exactly — the real fix is pinning both to agree, not reproducing the coincidence).
+        // Livewire only auto-discovers classes under config('livewire.class_namespace'), so these two are
+        // registered explicitly, under the name BaseProfileForm::getName() returns. A mismatch between that
+        // name and the one Livewire mounts the component under corrupts every later request ("Invalid
+        // Livewire snapshot structure").
         Livewire::component('ai_preference_form', AiPreferenceForm::class);
         Livewire::component('connected_apps', ConnectedApps::class);
     }

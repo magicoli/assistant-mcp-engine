@@ -23,14 +23,9 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 
-            // Not a DB-level unique() here: a composite index over owner_user_id/
-            // owner_assistant_id/slug can't enforce per-owner uniqueness, since exactly
-            // one of the two owner columns is always NULL (see Skill::booted()) and SQL
-            // never considers one NULL equal to another for uniqueness purposes — every
-            // row would look distinct to the index regardless of slug. Enforced instead
-            // in Skill::booted() via an explicit whereNull()-aware query, and mirrored in
-            // SkillForm's own validation for immediate UI feedback. Plain index below is
-            // for lookup performance only.
+            // No unique() on owner_user_id/owner_assistant_id/slug: exactly one owner column is always NULL, and
+            // SQL never treats two NULLs as equal, so the index would not enforce anything. AssistantSkill::booted()
+            // enforces it; this plain index is for lookups.
             $table->index(['owner_user_id', 'owner_assistant_id', 'slug']);
         });
     }

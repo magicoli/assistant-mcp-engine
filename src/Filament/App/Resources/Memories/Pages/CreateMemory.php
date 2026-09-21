@@ -11,10 +11,9 @@ class CreateMemory extends CreateRecord
     protected static string $resource = MemoryResource::class;
 
     /**
-     * The real enforcement behind the owner_type Radio's own ->visible() UX guard (see
-     * MemoryForm) — re-derives owner_user_id/owner_assistant_id server-side rather than
-     * trusting owner_type as submitted, so a crafted request can't create an
-     * assistant-owned memory without genuinely administering the tenant.
+     * The server-side enforcement behind the owner_type Radio's ->visible() guard (see MemoryForm):
+     * re-derives owner_user_id/owner_assistant_id instead of trusting owner_type, so a crafted request
+     * cannot create an assistant-owned memory without administering the tenant.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>

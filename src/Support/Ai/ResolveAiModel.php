@@ -9,22 +9,15 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Throwable;
 
 /**
- * Where an assistant/user's own AI model choice cascades from, replacing
- * settings('ai.default')/settings('ai.model') for this specific purpose: that generic helper's
- * bottom fallback is a static config('ai.default') (always 'openai', never blank — see
- * config/ai.php), which would silently ignore whatever an admin picked as the app default in
- * the AssistantAiModelOption list instead. Assistant overrides User overrides the app's own designated
- * default/failover row (AssistantAiModelOption::default()/failoverOption()).
+ * The AI model of an assistant or user: the Assistant override, else the User override, else the app's
+ * designated AssistantAiModelOption::default()/failoverOption(). It replaces
+ * settings('ai.default')/settings('ai.model'), whose fallback is the static config('ai.default'). An
+ * override is a single AssistantAiModelOption id ('ai.default_option_id'/'ai.failover_option_id'), the
+ * shape Chat's per-conversation picker uses.
  *
- * An assistant/user's own override is stored as a single AssistantAiModelOption id
- * ('ai.default_option_id'/'ai.failover_option_id'), the same shape Chat's own per-conversation
- * picker uses — one id to keep in sync, never a provider+model string pair that could drift
- * from the list a row was picked from.
- *
- * $user/$assistant are optional, explicit overrides — a queued chat turn passes them, captured
- * before the turn is handed to a queue worker (neither auth()/Filament::getTenant() resolve
- * anything there). Anywhere else running in a normal request, omitting them just reads the
- * current one.
+ * $user and $assistant are optional explicit overrides: a queued chat turn passes them, since neither
+ * auth() nor Filament::getTenant() resolve in a queue worker; elsewhere, omitting them reads the
+ * current ones.
  */
 class ResolveAiModel
 {

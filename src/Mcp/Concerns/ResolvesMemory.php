@@ -6,12 +6,10 @@ use Laravel\Mcp\Request;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 
 /**
- * Shared by every memory tool that operates on one memory: resolves it through
- * AssistantMemory::forContext(), so a stray/foreign memory_id comes back as an ordinary tool
- * error the calling model can react to, rather than another user's or another
- * assistant's private memory. Load-bearing, not a convenience — a bare
- * AssistantMemory::findOrFail() here would let any authenticated MCP caller read or mutate any
- * memory in the table by id.
+ * Shared by every memory tool operating on one memory: resolves it through
+ * AssistantMemory::forContext(), so a foreign memory_id comes back as an ordinary tool error the model
+ * can react to, never as another user's or assistant's private memory. A bare findOrFail() would let
+ * any authenticated MCP caller read or change any memory by id.
  */
 trait ResolvesMemory
 {

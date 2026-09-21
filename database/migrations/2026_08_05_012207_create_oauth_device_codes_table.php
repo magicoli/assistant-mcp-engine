@@ -11,8 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Guarded: this is laravel/passport's own stub migration, bundled here for a host
-        // that doesn't have Passport - a host that does already creates this table itself.
+        // Skipped when the host already has the table (Passport's own migration).
         if (Schema::hasTable('oauth_device_codes')) {
             return;
         }

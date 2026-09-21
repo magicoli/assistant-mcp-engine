@@ -9,20 +9,10 @@ use Joaopaulolndev\FilamentEditProfile\Pages\EditProfilePage as BaseEditProfileP
 class EditProfilePage extends BaseEditProfilePage
 {
     /**
-     * A profile URL the CURRENT user can actually open.
-     *
-     * The plugin registers this page on every panel, so its route is whatever the current panel
-     * makes of it — and on a panel with tenancy that is app/{tenant}/edit-profile, which cannot
-     * be built at all from the panel's own tenant-less pages (the login screen, /app/new). That
-     * crash is why this override exists.
-     *
-     * It used to answer a fixed admin-panel route, which only moved the problem: the admin panel
-     * turns away anyone who is not an administrator, so a regular user following the link got a
-     * 403 instead of their profile.
-     *
-     * So: the current panel when its URL is buildable, and otherwise the public panel, whose
-     * copy carries no tenant segment and is open to any signed-in user. The profile belongs to
-     * the user, not to an assistant, so every panel's copy is the same page for the same person.
+     * A profile URL the current user can open. The plugin registers this page on every panel, and a tenant
+     * panel's route (app/{tenant}/edit-profile) cannot be built from tenant-less pages (the login screen,
+     * /app/new): so the current panel's URL when it is buildable, otherwise the public panel's, which has
+     * no tenant segment. The profile belongs to the user, not to an assistant.
      */
     public static function getUrl(
         array $parameters = [],

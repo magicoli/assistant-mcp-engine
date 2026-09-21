@@ -5,28 +5,17 @@ namespace Magicoli\AssistantMcpEngine\Support;
 use Illuminate\Support\Facades\File;
 
 /**
- * The languages the app speaks: the locale directories under lang/, in the display order given
- * by config('app.locales').
- *
- * The set is still derived, not declared: every directory under lang/ is supported whether or
- * not config('app.locales') mentions it, so a language cannot silently stop being offered just
- * because nobody updated a list. config('app.locales') only lets a project put a few languages
- * first — English before French before whatever else lang/ happens to contain — which the plain
- * directory scan, alphabetical by construction, cannot express on its own.
- *
- * Labels come from PHP's own ICU locale data (Locale::getDisplayLanguage()), so there is no
- * hand-kept code-to-name map to fall out of date — nobody has to know that 'zh' is Mandarin.
+ * The languages the app speaks: the locale directories under lang/, ordered by config('app.locales').
+ * The set is derived, not declared, so a language cannot stop being offered because a list was not
+ * updated; config('app.locales') only puts some first. Labels come from PHP's ICU data
+ * (Locale::getDisplayLanguage()).
  */
 class LocaleOptions
 {
     /**
-     * Locale codes for the navigation switcher, app default first.
-     *
-     * The order is load-bearing, not cosmetic: LanguageSwitch's detection step calls Symfony's
-     * request->getPreferredLanguage($locales), which returns the FIRST offered locale when the
-     * browser asks for none of them — it never returns null, so the later config('app.locale')
-     * link in that same fallback chain is unreachable. Putting the default at the head of the
-     * list is what actually makes it the last resort, after the browser has had its say.
+     * Locale codes for the navigation switcher, app default first. The order matters: LanguageSwitch's
+     * detection calls Symfony's getPreferredLanguage($locales), which returns the FIRST offered locale
+     * when the browser asks for none of them, so the default at the head is what makes it the last resort.
      *
      * @return array<int, string>
      */
@@ -42,9 +31,8 @@ class LocaleOptions
     }
 
     /**
-     * Every supported locale code, config('app.locales') first — a locale added to lang/ but
-     * left out of config('app.locales') still appears, just after the ones a project chose to
-     * list, so a missing config entry never removes a language, only its priority.
+     * Every supported locale code, config('app.locales') first; a locale left out of that list still
+     * appears, after the listed ones.
      *
      * @return array<int, string>
      */
@@ -67,9 +55,8 @@ class LocaleOptions
     }
 
     /**
-     * Options for language Select fields, each locale named in ITS OWN language rather than the
-     * reader's — the reader's app()->getLocale() is not guaranteed to be one ICU can resolve a
-     * foreign label in, and native names need no resolving at all.
+     * Options for language Select fields, each locale named in its own language: the reader's locale may
+     * not resolve a foreign label in ICU, and native names need no resolving.
      *
      * @return array<string, string> locale code => native display name
      */
