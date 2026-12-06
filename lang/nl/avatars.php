@@ -11,6 +11,7 @@ return [
     'login_uri' => 'Login-URI van het grid',
     'login_uri_helper' => 'Het adres waarmee viewers zich bij het grid aanmelden.',
     'first_name' => 'Voornaam',
+    'already_exists' => 'Deze assistent heeft deze avatar al op dit grid.',
     'last_name' => 'Achternaam',
     'password' => 'Wachtwoord',
     'secret_placeholder' => 'Leeg laten om de huidige waarde te behouden',

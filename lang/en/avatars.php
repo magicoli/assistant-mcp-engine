@@ -11,6 +11,7 @@ return [
     'login_uri' => 'Grid login URI',
     'login_uri_helper' => 'The address viewers use to log in to the grid.',
     'first_name' => 'First name',
+    'already_exists' => 'This assistant already has this avatar on this grid.',
     'last_name' => 'Last name',
     'password' => 'Password',
     'secret_placeholder' => 'Leave blank to keep the current one',

@@ -11,6 +11,7 @@ return [
     'login_uri' => 'Login URI de la grille',
     'login_uri_helper' => "L'adresse que les viewers utilisent pour se connecter à la grille.",
     'first_name' => 'Prénom',
+    'already_exists' => 'Cet assistant a déjà cet avatar sur cette grille.',
     'last_name' => 'Nom',
     'password' => 'Mot de passe',
     'secret_placeholder' => 'Laisser vide pour conserver la valeur actuelle',

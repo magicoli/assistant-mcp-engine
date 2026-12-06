@@ -178,6 +178,25 @@ describe('validation', function () {
         expect(AssistantAvatar::count())->toBe(0);
     });
 
+    test('the same character can live on several grids, but only once per grid', function () {
+        $assistant = actingAsAvatarOwner();
+        AssistantAvatar::factory()->for($assistant)->create([
+            'login_uri' => 'http://grid.example.test:8002', 'first_name' => 'Pam', 'last_name' => 'Molly',
+        ]);
+
+        Livewire::test(CreateAvatar::class)
+            ->fillForm(validAvatarForm())
+            ->call('create')
+            ->assertHasFormErrors(['first_name' => 'unique']);
+
+        Livewire::test(CreateAvatar::class)
+            ->fillForm(validAvatarForm(['login_uri' => 'http://other-grid.example.test:8002']))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        expect($assistant->avatars()->count())->toBe(2);
+    });
+
     test('the password is optional on edit', function () {
         $assistant = actingAsAvatarOwner();
         $avatar = AssistantAvatar::factory()->for($assistant)->create();

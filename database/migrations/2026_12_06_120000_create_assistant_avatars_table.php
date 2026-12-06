@@ -31,6 +31,9 @@ return new class extends Migration
 
             $table->boolean('enabled')->default(true);
             $table->timestamps();
+
+            // One character may have accounts on several grids: grid and name together identify it.
+            $table->unique(['assistant_id', 'login_uri', 'first_name', 'last_name']);
         });
     }
 

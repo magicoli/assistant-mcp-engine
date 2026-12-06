@@ -5,7 +5,10 @@ namespace Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Schemas;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 class AvatarForm
 {
@@ -32,7 +35,13 @@ class AvatarForm
                         TextInput::make('first_name')
                             ->label(__('avatars.first_name'))
                             ->required()
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            // Same grid and name twice in one assistant would be the same account.
+                            ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule
+                                ->where('assistant_id', Assistant::current()?->getKey())
+                                ->where('login_uri', $get('login_uri'))
+                                ->where('last_name', $get('last_name')))
+                            ->validationMessages(['unique' => __('avatars.already_exists')]),
                         TextInput::make('last_name')
                             ->label(__('avatars.last_name'))
                             ->required()
