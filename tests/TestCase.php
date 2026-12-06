@@ -1,0 +1,69 @@
+<?php
+
+namespace Magicoli\AssistantMcpEngine\Tests;
+
+use AndreiIonita\BladeRemixIcon\BladeRemixIconServiceProvider;
+use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
+use BladeUI\Icons\BladeIconsServiceProvider;
+use Filament\Actions\ActionsServiceProvider;
+use Filament\FilamentServiceProvider;
+use Filament\Forms\FormsServiceProvider;
+use Filament\Infolists\InfolistsServiceProvider;
+use Filament\Notifications\NotificationsServiceProvider;
+use Filament\Schemas\SchemasServiceProvider;
+use Filament\Support\SupportServiceProvider;
+use Filament\Tables\TablesServiceProvider;
+use Filament\Widgets\WidgetsServiceProvider;
+use Laravel\Ai\AiServiceProvider;
+use Laravel\Mcp\Server\McpServiceProvider;
+use Laravel\Passport\PassportServiceProvider;
+use Laravel\Sanctum\SanctumServiceProvider;
+use Livewire\LivewireServiceProvider;
+use Magicoli\AssistantMcpEngine\AssistantMcpEngineServiceProvider;
+use RyanChandler\BladeCaptureDirective\BladeCaptureDirectiveServiceProvider;
+use Spatie\LaravelSettings\LaravelSettingsServiceProvider;
+use Spatie\MediaLibrary\MediaLibraryServiceProvider;
+use Spatie\Permission\PermissionServiceProvider;
+use Magicoli\AssistantMcpEngine\Tests\Fixtures\AppPanelProvider;
+use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
+use Orchestra\Testbench\TestCase as BaseTestCase;
+
+abstract class TestCase extends BaseTestCase
+{
+    /** The providers a host app gets from package discovery, in the order the engine needs them. */
+    protected function getPackageProviders($app)
+    {
+        return [
+            LivewireServiceProvider::class,
+            BladeIconsServiceProvider::class,
+            BladeHeroiconsServiceProvider::class,
+            BladeRemixIconServiceProvider::class,
+            BladeCaptureDirectiveServiceProvider::class,
+            SupportServiceProvider::class,
+            ActionsServiceProvider::class,
+            FormsServiceProvider::class,
+            InfolistsServiceProvider::class,
+            NotificationsServiceProvider::class,
+            SchemasServiceProvider::class,
+            TablesServiceProvider::class,
+            WidgetsServiceProvider::class,
+            FilamentServiceProvider::class,
+            PermissionServiceProvider::class,
+            MediaLibraryServiceProvider::class,
+            LaravelSettingsServiceProvider::class,
+            SanctumServiceProvider::class,
+            PassportServiceProvider::class,
+            AiServiceProvider::class,
+            McpServiceProvider::class,
+            AssistantMcpEngineServiceProvider::class,
+            AppPanelProvider::class,
+        ];
+    }
+
+    protected function defineEnvironment($app)
+    {
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
+        $app['config']->set('database.default', 'testing');
+        $app['config']->set('auth.providers.users.model', User::class);
+    }
+}

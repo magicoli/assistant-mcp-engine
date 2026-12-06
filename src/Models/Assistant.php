@@ -132,6 +132,12 @@ class Assistant extends Model implements HasAvatar, HasMedia
         return $this->hasMany(AssistantMemory::class, 'owner_assistant_id');
     }
 
+    /** This assistant's OpenSim avatars. */
+    public function avatars(): HasMany
+    {
+        return $this->hasMany(AssistantAvatar::class);
+    }
+
     /**
      * The URL an AI client connects to: built on the tenant's slug when there is a tenant, on
      * this Assistant's own slug otherwise.
