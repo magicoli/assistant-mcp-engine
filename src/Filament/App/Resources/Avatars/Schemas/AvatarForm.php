@@ -2,6 +2,8 @@
 
 namespace Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Schemas;
 
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -65,6 +67,20 @@ class AvatarForm
                             ->required()
                             ->maxLength(255),
                         static::secretInput('connector_token', __('avatars.connector_token'), required: false),
+                        Select::make('tool_role')
+                            ->label(__('avatars.tool_role'))
+                            ->helperText(__('avatars.tool_role_helper'))
+                            ->options(fn (): array => collect(config('assistant-mcp-engine.avatar_tools.roles', []))
+                                ->keys()
+                                ->mapWithKeys(fn (string $role): array => [$role => __("avatars.roles.{$role}")])
+                                ->all())
+                            ->default('host')
+                            ->placeholder(__('avatars.tool_role_none')),
+                        TagsInput::make('extra_tools')
+                            ->label(__('avatars.extra_tools'))
+                            ->helperText(__('avatars.extra_tools_helper'))
+                            ->placeholder('photo_take')
+                            ->nestedRecursiveRules(['string', 'regex:/^[A-Za-z0-9_-]+$/', 'max:64']),
                     ]),
                 Section::make(__('avatars.identity'))
                     ->description(__('avatars.identity_description'))

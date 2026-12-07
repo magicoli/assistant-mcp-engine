@@ -136,6 +136,10 @@ return [
             'driver' => 'openai-compatible',
             'url' => env('OPENAI_COMPATIBLE_URL'),
             'key' => env('OPENAI_COMPATIBLE_API_KEY'),
+            // Extra request fields (see PersonalAssistant::providerOptions()).
+            'options' => array_filter([
+                'reasoning_effort' => env('OPENAI_COMPATIBLE_REASONING_EFFORT'),
+            ]),
         ],
 
         'openrouter' => [

@@ -21,6 +21,8 @@ return new class extends Migration
 
             $table->string('connector_url');
             $table->text('connector_token')->nullable();
+            $table->string('tool_role')->nullable()->default('host');
+            $table->json('extra_tools')->nullable();
 
             $table->string('group_tag')->nullable();
             $table->string('hover_text')->nullable();

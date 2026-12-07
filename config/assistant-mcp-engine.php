@@ -80,4 +80,32 @@ return [
 
     'tenant_slug_attribute' => 'slug',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Avatar tools
+    |--------------------------------------------------------------------------
+    |
+    | The connector tools an avatar offers the agent: 'always', the tools of its role, and the
+    | avatar's own extra tools. Never the whole connector list: every tool definition is sent
+    | with every request. A name the connector does not offer is skipped.
+    |
+    */
+
+    'avatar_tools' => [
+        // Without these the model loses track of where it is and who is around.
+        'always' => ['get_status', 'get_camera_state', 'room_read', 'avatars_nearby'],
+
+        'roles' => [
+            'host' => [
+                'agent_find', 'agent_name_to_uuid', 'chat', 'chat_whisper', 'send_instant_message',
+                'follow', 'walk_to', 'fly_to', 'move_by', 'look_at', 'stand', 'sit', 'sit_on_prim_by_name',
+                'sit_on_nearest_sittable_prim', 'teleport_to', 'teleport_offer_send', 'friend_list',
+                'list_outfits', 'appearance_wear_outfit', 'photo_take', 'prim_list_nearby',
+                'prim_find_by_name', 'prim_create', 'prim_set_texture', 'prim_set_scale',
+                'prim_set_position', 'animation_start', 'animation_stop', 'estate_get_info',
+                'is_adult_interaction_allowed', 'landmark_list', 'teleport_to_landmark',
+            ],
+        ],
+    ],
+
 ];

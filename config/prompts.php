@@ -81,6 +81,11 @@ return [
         .'Don\'t just acknowledge it in your reply and move on. The same goes for a correction '
         .'you learn on your own, without being explicitly asked to remember it.',
 
+    // Listed only when the assistant has enabled avatars; their connector tools are in the tool list.
+    'avatars_intro' => 'You have avatars in OpenSim grids. Their tools act in-world (speak in local '
+        .'chat, move, look around); when you have several avatars, each tool name starts with the '
+        .'prefix of the avatar it drives:',
+
     'memories_intro' => 'Things you\'ve remembered about this person, their topics, projects, '
         .'and the people around them — grouped by category below. Skim the categories that '
         .'relate to what\'s actually being discussed right now, and call get_memory with the '

@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Mcp\Client;
+use Laravel\Mcp\Facades\Mcp;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantAvatarFactory;
 
 /**
@@ -18,7 +20,7 @@ class AssistantAvatar extends Model
     use HasFactory;
 
     protected $fillable = ['assistant_id', 'login_uri', 'first_name', 'last_name', 'password', 'start_location',
-        'connector_url', 'connector_token', 'group_tag', 'hover_text',
+        'connector_url', 'connector_token', 'tool_role', 'extra_tools', 'group_tag', 'hover_text',
         'wake_on_first_name', 'follow_up_seconds', 'spending_cap', 'enabled'];
 
     protected $hidden = ['password', 'connector_token'];
@@ -36,6 +38,7 @@ class AssistantAvatar extends Model
         return [
             'password' => 'encrypted',
             'connector_token' => 'encrypted',
+            'extra_tools' => 'array',
             'wake_on_first_name' => 'boolean',
             'follow_up_seconds' => 'integer',
             'spending_cap' => 'decimal:2',
@@ -52,5 +55,59 @@ class AssistantAvatar extends Model
     protected function fullName(): Attribute
     {
         return Attribute::get(fn (): string => trim("{$this->first_name} {$this->last_name}"));
+    }
+
+    /** "First Last @ host:port", telling apart the same character on several grids. */
+    protected function label(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $grid = parse_url($this->login_uri, PHP_URL_HOST) ?: $this->login_uri;
+            $port = parse_url($this->login_uri, PHP_URL_PORT);
+
+            return "{$this->full_name} @ {$grid}".($port ? ":{$port}" : '');
+        });
+    }
+
+    /**
+     * The connector tool names this avatar offers the agent: the ones always offered, its role's,
+     * and its own extra tools.
+     *
+     * @return array<int, string>
+     */
+    public function toolNames(): array
+    {
+        return collect(config('assistant-mcp-engine.avatar_tools.always', []))
+            ->merge(config("assistant-mcp-engine.avatar_tools.roles.{$this->tool_role}", []))
+            ->merge($this->extra_tools ?? [])
+            ->filter(fn (mixed $name): bool => is_string($name) && filled($name))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /** Starts the avatar's tool names when its assistant has several avatars. */
+    public function toolPrefix(): string
+    {
+        return "avatar{$this->getKey()}_";
+    }
+
+    /**
+     * The MCP client of the avatar's connector. Registered by name, so a serialized tool carries the
+     * name only, never the token, and rebuilt on each call, so a settings change applies at once.
+     */
+    public function mcpClient(): Client
+    {
+        $name = "assistant-avatar-{$this->getKey()}";
+        $url = $this->connector_url;
+        $token = $this->connector_token;
+
+        Mcp::registerClient($name, function () use ($url, $token): Client {
+            // A teleport or a walk can take a while to answer.
+            $client = Client::web($url)->withTimeout(60);
+
+            return filled($token) ? $client->withToken($token) : $client;
+        });
+
+        return Mcp::client($name);
     }
 }

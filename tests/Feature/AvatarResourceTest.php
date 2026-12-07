@@ -197,6 +197,24 @@ describe('validation', function () {
         expect($assistant->avatars()->count())->toBe(2);
     });
 
+    test('the tools are a role plus extra tool names', function () {
+        $assistant = actingAsAvatarOwner();
+
+        Livewire::test(CreateAvatar::class)
+            ->fillForm(validAvatarForm(['extra_tools' => ['photo take']]))
+            ->call('create')
+            ->assertHasFormErrors(['extra_tools.0' => 'regex']);
+
+        Livewire::test(CreateAvatar::class)
+            ->fillForm(validAvatarForm(['tool_role' => 'host', 'extra_tools' => ['photo_take']]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $avatar = $assistant->avatars()->sole();
+        expect($avatar->extra_tools)->toBe(['photo_take'])
+            ->and($avatar->toolNames())->toContain('get_status', 'chat', 'walk_to', 'photo_take');
+    });
+
     test('the password is optional on edit', function () {
         $assistant = actingAsAvatarOwner();
         $avatar = AssistantAvatar::factory()->for($assistant)->create();

@@ -27,6 +27,8 @@ class AssistantAvatarFactory extends Factory
             'start_location' => 'last',
             'connector_url' => 'http://'.fake()->domainName().':8999/mcp',
             'connector_token' => fake()->sha256(),
+            'tool_role' => 'host',
+            'extra_tools' => null,
             'group_tag' => null,
             'hover_text' => null,
             'wake_on_first_name' => false,

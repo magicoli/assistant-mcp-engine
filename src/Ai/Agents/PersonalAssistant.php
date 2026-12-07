@@ -7,10 +7,14 @@ use Laravel\Ai\Attributes\WithoutBroadcasting;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
+use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Contracts\HasTools;
+use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
+use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
+use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
@@ -26,7 +30,7 @@ use Stringable;
  * hit the frame-size limit of the Pusher protocol, and the UI only needs to know that a tool ran.
  */
 #[WithoutBroadcasting(ToolResult::class)]
-class PersonalAssistant implements Agent, Conversational, HasTools
+class PersonalAssistant implements Agent, Conversational, HasProviderOptions, HasTools
 {
     use Promptable, RemembersConversations;
 
@@ -50,22 +54,39 @@ class PersonalAssistant implements Agent, Conversational, HasTools
     }
 
     /**
-     * The tools available to this user and assistant. laravel/ai's McpServerTool wrapper calls a raw tool
-     * directly, so eligibleForRegistration() is checked here: an inactive tool (a mail tool without a mail
-     * account, say) must not stay callable from the chat.
+     * The tools available to this user and assistant, then the connector tools of the assistant's
+     * avatars (see AvatarTools). laravel/ai's McpServerTool wrapper calls a raw tool directly, so
+     * eligibleForRegistration() is checked here: an inactive tool (a mail tool without a mail account,
+     * say) must not stay callable from the chat.
      *
-     * @return Tool[]
+     * @return array<int, Tool|AvatarTool>
      */
     public function tools(): iterable
     {
+        $assistant = $this->chatAssistant ?? Filament::getTenant();
+
         return collect(
             ToolRegistry::tools()
                 ->user($this->chatUser ?? auth()->user())
-                ->assistant($this->chatAssistant ?? Filament::getTenant())
+                ->assistant($assistant)
                 ->get()
         )
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
             ->values()
+            ->merge(AvatarTools::for($assistant))
             ->all();
+    }
+
+    /**
+     * Extra request fields of the provider, from its 'options' in config('ai.providers'), for example
+     * a reasoning effort an OpenAI-compatible endpoint accepts.
+     *
+     * @return array<string, mixed>
+     */
+    public function providerOptions(Lab|string $provider): array
+    {
+        $name = $provider instanceof Lab ? $provider->value : $provider;
+
+        return config("ai.providers.{$name}.options", []);
     }
 }

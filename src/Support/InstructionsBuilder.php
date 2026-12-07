@@ -7,6 +7,7 @@ use Illuminate\Support\Str;
 use Locale;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
@@ -24,6 +25,7 @@ class InstructionsBuilder
             config('prompts.tool_discipline'),
             self::notes($assistant, $user),
             self::skills($assistant, $user),
+            self::avatars($assistant, $user),
             self::memories($assistant, $user),
         ], fn (string $part): bool => filled($part));
 
@@ -103,6 +105,29 @@ class InstructionsBuilder
 
         return config('prompts.skills_intro')."\n"
             .$skills->map(fn (AssistantSkill $skill): string => "- **{$skill->name}** (id {$skill->id}): {$skill->description}")->implode("\n");
+    }
+
+    /**
+     * The avatars whose tools PersonalAssistant offers (see AvatarTools), so the model knows which one a
+     * tool drives. In-app only, like skills(): the MCP server does not offer avatar tools.
+     */
+    private static function avatars(?Assistant $assistant, ?AssistantUser $user): string
+    {
+        if (! $user || ! $assistant) {
+            return '';
+        }
+
+        $avatars = $assistant->avatars()->where('enabled', true)->orderBy('id')->get();
+
+        if ($avatars->isEmpty()) {
+            return '';
+        }
+
+        $prefixed = $avatars->count() > 1;
+
+        return config('prompts.avatars_intro')."\n"
+            .$avatars->map(fn (AssistantAvatar $avatar): string => "- {$avatar->label}"
+                .($prefixed ? " (prefix {$avatar->toolPrefix()})" : ''))->implode("\n");
     }
 
     /**

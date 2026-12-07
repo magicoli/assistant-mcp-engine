@@ -25,6 +25,7 @@ use Spatie\LaravelSettings\LaravelSettingsServiceProvider;
 use Spatie\MediaLibrary\MediaLibraryServiceProvider;
 use Spatie\Permission\PermissionServiceProvider;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\AppPanelProvider;
+use Magicoli\AssistantMcpEngine\Tests\Fixtures\GeneralSettings;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
@@ -65,5 +66,6 @@ abstract class TestCase extends BaseTestCase
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
         $app['config']->set('database.default', 'testing');
         $app['config']->set('auth.providers.users.model', User::class);
+        $app['config']->set('assistant-mcp-engine.general_settings_class', GeneralSettings::class);
     }
 }
