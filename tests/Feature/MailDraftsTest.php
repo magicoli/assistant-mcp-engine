@@ -1,40 +1,9 @@
 <?php
 
-use DirectoryTree\ImapEngine\Laravel\Facades\Imap;
 use DirectoryTree\ImapEngine\Testing\FakeFolder;
-use DirectoryTree\ImapEngine\Testing\FakeMessage;
-use Laravel\Mcp\Request;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SaveMailDraftTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SendMailMessageTool;
-use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
-use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
-
-/** A mail account whose fake mailbox has an inbox with one message, plus the given folders. */
-function mailAccountWith(array $folders, array $attributes = []): AssistantMailAccount
-{
-    $account = AssistantMailAccount::factory()->for(User::factory())->create(['signature' => 'Cheers, Jamie', ...$attributes]);
-
-    Imap::fake($account->connectionName(), folders: [
-        new FakeFolder(path: 'INBOX', messages: [
-            new FakeMessage(uid: 3, contents: "From: maria@example.com\r\nSubject: Question\r\nMessage-ID: <abc123@example.com>\r\n\r\nHow are you?"),
-        ]),
-        ...$folders,
-    ]);
-
-    return $account;
-}
-
-/** @return array<string, mixed> */
-function callMailTool(string $tool, AssistantMailAccount $account, array $arguments = []): array
-{
-    $response = (new $tool($account->user))->handle(new Request([
-        'mail_account_id' => $account->id, 'to' => 'maria@example.com', 'subject' => 'Re: Question', 'body' => 'Very well.',
-        ...$arguments,
-    ]));
-
-    return ['error' => $response->isError(), 'text' => (string) $response->content(), 'json' => json_decode((string) $response->content(), true)];
-}
 
 describe('send_mail_message without confirmation', function () {
     test('says it is a preview, saved nowhere and not sent', function () {

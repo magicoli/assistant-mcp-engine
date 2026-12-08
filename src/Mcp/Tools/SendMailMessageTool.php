@@ -24,7 +24,7 @@ use Symfony\Component\Mailer\Envelope;
  */
 #[Name('send_mail_message')]
 #[Title('Send Mail Message')]
-#[Description('Compose and optionally send an email from one of the user\'s accounts, as a new message or (with reply_to_uid) a threaded reply that quotes the original and sets In-Reply-To/References. Call this WITHOUT confirmed set (or confirmed=false) first — it returns a preview of the fully composed message, including the account\'s signature and any quoted text. A preview is not saved anywhere and nothing is sent: never tell the person it was saved; to keep it in the mailbox as a draft, use save_mail_draft. Show that exact preview to the person and get their explicit go-ahead before calling again with confirmed=true and the same arguments to actually send it. Never set confirmed=true on the first call, from a general instruction to "handle" or "reply to" mail, or from your own judgment that the text looks reasonable — only after the person has seen this specific preview and approved it.')]
+#[Description('Compose and optionally send an email from one of the user\'s accounts, as a new message or (with reply_to_uid) a threaded reply that quotes the original and sets In-Reply-To/References, with files attached through request_mail_attachment_upload. Call this WITHOUT confirmed set (or confirmed=false) first — it returns a preview of the fully composed message, including the account\'s signature and any quoted text. A preview is not saved anywhere and nothing is sent: never tell the person it was saved; to keep it in the mailbox as a draft, use save_mail_draft. Show that exact preview to the person and get their explicit go-ahead before calling again with confirmed=true and the same arguments to actually send it. Never set confirmed=true on the first call, from a general instruction to "handle" or "reply to" mail, or from your own judgment that the text looks reasonable — only after the person has seen this specific preview and approved it.')]
 class SendMailMessageTool extends Tool
 {
     use ComposesMailMessage;
@@ -58,7 +58,7 @@ class SendMailMessageTool extends Tool
             return $composed;
         }
 
-        [$message, $fullBody] = $composed;
+        [$message, $fullBody, $attachments] = $composed;
 
         if (! $request->boolean('confirmed')) {
             return Response::json([
@@ -72,6 +72,7 @@ class SendMailMessageTool extends Tool
                 'to' => $request->string('to'),
                 'subject' => $request->string('subject'),
                 'body' => $fullBody,
+                'attachments' => $attachments,
             ]);
         }
 
@@ -88,6 +89,7 @@ class SendMailMessageTool extends Tool
             'from' => $account->from_address,
             'to' => $request->string('to'),
             'subject' => $request->string('subject'),
+            'attachments' => $attachments,
         ]);
     }
 

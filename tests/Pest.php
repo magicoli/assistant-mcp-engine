@@ -1,9 +1,14 @@
 <?php
 
+use DirectoryTree\ImapEngine\Laravel\Facades\Imap;
+use DirectoryTree\ImapEngine\Testing\FakeFolder;
+use DirectoryTree\ImapEngine\Testing\FakeMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Laravel\Mcp\Request as McpRequest;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 use Magicoli\AssistantMcpEngine\Tests\TestCase;
 use Spatie\Permission\Models\Role;
@@ -73,4 +78,30 @@ function assistantWithOwner(): array
     $owner = User::factory()->create();
 
     return [$owner, Assistant::factory()->create(['owner_id' => $owner->id])];
+}
+
+/** A mail account whose fake mailbox has an inbox with one message, plus the given folders. */
+function mailAccountWith(array $folders, array $attributes = []): AssistantMailAccount
+{
+    $account = AssistantMailAccount::factory()->for(User::factory())->create(['signature' => 'Cheers, Jamie', ...$attributes]);
+
+    Imap::fake($account->connectionName(), folders: [
+        new FakeFolder(path: 'INBOX', messages: [
+            new FakeMessage(uid: 3, contents: "From: maria@example.com\r\nSubject: Question\r\nMessage-ID: <abc123@example.com>\r\n\r\nHow are you?"),
+        ]),
+        ...$folders,
+    ]);
+
+    return $account;
+}
+
+/** @return array<string, mixed> */
+function callMailTool(string $tool, AssistantMailAccount $account, array $arguments = []): array
+{
+    $response = (new $tool($account->user))->handle(new McpRequest([
+        'mail_account_id' => $account->id, 'to' => 'maria@example.com', 'subject' => 'Re: Question', 'body' => 'Very well.',
+        ...$arguments,
+    ]));
+
+    return ['error' => $response->isError(), 'text' => (string) $response->content(), 'json' => json_decode((string) $response->content(), true)];
 }

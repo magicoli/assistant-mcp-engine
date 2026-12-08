@@ -135,4 +135,26 @@ return [
         'keep' => (int) env('IN_WORLD_KEEP', 60000),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Mail attachments
+    |--------------------------------------------------------------------------
+    |
+    | Files an agent attaches to a mail are first uploaded to a signed URL (see
+    | request_mail_attachment_upload), kept on 'disk' for 'keep_hours', then attached by id. Sizes are
+    | in bytes: 'max_file_size' per file, 'max_message_size' for all attachments of one message (base64
+    | adds a third on the wire, 15 MB stays under the common 25 MB limit). Only 'types' are accepted,
+    | detected from the content, not from the name.
+    |
+    */
+
+    'mail_attachments' => [
+        'disk' => env('MAIL_ATTACHMENTS_DISK', 'local'),
+        'max_file_size' => (int) env('MAIL_ATTACHMENTS_MAX_FILE_SIZE', 10 * 1024 * 1024),
+        'max_message_size' => (int) env('MAIL_ATTACHMENTS_MAX_MESSAGE_SIZE', 15 * 1024 * 1024),
+        'types' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+        'url_minutes' => 60,
+        'keep_hours' => 24,
+    ],
+
 ];

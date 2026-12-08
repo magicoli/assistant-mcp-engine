@@ -5,9 +5,11 @@ namespace Magicoli\AssistantMcpEngine\Mcp\Concerns;
 use DirectoryTree\ImapEngine\DraftMessage;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Number;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
+use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
 
 /**
  * Builds a message from the account, as a new mail or a threaded reply: the account's signature,
@@ -16,9 +18,9 @@ use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 trait ComposesMailMessage
 {
     /**
-     * The composed message and its full text body, or a tool error.
+     * The composed message, its full text body and its attachments, or a tool error.
      *
-     * @return array{0: DraftMessage, 1: string}|Response
+     * @return array{0: DraftMessage, 1: string, 2: array<int, array{filename: string, content_type: string, size: string}>}|Response
      */
     protected function composeMailMessage(Request $request, AssistantMailAccount $account): array|Response
     {
@@ -49,6 +51,12 @@ trait ComposesMailMessage
             $quoted = "\nLe {$original->date()?->toIso8601String()}, {$original->from()?->email()} a écrit :\n\n{$quotedLines}";
         }
 
+        $attachments = $this->uploadedAttachments($request);
+
+        if ($attachments instanceof Response) {
+            return $attachments;
+        }
+
         $signature = filled($account->signature) ? "\n\n-- \n{$account->signature}" : '';
         $fullBody = $request->string('body').$signature.$quoted;
 
@@ -60,9 +68,44 @@ trait ComposesMailMessage
             subject: $request->string('subject'),
             text: $fullBody,
             headers: $replyHeaders,
+            attachments: array_column($attachments, 'path'),
         );
 
-        return [$message, $fullBody];
+        return [$message, $fullBody, array_map(fn (array $file): array => [
+            'filename' => $file['filename'],
+            'content_type' => $file['content_type'],
+            'size' => Number::fileSize($file['bytes']),
+        ], $attachments)];
+    }
+
+    /**
+     * The files uploaded for this message, or an error when one is missing or they are too large together.
+     *
+     * @return array<int, array{id: string, path: string, filename: string, content_type: string, bytes: int}>|Response
+     */
+    protected function uploadedAttachments(Request $request): array|Response
+    {
+        $store = app(MailAttachmentStore::class);
+        $files = [];
+
+        foreach (array_filter($request->array('attachments'), 'is_string') as $id) {
+            $file = $store->find($this->user->getKey(), $id);
+
+            if ($file === null) {
+                return Response::error("No uploaded file with id {$id}: get an upload URL with request_mail_attachment_upload and PUT the file first (uploads are kept a day). Nothing was saved or sent.");
+            }
+
+            $files[] = $file;
+        }
+
+        $total = array_sum(array_column($files, 'bytes'));
+        $max = (int) config('assistant-mcp-engine.mail_attachments.max_message_size');
+
+        if ($total > $max) {
+            return Response::error('The attachments weigh '.Number::fileSize($total).' together, more than the '.Number::fileSize($max).' a message can carry. Nothing was saved or sent.');
+        }
+
+        return $files;
     }
 
     /**
@@ -87,6 +130,9 @@ trait ComposesMailMessage
             'bcc' => $schema->string()->description('Comma-separated address(es)'),
             'reply_to_uid' => $schema->integer()->description('uid of the message being replied to, from list_mail_messages'),
             'reply_to_folder' => $schema->string()->default('INBOX'),
+            'attachments' => $schema->array()
+                ->items($schema->string())
+                ->description('ids of files to attach, from request_mail_attachment_upload once the files were uploaded'),
         ];
     }
 }
