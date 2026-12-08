@@ -42,4 +42,8 @@ return [
     'spending_cap' => 'Uitgavenlimiet',
     'spending_cap_helper' => 'Het maximum dat in-world gesprekken mogen kosten. Leeg: geen limiet.',
     'per_day' => 'per dag',
+    'in_world' => [
+        'out_of_time' => 'Sorry, ik had niet genoeg tijd om dit af te maken. Ik heb je bericht bewaard: vraag het me zo nog eens.',
+        'failed' => 'Sorry, er ging iets mis aan mijn kant. Ik heb je bericht bewaard: vraag het me zo nog eens.',
+    ],
 ];

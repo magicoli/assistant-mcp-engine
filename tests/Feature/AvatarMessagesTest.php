@@ -1,0 +1,216 @@
+<?php
+
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use Laravel\Ai\Agents\SummarizeAgent;
+use Laravel\Ai\Prompts\AgentPrompt;
+use Laravel\Ai\Responses\Data\ToolCall;
+use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
+
+/**
+ * An enabled avatar on a fake connector, and the plain-text token of its connector.
+ *
+ * @return array{0: AssistantAvatar, 1: string}
+ */
+function connectedAvatar(): array
+{
+    [, $assistant] = assistantWithOwner();
+    $avatar = AssistantAvatar::factory()->for($assistant)->create([
+        'first_name' => 'Test',
+        'last_name' => 'Visitor',
+        'login_uri' => 'http://grid.test:8002',
+        'connector_url' => 'http://connector.test/mcp',
+    ]);
+    fakeConnector('http://connector.test/mcp');
+
+    $token = $assistant->owner->createToken('connector', [AssistantAvatar::CONNECTOR_ABILITY, $avatar->connectorAbility()]);
+
+    return [$avatar, $token->plainTextToken];
+}
+
+/** Posts an in-world message as the avatar's connector. */
+function postInWorld(AssistantAvatar $avatar, string $token, array $message = []): TestResponse
+{
+    // A guard keeps the user of the previous request of the same test otherwise.
+    app('auth')->forgetGuards();
+
+    return test()->withToken($token)->postJson(
+        "/api/assistants/{$avatar->assistant->slug}/avatars/{$avatar->id}/messages",
+        array_replace_recursive([
+            'conversation' => 'im-11111111-2222-3333-4444-555555555555',
+            'channel' => 'im',
+            'sender' => ['name' => 'Gudule Lapointe', 'id' => '11111111-2222-3333-4444-555555555555'],
+            'text' => 'Hello Test!',
+        ], $message),
+    );
+}
+
+describe('the messages route', function () {
+    test('the connector gets the reply, one stored conversation per key', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['Hi Gudule!', 'Still here.', 'Hello all.']);
+
+        $first = postInWorld($avatar, $token)->assertOk()->assertJson(['reply' => 'Hi Gudule!', 'status' => 'ok']);
+        postInWorld($avatar, $token, ['text' => 'Are you there?'])->assertJson(['reply' => 'Still here.']);
+        $local = postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local']);
+
+        $conversations = AssistantAvatarConversation::query()->pluck('conversation_id', 'key');
+        expect($conversations)->toHaveCount(2)
+            ->and($conversations['im-11111111-2222-3333-4444-555555555555'])->toBe($first->json('conversation_id'))
+            ->and($conversations['local'])->toBe($local->json('conversation_id'))
+            ->and(DB::table('agent_conversations')->where('participant_type', $avatar->getMorphClass())->count())->toBe(2)
+            ->and(DB::table('agent_conversation_messages')->where('conversation_id', $first->json('conversation_id'))->count())->toBe(4);
+    });
+
+    test('only a connector token of that very avatar gets in', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['ok']);
+        $other = AssistantAvatar::factory()->for($avatar->assistant)->create();
+        $otherToken = $avatar->assistant->owner->createToken('other', [AssistantAvatar::CONNECTOR_ABILITY, $other->connectorAbility()]);
+        $ownerToken = $avatar->assistant->owner->createToken('profile', ['view', 'create']);
+
+        postInWorld($avatar, '')->assertUnauthorized();
+        postInWorld($avatar, $otherToken->plainTextToken)->assertForbidden();
+        postInWorld($avatar, $ownerToken->plainTextToken)->assertForbidden();
+        postInWorld($avatar, $token, ['channel' => 'shout'])->assertUnprocessable();
+
+        $avatar->update(['enabled' => false]);
+        postInWorld($avatar, $token)->assertForbidden();
+    });
+
+    test('the MCP server refuses a connector token', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['app.version' => 'test']);
+        // Past the server's own tenant check (an app admin may open any assistant), to reach the token's.
+        $avatar->assistant->owner->forceFill(['is_admin' => true])->save();
+
+        $this->withToken($token)
+            ->postJson("/mcp/{$avatar->assistant->slug}/personal-assistant", ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])
+            ->assertForbidden();
+    });
+
+    test('the command makes a connector token of the avatar', function () {
+        [$avatar] = connectedAvatar();
+
+        $this->artisan('assistant:avatar-token', ['avatar' => $avatar->id])->assertSuccessful();
+
+        expect($avatar->assistant->owner->tokens()->latest('id')->first()->abilities)
+            ->toBe([AssistantAvatar::CONNECTOR_ABILITY, $avatar->connectorAbility()]);
+    });
+});
+
+describe('the in-world turn', function () {
+    test('the model knows where the message came from, and gets no memory nor mail', function () {
+        [$avatar, $token] = connectedAvatar();
+        AssistantMemory::factory()->create([
+            'owner_user_id' => $avatar->assistant->owner_id,
+            'name' => 'Private note',
+            'is_active' => true,
+        ]);
+        PersonalAssistant::fake(['%not_for_me%']);
+
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'text' => 'Nice weather.'])
+            ->assertJson(['reply' => '%not_for_me%']);
+
+        PersonalAssistant::assertPrompted(function (AgentPrompt $prompt): bool {
+            $instructions = (string) $prompt->agent->instructions();
+            $appTools = collect($prompt->agent->tools())->map(fn ($tool) => $tool->name())->all();
+
+            return $prompt->prompt === "[local] Gudule Lapointe (11111111-2222-3333-4444-555555555555):\nNice weather."
+                && str_contains($instructions, 'You are in OpenSim as Test Visitor @ grid.test:8002')
+                && str_contains($instructions, 'local chat, heard by everyone nearby')
+                && str_contains($instructions, '%not_for_me%')
+                && ! str_contains($instructions, 'Private note')
+                && ! array_intersect($appTools, ['create_memory', 'get_memory', 'list_mail_accounts', 'send_mail_message']);
+        });
+    });
+
+    test('a reply a tool already sent is not sent twice', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake([
+            new ToolCall('call-1', 'chat', ['message' => 'On my way!']),
+            'On my way!',
+        ]);
+
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local'])
+            ->assertJson(['reply' => '', 'status' => 'ok']);
+
+        Http::assertSent(fn (Request $request): bool => ($request->data()['params']['name'] ?? null) === 'chat');
+    });
+
+    test('after the time for tools, a tool is refused and the model answers', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.in_world.tools_until' => 0]);
+        PersonalAssistant::fake([new ToolCall('call-1', 'walk_to', ['x' => 1]), 'I have to stop here.']);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'I have to stop here.', 'status' => 'late']);
+
+        Http::assertNotSent(fn (Request $request): bool => ($request->data()['method'] ?? null) === 'tools/call');
+    });
+
+    test('out of time, the person is told and the message is kept for the next turn', function () {
+        [$avatar, $token] = connectedAvatar();
+        config([
+            'assistant-mcp-engine.in_world.answer_by' => 0,
+            'ai.providers.openai-compatible.url' => 'https://inference.test/v1',
+            'ai.providers.openai-compatible.key' => 'inference-key',
+        ]);
+        $avatar->assistant->update(['options' => ['ai' => ['default_option_id' => AssistantAiModelOption::create([
+            'provider' => 'openai-compatible', 'model' => 'z-ai/glm-5.3-flash', 'label' => 'GLM',
+        ])->id]]]);
+        Http::fake(['https://inference.test/v1/*' => Http::response(['choices' => [['message' => ['content' => 'never']]]])]);
+
+        postInWorld($avatar, $token)->assertJson([
+            'reply' => __('avatars.in_world.out_of_time'),
+            'status' => 'timeout',
+        ]);
+
+        Http::assertNotSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://inference.test'));
+        expect(AssistantAvatarConversation::first()->pending)->toHaveCount(1);
+    });
+
+    test('a message for a busy conversation is kept and comes with the next one', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.in_world.tools_until' => 1]);
+        $conversation = $avatar->conversations()->create(['key' => 'local']);
+        $lock = Cache::lock("assistant-avatar-conversation:{$conversation->id}", 60);
+        $lock->get();
+
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'text' => 'First!'])
+            ->assertJson(['reply' => '', 'status' => 'busy']);
+
+        $lock->release();
+        PersonalAssistant::fake(['Both seen.']);
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'text' => 'Second!'])
+            ->assertJson(['reply' => 'Both seen.', 'status' => 'ok']);
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'First!')
+            && str_contains($prompt->prompt, 'Second!'));
+        expect($conversation->refresh()->pending)->toBeNull();
+    });
+
+    test('a long conversation is summarised, its last messages kept verbatim', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.in_world.compact_at' => 300, 'assistant-mcp-engine.in_world.keep' => 100]);
+        SummarizeAgent::fake(fn (): string => 'They talked about the weather.');
+        PersonalAssistant::fake(fn (string $prompt): string => str_repeat('A long answer. ', 5));
+
+        foreach (range(1, 4) as $turn) {
+            postInWorld($avatar, $token, ['text' => "Message {$turn}: ".str_repeat('words ', 10)])->assertOk();
+        }
+
+        $conversation = AssistantAvatarConversation::first();
+        expect($conversation->summary)->toBe('They talked about the weather.')
+            ->and($conversation->summarized_until)->not->toBeNull();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Message 4')
+            && str_contains((string) $prompt->agent->instructions(), 'They talked about the weather.'));
+    });
+});

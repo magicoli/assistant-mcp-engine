@@ -23,6 +23,34 @@ own `User` model instead of the engine shipping one.
 - **Filament UI**: Admin (Users/Assistants/AiModelOptions), App (Skills/Memories/MailAccounts,
   the reference Chat page, tenant registration/profile), Public (OAuth consent), Auth pages.
 - **Auth**: Passport/Sanctum wiring for MCP clients, OAuth routes.
+- **OpenSim avatars**: an assistant's avatars (App panel), their connector tools offered to the
+  agent by role, and the in-world messages route.
+
+## OpenSim avatars
+
+Each avatar runs in a connector (opensim-metaverse2mcp) that serves its tools over MCP. The agent
+gets the tools of the avatar's role (config `assistant-mcp-engine.avatar_tools`), and the connector
+forwards what the avatar hears to:
+
+```
+POST /api/assistants/{assistant}/avatars/{avatar}/messages
+{"conversation": "im-<uuid>", "channel": "im", "sender": {"name": "…", "id": "<uuid>"}, "text": "…"}
+→ {"reply": "…", "status": "ok", "conversation_id": "…", "elapsed_ms": 1234}
+```
+
+The connector's token comes from `php artisan assistant:avatar-token {avatar}` (printed once); it
+reaches this route for that avatar only. The reply may carry the connector's markers `%not_for_me%`
+and `%quit%`.
+
+Environment:
+
+- `OPENAI_COMPATIBLE_URL`, `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_REASONING_EFFORT`: an
+  OpenAI-compatible provider such as Hetzner Inference (`https://inference.hetzner.com/v1`).
+- `IN_WORLD_TOOLS_UNTIL` (80), `IN_WORLD_ANSWER_BY` (145), `IN_WORLD_MODEL_TIMEOUT` (30),
+  `IN_WORLD_MAX_STEPS` (30): the time budget of a reply, in seconds from the request start, under
+  the web server's request limit.
+- `IN_WORLD_COMPACT_AT` (240000), `IN_WORLD_KEEP` (60000): past this many characters a conversation's
+  older messages are summarised, the last ones kept verbatim.
 
 See the consuming app's own `dev/project_assistant_mcp_engine_split.md` for the extraction
 rationale and sequence this package is step 2 of.

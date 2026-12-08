@@ -7,6 +7,7 @@ use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Concerns\HasAssistantTenancy;
 use Magicoli\AssistantMcpEngine\Models\Concerns\HasCascadingOptions;
@@ -18,6 +19,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 class User extends Authenticatable implements AssistantUser, FilamentUser, HasTenants
 {
+    use HasApiTokens;
     use HasAssistantTenancy;
     use HasCascadingOptions;
 

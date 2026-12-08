@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Support;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Locale;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
@@ -30,6 +31,42 @@ class InstructionsBuilder
         ], fn (string $part): bool => filled($part));
 
         return implode("\n\n", $parts);
+    }
+
+    /**
+     * For a message an avatar received in-world. The speaker is not the owner ($user), so neither the
+     * owner's own notes nor any memory goes in: only the assistant's notes, its skills and avatars,
+     * where the message came from and how to answer there.
+     */
+    public static function inWorld(InWorldMessage $message, ?Assistant $assistant, ?AssistantUser $user, ?string $summary = null): string
+    {
+        $section = strtr(config('prompts.in_world'), [
+            ':avatar' => $message->avatar->label,
+            ':channel_sentence' => config("prompts.in_world_channels.{$message->channel}", ''),
+        ]);
+
+        $assistantNote = $assistant?->option('ai.notes');
+
+        $parts = array_filter([
+            strtr(config('prompts.in_world_identity'), [
+                ':assistant_name' => $assistant?->name ?: config('app.name'),
+                ':datetime' => self::now(),
+            ]),
+            filled($assistantNote) ? config('prompts.notes_intro')."\n- {$assistantNote}" : '',
+            self::skills($assistant, $user),
+            self::avatars($assistant, $user),
+            $section,
+            filled($summary) ? config('prompts.in_world_summary_intro')."\n{$summary}" : '',
+        ], fn (string $part): bool => filled($part));
+
+        return implode("\n\n", $parts);
+    }
+
+    private static function now(): string
+    {
+        $timezone = settings('timezone', config('app.timezone'));
+
+        return now()->setTimezone($timezone)->toDayDateTimeString()." ({$timezone})";
     }
 
     private static function identity(?Assistant $assistant, ?AssistantUser $user): string

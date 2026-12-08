@@ -42,4 +42,8 @@ return [
     'spending_cap' => 'Plafond de dépenses',
     'spending_cap_helper' => 'Le coût maximum des conversations in-world. Vide : pas de plafond.',
     'per_day' => 'par jour',
+    'in_world' => [
+        'out_of_time' => 'Pardon, je n\'ai pas eu le temps de finir. J\'ai gardé ton message : redemande-moi dans un moment.',
+        'failed' => 'Pardon, quelque chose a coincé de mon côté. J\'ai gardé ton message : redemande-moi dans un moment.',
+    ],
 ];

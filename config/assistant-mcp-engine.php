@@ -108,4 +108,31 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | In-world messages
+    |--------------------------------------------------------------------------
+    |
+    | A message from a connector is answered within the request, under the web server's request
+    | limit (180 s with php-fpm on pam). Times are counted from the request's start:
+    | - after 'tools_until' seconds, avatar tools are refused and the model is told to answer now;
+    | - after 'answer_by' seconds, no more model step starts and a fixed "ran out of time" reply goes out.
+    | 'answer_by' + 'model_timeout' must stay under the request limit, and 'tools_until' + the
+    | connector's own tool timeout (60 s) under 'answer_by'.
+    |
+    | Each conversation keeps its latest messages verbatim; once they pass 'compact_at' characters,
+    | the older ones are summarised, keeping the last 'keep' characters as they are. Context size
+    | drives latency: about 8 s per model step at 400k tokens, 1.7 s at 70k (GLM 5.3 Flash).
+    |
+    */
+
+    'in_world' => [
+        'tools_until' => (int) env('IN_WORLD_TOOLS_UNTIL', 80),
+        'answer_by' => (int) env('IN_WORLD_ANSWER_BY', 145),
+        'model_timeout' => (int) env('IN_WORLD_MODEL_TIMEOUT', 30),
+        'max_steps' => (int) env('IN_WORLD_MAX_STEPS', 30),
+        'compact_at' => (int) env('IN_WORLD_COMPACT_AT', 240000),
+        'keep' => (int) env('IN_WORLD_KEEP', 60000),
+    ],
+
 ];

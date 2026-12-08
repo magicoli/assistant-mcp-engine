@@ -7,6 +7,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 
 #[Name('Personal Assistant MCP')]
@@ -57,6 +58,10 @@ class PersonalAssistantServer extends Server
         $user = request()->user();
 
         abort_if(! $user || ! $user->canAccessTenant($assistant), 403);
+
+        // An avatar connector's token only posts that avatar's messages (AvatarMessageController).
+        $abilities = (array) ($user->currentAccessToken()->abilities ?? []);
+        abort_if(in_array(AssistantAvatar::CONNECTOR_ABILITY, $abilities, true), 403);
 
         return $user;
     }

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Mcp\Client;
 use Laravel\Mcp\Facades\Mcp;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantAvatarFactory;
@@ -16,6 +17,9 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantAvatarFactory;
  */
 class AssistantAvatar extends Model
 {
+    /** Marks a connector's own token: it reaches the messages route of its avatar, nothing else. */
+    public const CONNECTOR_ABILITY = 'avatar-connector';
+
     /** @use HasFactory<AssistantAvatarFactory> */
     use HasFactory;
 
@@ -49,6 +53,21 @@ class AssistantAvatar extends Model
     public function assistant(): BelongsTo
     {
         return $this->belongsTo(Assistant::class);
+    }
+
+    /** The stored in-world conversations, one per connector conversation key. */
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(AssistantAvatarConversation::class);
+    }
+
+    /**
+     * The Sanctum ability a connector token needs to post this avatar's messages. A connector token
+     * carries only this one and CONNECTOR_ABILITY, which the MCP server refuses.
+     */
+    public function connectorAbility(): string
+    {
+        return "avatar:{$this->getKey()}";
     }
 
     /** "First Last", the avatar's name in-world. */

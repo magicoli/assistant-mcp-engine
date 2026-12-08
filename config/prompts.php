@@ -86,6 +86,37 @@ return [
         .'chat, move, look around); when you have several avatars, each tool name starts with the '
         .'prefix of the avatar it drives:',
 
+    // A message an avatar received in-world (see InstructionsBuilder::inWorld()). The markers are the
+    // ones the connector reads in a reply.
+    'in_world_identity' => 'You are :assistant_name, an AI assistant. The current date and time is :datetime.',
+
+    'in_world' => 'You are in OpenSim as :avatar, and this message reaches you there. :channel_sentence '
+        .'Each message starts with its channel and its sender, like "[im] Name (id):". Your reply goes '
+        .'back to the same place by itself: never send it again with chat or send_instant_message. '
+        .'Keep replies short, as people do in chat, in the language of the person you answer. Local '
+        .'chat is public, everyone nearby reads it: private information (yours, your owner\'s, '
+        .'anyone\'s) goes only by IM to the person it belongs to. Reply %not_for_me% alone to stay '
+        .'silent, when a local chat line is not meant for you. Add %quit% at the end of your reply '
+        .'when the conversation is over. Before a task that takes more than a few seconds, tell the '
+        .'person first with the chat or IM tool, then work. You know the world only through your '
+        .'tools: check before you describe it.',
+
+    'in_world_channels' => [
+        'local' => 'It was said in local chat, heard by everyone nearby.',
+        'im' => 'It is a private IM.',
+        'group' => 'It was said in a group chat, read by every member online.',
+    ],
+
+    'in_world_summary_intro' => 'Summary of the earlier part of this conversation:',
+
+    // Messages kept while the conversation was busy, sent with the next one.
+    'in_world_held' => 'These messages arrived while you were busy with another task:',
+    'in_world_now' => 'And the message you answer now:',
+
+    // An avatar tool's answer once the turn's time for tools is over (see TurnClock).
+    'in_world_tools_closed' => 'Time is up for tools in this turn: call no more tools. Answer the '
+        .'person now with what you have, and say what is left to do.',
+
     'memories_intro' => 'Things you\'ve remembered about this person, their topics, projects, '
         .'and the people around them — grouped by category below. Skim the categories that '
         .'relate to what\'s actually being discussed right now, and call get_memory with the '

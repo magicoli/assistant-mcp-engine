@@ -3,6 +3,7 @@
 namespace Magicoli\AssistantMcpEngine;
 
 use Livewire\Livewire;
+use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
 use Spatie\LaravelPackageTools\Package;
@@ -54,9 +55,12 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_08_23_120002_rename_mail_accounts_to_assistant_mail_accounts_table',
                 '2026_08_23_120003_rename_ai_model_options_to_assistant_ai_model_options_table',
                 '2026_12_06_120000_create_assistant_avatars_table',
+                '2026_12_08_120000_create_assistant_avatar_conversations_table',
             ])
             ->hasRoute('ai')
-            ->hasRoute('channels');
+            ->hasRoute('api')
+            ->hasRoute('channels')
+            ->hasCommand(AvatarTokenCommand::class);
     }
 
     /**

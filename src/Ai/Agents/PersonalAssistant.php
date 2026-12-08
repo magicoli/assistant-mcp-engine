@@ -13,9 +13,11 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\GetSkillTool;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
@@ -38,10 +40,17 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
      * Both are optional and explicit when given: Filament::getTenant() and auth()->user() resolve nothing
      * in a queue worker, where chat turns run (see the Chat page's send()). Left null only by callers
      * running inside a real request.
+     *
+     * $inWorld is set for a message an avatar received (see InWorldTurn): $chatUser is then the
+     * assistant's owner, not the speaker. $summary sums up the conversation's older messages, and
+     * $inWorldWindow is how many stored messages are sent verbatim.
      */
     public function __construct(
         protected ?AssistantUser $chatUser = null,
         protected ?Assistant $chatAssistant = null,
+        protected ?InWorldMessage $inWorld = null,
+        protected ?string $summary = null,
+        protected ?int $inWorldWindow = null,
     ) {}
 
     /**
@@ -50,7 +59,12 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
      */
     public function instructions(): Stringable|string
     {
-        return InstructionsBuilder::build($this->chatAssistant ?? Filament::getTenant(), $this->chatUser ?? auth()->user());
+        $assistant = $this->chatAssistant ?? Filament::getTenant();
+        $user = $this->chatUser ?? auth()->user();
+
+        return $this->inWorld
+            ? InstructionsBuilder::inWorld($this->inWorld, $assistant, $user, $this->summary)
+            : InstructionsBuilder::build($assistant, $user);
     }
 
     /**
@@ -58,6 +72,9 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
      * avatars (see AvatarTools). laravel/ai's McpServerTool wrapper calls a raw tool directly, so
      * eligibleForRegistration() is checked here: an inactive tool (a mail tool without a mail account,
      * say) must not stay callable from the chat.
+     *
+     * In-world, anyone nearby can talk to the avatar: of the app's own tools only get_skill is offered,
+     * never mail or memories.
      *
      * @return array<int, Tool|AvatarTool>
      */
@@ -72,9 +89,22 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
                 ->get()
         )
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
+            ->when($this->inWorld, fn ($tools) => $tools->filter(fn (Tool $tool): bool => $tool instanceof GetSkillTool))
             ->values()
             ->merge(AvatarTools::for($assistant))
             ->all();
+    }
+
+    /** In-world, the stored messages not summarised yet; elsewhere laravel/ai's default. */
+    protected function maxConversationMessages(): int
+    {
+        return $this->inWorld ? max(1, $this->inWorldWindow ?? 100) : 100;
+    }
+
+    /** In-world, a bounded number of model steps (see InWorldTurn); elsewhere laravel/ai's default. */
+    public function maxSteps(): ?int
+    {
+        return $this->inWorld ? (int) config('assistant-mcp-engine.in_world.max_steps', 30) : null;
     }
 
     /**

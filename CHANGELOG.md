@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- feat: OpenSim avatars of an assistant, App panel page
+- feat: the agent gets its avatars' connector tools, by role
+- feat: in-world messages route, one conversation per key, bounded reply time
+- feat: in-world conversations summarised past a size
+- feat: `assistant:avatar-token` command
+
 ## 0.3.0-beta
 
 - feat: Models Assistant, Skill, Memory, MailAccount, AiModelOption
