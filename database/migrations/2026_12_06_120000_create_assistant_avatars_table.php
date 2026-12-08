@@ -35,7 +35,7 @@ return new class extends Migration
             $table->timestamps();
 
             // One character may have accounts on several grids: grid and name together identify it.
-            $table->unique(['assistant_id', 'login_uri', 'first_name', 'last_name']);
+            $table->unique(['assistant_id', 'login_uri', 'first_name', 'last_name'], 'assistant_avatars_identity_unique');
         });
     }
 
