@@ -2,11 +2,11 @@
 
 namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\ComposesMailMessage;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
-use DirectoryTree\ImapEngine\DraftMessage;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Illuminate\Support\Facades\Mail;
@@ -24,9 +24,10 @@ use Symfony\Component\Mailer\Envelope;
  */
 #[Name('send_mail_message')]
 #[Title('Send Mail Message')]
-#[Description('Compose and optionally send an email from one of the user\'s accounts, as a new message or (with reply_to_uid) a threaded reply that quotes the original and sets In-Reply-To/References. Call this WITHOUT confirmed set (or confirmed=false) first — it returns the fully composed draft, including the account\'s signature and any quoted text, without sending anything. Show that exact draft to the person and get their explicit go-ahead before calling again with confirmed=true and the same arguments to actually send it. Never set confirmed=true on the first call, from a general instruction to "handle" or "reply to" mail, or from your own judgment that a draft looks reasonable — only after the person has seen this specific draft and approved it.')]
+#[Description('Compose and optionally send an email from one of the user\'s accounts, as a new message or (with reply_to_uid) a threaded reply that quotes the original and sets In-Reply-To/References. Call this WITHOUT confirmed set (or confirmed=false) first — it returns a preview of the fully composed message, including the account\'s signature and any quoted text. A preview is not saved anywhere and nothing is sent: never tell the person it was saved; to keep it in the mailbox as a draft, use save_mail_draft. Show that exact preview to the person and get their explicit go-ahead before calling again with confirmed=true and the same arguments to actually send it. Never set confirmed=true on the first call, from a general instruction to "handle" or "reply to" mail, or from your own judgment that the text looks reasonable — only after the person has seen this specific preview and approved it.')]
 class SendMailMessageTool extends Tool
 {
+    use ComposesMailMessage;
     use HasToolAvailability;
     use ResolvesMailAccount;
 
@@ -51,49 +52,22 @@ class SendMailMessageTool extends Tool
             return Response::error("No mail account with id {$request->integer('mail_account_id')}.");
         }
 
-        $replyHeaders = [];
-        $quoted = '';
+        $composed = $this->composeMailMessage($request, $account);
 
-        if ($uid = $request->integer('reply_to_uid')) {
-            $replyToFolder = $request->string('reply_to_folder', 'INBOX');
-            $folder = $account->mailbox()->folders()->find($replyToFolder);
-
-            if (! $folder) {
-                return Response::error("No folder named \"{$replyToFolder}\" in this account.");
-            }
-
-            $original = $folder->messages()->withHeaders()->withBody()->find($uid);
-
-            if (! $original) {
-                return Response::error("No message with uid {$uid} in {$replyToFolder} to reply to.");
-            }
-
-            if ($messageId = $original->messageId()) {
-                $references = trim(($original->header('References')?->getValue() ?? '').' '.$messageId);
-                $replyHeaders = ['In-Reply-To' => $messageId, 'References' => $references];
-            }
-
-            $originalBody = $original->text() ?? $original->html() ?? '';
-            $quotedLines = collect(explode("\n", trim($originalBody)))->map(fn (string $line): string => "> {$line}")->implode("\n");
-            $quoted = "\nLe {$original->date()?->toIso8601String()}, {$original->from()?->email()} a écrit :\n\n{$quotedLines}";
+        if ($composed instanceof Response) {
+            return $composed;
         }
 
-        $signature = filled($account->signature) ? "\n\n-- \n{$account->signature}" : '';
-        $fullBody = $request->string('body').$signature.$quoted;
-
-        $draft = new DraftMessage(
-            from: "{$account->from_name} <{$account->from_address}>",
-            to: explode(',', $request->string('to')),
-            cc: $request->filled('cc') ? explode(',', $request->string('cc')) : [],
-            bcc: $request->filled('bcc') ? explode(',', $request->string('bcc')) : [],
-            subject: $request->string('subject'),
-            text: $fullBody,
-            headers: $replyHeaders,
-        );
+        [$message, $fullBody] = $composed;
 
         if (! $request->boolean('confirmed')) {
             return Response::json([
-                'status' => 'draft',
+                'status' => 'preview',
+                'saved' => false,
+                'sent' => false,
+                'note' => 'Preview only: nothing was sent, and nothing was saved anywhere, not even as a draft. '
+                    .'To send it, call again with confirmed=true once the person approved this exact text. '
+                    .'To keep it as a draft in the mailbox, call save_mail_draft with the same arguments.',
                 'from' => $account->from_address,
                 'to' => $request->string('to'),
                 'subject' => $request->string('subject'),
@@ -105,10 +79,12 @@ class SendMailMessageTool extends Tool
         // internally — no Mailable wrapper needed, DraftMessage::email() is already the real
         // Symfony Email object.
         $transport = Mail::build($account->smtpConfig())->getSymfonyTransport();
-        $transport->send($draft->email(), Envelope::create($draft->email()));
+        $transport->send($message->email(), Envelope::create($message->email()));
 
         return Response::json([
             'status' => 'sent',
+            'saved' => false,
+            'sent' => true,
             'from' => $account->from_address,
             'to' => $request->string('to'),
             'subject' => $request->string('subject'),
@@ -121,22 +97,9 @@ class SendMailMessageTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'mail_account_id' => $schema->integer()
-                ->description('id from list_mail_accounts')
-                ->required(),
-            'to' => $schema->string()
-                ->description('Comma-separated recipient address(es)')
-                ->required(),
-            'subject' => $schema->string()->required(),
-            'body' => $schema->string()
-                ->description('Plain-text body, before the account signature and any quoted reply text are appended')
-                ->required(),
-            'cc' => $schema->string()->description('Comma-separated address(es)'),
-            'bcc' => $schema->string()->description('Comma-separated address(es)'),
-            'reply_to_uid' => $schema->integer()->description('uid of the message being replied to, from list_mail_messages'),
-            'reply_to_folder' => $schema->string()->default('INBOX'),
+            ...$this->messageSchema($schema),
             'confirmed' => $schema->boolean()
-                ->description('Only set true after the person has seen this exact draft and approved it — see the tool description')
+                ->description('Only set true after the person has seen this exact preview and approved it — see the tool description')
                 ->default(false),
         ];
     }

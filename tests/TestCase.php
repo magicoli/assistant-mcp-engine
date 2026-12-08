@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Tests;
 use AndreiIonita\BladeRemixIcon\BladeRemixIconServiceProvider;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
+use DirectoryTree\ImapEngine\Laravel\ImapServiceProvider;
 use Filament\Actions\ActionsServiceProvider;
 use Filament\FilamentServiceProvider;
 use Filament\Forms\FormsServiceProvider;
@@ -54,6 +55,7 @@ abstract class TestCase extends BaseTestCase
             LaravelSettingsServiceProvider::class,
             SanctumServiceProvider::class,
             PassportServiceProvider::class,
+            ImapServiceProvider::class,
             AiServiceProvider::class,
             McpServiceProvider::class,
             AssistantMcpEngineServiceProvider::class,

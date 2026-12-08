@@ -14,6 +14,7 @@ use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailAccountsTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailMessagesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\MoveMailMessageTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailMessageTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\SaveMailDraftTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SendMailMessageTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ServerInfoTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\UpdateMemoryTool;
@@ -61,6 +62,7 @@ class ToolRegistry
             ListMailMessagesTool::class,
             ReadMailMessageTool::class,
             SendMailMessageTool::class,
+            SaveMailDraftTool::class,
             MoveMailMessageTool::class,
 
             // Skills

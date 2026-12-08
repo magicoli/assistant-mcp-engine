@@ -139,7 +139,10 @@ class MailAccountForm
     {
         $selected = [];
 
-        $isBlank = fn (string $field): bool => blank($current[$field] ?? null) && blank($selected[$field] ?? null);
+        // By reference: a folder found by its flag must not be replaced by one found by its name.
+        $isBlank = function (string $field) use ($current, &$selected): bool {
+            return blank($current[$field] ?? null) && blank($selected[$field] ?? null);
+        };
 
         foreach (['drafts_folder' => '\Drafts', 'sent_folder' => '\Sent'] as $field => $flag) {
             if (! $isBlank($field)) {

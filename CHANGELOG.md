@@ -12,6 +12,9 @@
 - fix: guests of the OAuth and MCP routes go to the one login page
 - fix: the resumed chat shows one bubble per turn, failed turns left out
 - update: laravel/ai 1.5 and laravel/mcp 1.3, conversation messages moved to steps
+- feat: `save_mail_draft` saves a mail in the account's drafts folder and says where
+- fix: an unconfirmed `send_mail_message` is a preview that says nothing was saved or sent
+- fix: the account form keeps the folder the server flags as drafts over one named like it
 
 ## 0.3.0-beta
 
