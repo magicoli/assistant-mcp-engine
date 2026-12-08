@@ -54,6 +54,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_08_23_120001_rename_memories_to_assistant_memories_table',
                 '2026_08_23_120002_rename_mail_accounts_to_assistant_mail_accounts_table',
                 '2026_08_23_120003_rename_ai_model_options_to_assistant_ai_model_options_table',
+                '2026_11_11_174443_move_agent_conversation_messages_to_steps',
                 '2026_12_06_120000_create_assistant_avatars_table',
                 '2026_12_08_120000_create_assistant_avatar_conversations_table',
             ])

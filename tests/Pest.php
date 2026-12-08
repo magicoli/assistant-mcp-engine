@@ -58,9 +58,12 @@ function fakeConnector(string $url): void
             default => null,
         };
 
-        return $id === null
-            ? Http::response('', 202)
-            : Http::response(['jsonrpc' => '2.0', 'id' => $id, 'result' => $result]);
+        // An unknown method gets the JSON-RPC error a real 2025 server sends, e.g. for the 2026 discovery.
+        return match (true) {
+            $id === null => Http::response('', 202),
+            $result === null => Http::response(['jsonrpc' => '2.0', 'id' => $id, 'error' => ['code' => -32601, 'message' => 'Method not found']]),
+            default => Http::response(['jsonrpc' => '2.0', 'id' => $id, 'result' => $result]),
+        };
     }]);
 }
 

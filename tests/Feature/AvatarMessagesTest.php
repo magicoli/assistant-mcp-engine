@@ -9,6 +9,7 @@ use Laravel\Ai\Agents\SummarizeAgent;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\OutOfTime;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
@@ -165,6 +166,39 @@ describe('the in-world turn', function () {
 
         Http::assertNotSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://inference.test'));
         expect(AssistantAvatarConversation::first()->pending)->toHaveCount(1);
+    });
+
+    test('out of time after a step, the turn is stored as failed and the message is not kept twice', function () {
+        [$avatar, $token] = connectedAvatar();
+        config([
+            'ai.providers.openai-compatible.url' => 'https://inference.test/v1',
+            'ai.providers.openai-compatible.key' => 'inference-key',
+        ]);
+        $avatar->assistant->update(['options' => ['ai' => ['default_option_id' => AssistantAiModelOption::create([
+            'provider' => 'openai-compatible', 'model' => 'z-ai/glm-5.3-flash', 'label' => 'GLM',
+        ])->id]]]);
+        $requests = 0;
+        Http::fake(['https://inference.test/v1/*' => function () use (&$requests) {
+            throw_if(++$requests > 1, new OutOfTime('The in-world turn is out of time.'));
+
+            return Http::response([
+                'id' => 'chatcmpl-1',
+                'object' => 'chat.completion',
+                'model' => 'z-ai/glm-5.3-flash',
+                'choices' => [['index' => 0, 'finish_reason' => 'tool_calls', 'message' => ['role' => 'assistant', 'content' => '', 'tool_calls' => [[
+                    'id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'chat', 'arguments' => '{"message":"One moment."}'],
+                ]]]]],
+                'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 2, 'total_tokens' => 12],
+            ]);
+        }]);
+
+        postInWorld($avatar, $token)->assertJson(['status' => 'timeout']);
+
+        $conversation = AssistantAvatarConversation::first();
+        expect($conversation->pending)->toBeNull()
+            ->and($conversation->conversation_id)->not->toBeNull()
+            ->and(DB::table('agent_conversation_messages')->where('conversation_id', $conversation->conversation_id)->pluck('status', 'role')->all())
+            ->toBe(['user' => 'completed', 'assistant' => 'failed']);
     });
 
     test('a message for a busy conversation is kept and comes with the next one', function () {

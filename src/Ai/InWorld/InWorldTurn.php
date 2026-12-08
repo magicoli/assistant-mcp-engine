@@ -2,6 +2,7 @@
 
 namespace Magicoli\AssistantMcpEngine\Ai\InWorld;
 
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
@@ -79,20 +81,23 @@ class InWorldTurn
             ? $agent->continue($conversation->conversation_id, as: $avatar)
             : $agent->forParticipant($avatar);
 
+        $prompt = $this->promptText($held, $message);
+        $startedAt = now()->startOfSecond();
+
         try {
             $response = $agent->prompt(
-                $this->promptText($held, $message),
+                $prompt,
                 provider: $provider,
                 model: $model,
                 timeout: (int) config('assistant-mcp-engine.in_world.model_timeout', 30),
             );
         } catch (OutOfTime) {
-            $this->hold($conversation, $message, $held);
+            $this->keep($conversation, $message, $held, $prompt, $startedAt);
 
             return $this->result(__('avatars.in_world.out_of_time'), 'timeout', $conversation, $clock);
         } catch (Throwable $exception) {
             report($exception);
-            $this->hold($conversation, $message, $held);
+            $this->keep($conversation, $message, $held, $prompt, $startedAt);
 
             return $this->result(__('avatars.in_world.failed'), 'failed', $conversation, $clock);
         }
@@ -124,6 +129,32 @@ class InWorldTurn
         } catch (LockTimeoutException) {
             return false;
         }
+    }
+
+    /**
+     * After a failed turn: a turn that made steps is stored with its message, as failed, and the
+     * conversation goes on from it; otherwise the message is held for the next turn.
+     *
+     * @param  array<int, string>  $held  messages held before this one
+     */
+    private function keep(AssistantAvatarConversation $conversation, InWorldMessage $message, array $held, string $prompt, CarbonInterface $startedAt): void
+    {
+        $stored = ConversationMessage::query()
+            ->where('role', 'user')
+            ->where('content', $prompt)
+            ->where('participant_type', $message->avatar->getMorphClass())
+            ->where('participant_id', $message->avatar->getKey())
+            ->where('created_at', '>=', $startedAt)
+            ->latest('id')
+            ->first();
+
+        if ($stored) {
+            $conversation->update(['conversation_id' => $stored->conversation_id]);
+
+            return;
+        }
+
+        $this->hold($conversation, $message, $held);
     }
 
     /**
@@ -165,9 +196,9 @@ class InWorldTurn
             ->where('conversation_id', $conversation->conversation_id)
             ->when($conversation->summarized_until, fn ($query, $id) => $query->where('id', '>', $id))
             ->orderByDesc('id')
-            ->get(['id', 'role', 'content', 'tool_calls', 'tool_results']);
+            ->get(['id', 'role', 'content', 'steps']);
 
-        $size = fn (object $row): int => strlen((string) $row->content) + strlen((string) $row->tool_calls) + strlen((string) $row->tool_results);
+        $size = fn (object $row): int => strlen((string) $row->content) + strlen((string) $row->steps);
 
         if ($rows->sum($size) <= config('assistant-mcp-engine.in_world.compact_at', 240000)) {
             return $rows->count();
@@ -192,7 +223,7 @@ class InWorldTurn
         }
 
         $transcript = $older->map(function (object $row): string {
-            $tools = collect(json_decode((string) $row->tool_calls, true))->pluck('name')->filter()->implode(', ');
+            $tools = collect(json_decode((string) $row->steps, true))->pluck('tool_calls')->flatten(1)->pluck('name')->filter()->unique()->implode(', ');
 
             return "{$row->role}: ".Str::limit((string) $row->content, 2000).($tools ? " [tools: {$tools}]" : '');
         })->implode("\n");

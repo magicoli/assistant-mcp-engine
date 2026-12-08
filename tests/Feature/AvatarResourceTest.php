@@ -59,8 +59,8 @@ describe('tenant scoping', function () {
         actingAsAvatarOwner();
         $other = AssistantAvatar::factory()->create();
 
-        Livewire::test(EditAvatar::class, ['record' => $other->getKey()]);
-    })->throws(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        Livewire::test(EditAvatar::class, ['record' => $other->getKey()])->assertNotFound();
+    });
 
     test('a member who does not administer the assistant cannot reach avatars', function () {
         $assistant = Assistant::factory()->create();

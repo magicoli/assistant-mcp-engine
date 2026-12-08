@@ -7,6 +7,11 @@
 - feat: in-world messages route, one conversation per key, bounded reply time
 - feat: in-world conversations summarised past a size
 - feat: `assistant:avatar-token` command
+- fix: server_info lists tools by name, title and description
+- fix: the assistant replies in the user's own language over MCP and in queued turns
+- fix: guests of the OAuth and MCP routes go to the one login page
+- fix: the resumed chat shows one bubble per turn, failed turns left out
+- update: laravel/ai 1.5 and laravel/mcp 1.3, conversation messages moved to steps
 
 ## 0.3.0-beta
 

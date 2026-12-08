@@ -15,8 +15,8 @@ use Filament\Support\Markdown;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Support\Facades\Broadcast;
 use Laravel\Ai\AiManager;
-use Laravel\Ai\Messages\Message;
-use Laravel\Ai\Messages\MessageRole;
+use Laravel\Ai\Enums\MessageStatus;
+use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\QueuedAgentResponse;
 use Livewire\Attributes\Renderless;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
@@ -94,10 +94,16 @@ class Chat extends Page
 
         $this->conversationId = $conversationId;
 
-        $this->transcript = collect($agent->messages())
-            ->reject(fn (Message $message): bool => $message->role === MessageRole::ToolResult)
-            ->map(fn (Message $message): array => [
-                'role' => $message->role->value,
+        // One stored row per turn, its content being the whole reply as it was streamed, rather
+        // than agent->messages(), which splits a turn into one message per generation step. A
+        // failed turn is left out, as it was when it failed live (see onStreamFailed()).
+        $this->transcript = ConversationMessage::query()
+            ->where('conversation_id', $conversationId)
+            ->where('status', MessageStatus::Completed)
+            ->orderBy('id')
+            ->get(['role', 'content'])
+            ->map(fn (ConversationMessage $message): array => [
+                'role' => $message->role,
                 'content' => (string) $message->content,
             ])
             ->all();
@@ -466,8 +472,8 @@ class Chat extends Page
     {
         $this->streaming = false;
         $this->activeToolCalls = [];
-        // Discarded rather than kept as a transcript entry: RememberConversation never stored the assistant
-        // message, so a truncated bubble would show something the history does not have.
+        // Discarded, not kept as a transcript entry: the conversation stores this turn as
+        // failed, and a resumed transcript leaves failed turns out too.
         $this->pendingText = '';
 
         $reason = $event['metadata']['reason'] ?? null;
