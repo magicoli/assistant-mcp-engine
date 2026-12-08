@@ -17,7 +17,6 @@ use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
-use Magicoli\AssistantMcpEngine\Mcp\Tools\GetSkillTool;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
@@ -73,9 +72,6 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
      * eligibleForRegistration() is checked here: an inactive tool (a mail tool without a mail account,
      * say) must not stay callable from the chat.
      *
-     * In-world, anyone nearby can talk to the avatar: of the app's own tools only get_skill is offered,
-     * never mail or memories.
-     *
      * @return array<int, Tool|AvatarTool>
      */
     public function tools(): iterable
@@ -89,7 +85,6 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
                 ->get()
         )
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
-            ->when($this->inWorld, fn ($tools) => $tools->filter(fn (Tool $tool): bool => $tool instanceof GetSkillTool))
             ->values()
             ->merge(AvatarTools::for($assistant))
             ->all();

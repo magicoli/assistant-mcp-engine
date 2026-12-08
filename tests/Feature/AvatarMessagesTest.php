@@ -12,7 +12,6 @@ use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
-use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 
 /**
  * An enabled avatar on a fake connector, and the plain-text token of its connector.
@@ -107,13 +106,8 @@ describe('the messages route', function () {
 });
 
 describe('the in-world turn', function () {
-    test('the model knows where the message came from, and gets no memory nor mail', function () {
+    test('the model knows where the message came from and how to answer there', function () {
         [$avatar, $token] = connectedAvatar();
-        AssistantMemory::factory()->create([
-            'owner_user_id' => $avatar->assistant->owner_id,
-            'name' => 'Private note',
-            'is_active' => true,
-        ]);
         PersonalAssistant::fake(['%not_for_me%']);
 
         postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'text' => 'Nice weather.'])
@@ -121,14 +115,11 @@ describe('the in-world turn', function () {
 
         PersonalAssistant::assertPrompted(function (AgentPrompt $prompt): bool {
             $instructions = (string) $prompt->agent->instructions();
-            $appTools = collect($prompt->agent->tools())->map(fn ($tool) => $tool->name())->all();
 
             return $prompt->prompt === "[local] Gudule Lapointe (11111111-2222-3333-4444-555555555555):\nNice weather."
                 && str_contains($instructions, 'You are in OpenSim as Test Visitor @ grid.test:8002')
                 && str_contains($instructions, 'local chat, heard by everyone nearby')
-                && str_contains($instructions, '%not_for_me%')
-                && ! str_contains($instructions, 'Private note')
-                && ! array_intersect($appTools, ['create_memory', 'get_memory', 'list_mail_accounts', 'send_mail_message']);
+                && str_contains($instructions, '%not_for_me%');
         });
     });
 

@@ -34,9 +34,8 @@ class InstructionsBuilder
     }
 
     /**
-     * For a message an avatar received in-world. The speaker is not the owner ($user), so neither the
-     * owner's own notes nor any memory goes in: only the assistant's notes, its skills and avatars,
-     * where the message came from and how to answer there.
+     * For a message an avatar received in-world: the same parts as build(), with an identity line that
+     * does not name the owner as the speaker, then where the message came from and how to answer there.
      */
     public static function inWorld(InWorldMessage $message, ?Assistant $assistant, ?AssistantUser $user, ?string $summary = null): string
     {
@@ -45,16 +44,16 @@ class InstructionsBuilder
             ':channel_sentence' => config("prompts.in_world_channels.{$message->channel}", ''),
         ]);
 
-        $assistantNote = $assistant?->option('ai.notes');
-
         $parts = array_filter([
             strtr(config('prompts.in_world_identity'), [
                 ':assistant_name' => $assistant?->name ?: config('app.name'),
                 ':datetime' => self::now(),
             ]),
-            filled($assistantNote) ? config('prompts.notes_intro')."\n- {$assistantNote}" : '',
+            config('prompts.tool_discipline'),
+            self::notes($assistant, $user),
             self::skills($assistant, $user),
             self::avatars($assistant, $user),
+            self::memories($assistant, $user),
             $section,
             filled($summary) ? config('prompts.in_world_summary_intro')."\n{$summary}" : '',
         ], fn (string $part): bool => filled($part));
