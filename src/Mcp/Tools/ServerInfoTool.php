@@ -5,12 +5,14 @@ namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Collection;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
+use Laravel\Mcp\Server\Primitive;
 use Laravel\Mcp\Server\Tool;
 
 #[Name('server_info')]
@@ -30,10 +32,22 @@ class ServerInfoTool extends Tool
      */
     public function handle(Request $request): Response
     {
-        $capabilities = $this->server ? [
-            'tools' => $this->server->getTools(),
-            'resources' => $this->server->getResources(),
-            'prompts' => $this->server->getPrompts(),
+        // What the server itself lists for this client (eligible primitives only), described
+        // the way tools/list describes them rather than as raw objects.
+        $context = $this->server?->createContext();
+        $describe = fn (Collection $primitives): array => $primitives
+            ->map(fn (Primitive $primitive): array => [
+                'name' => $primitive->name(),
+                'title' => $primitive->title(),
+                'description' => $primitive->description(),
+            ])
+            ->values()
+            ->all();
+
+        $capabilities = $context ? [
+            'tools' => $describe($context->tools()),
+            'resources' => $describe($context->resources()),
+            'prompts' => $describe($context->prompts()),
         ] : [];
 
         $instructions = $this->server ? $this->server->getInstructions() : '';

@@ -71,13 +71,16 @@ class InstructionsBuilder
     private static function identity(?Assistant $assistant, ?AssistantUser $user): string
     {
         $timezone = settings('timezone', config('app.timezone'));
+        // The user's own language: MCP requests and queued chat turns run outside the panels,
+        // where it would otherwise have been applied.
+        $locale = $user?->locale ?: app()->getLocale();
 
         $identity = strtr(config('prompts.identity'), [
             ':assistant_name' => $assistant?->name ?: config('app.name'),
             ':user_sentence' => $user
                 ? strtr(config('prompts.talking_with'), [':user_name' => $user->name]).self::genderHint($user)
                 : '',
-            ':language' => Str::ucfirst(Locale::getDisplayLanguage(app()->getLocale(), app()->getLocale())),
+            ':language' => Str::ucfirst(Locale::getDisplayLanguage($locale, $locale)),
             ':datetime' => now()->setTimezone($timezone)->toDayDateTimeString()." ({$timezone})",
         ]);
 

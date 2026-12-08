@@ -2,6 +2,7 @@
 
 namespace Magicoli\AssistantMcpEngine\Http\Middleware;
 
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 
 /**
@@ -14,6 +15,15 @@ class RedirectToPublicLogin extends Authenticate
 {
     protected function redirectTo($request): ?string
     {
-        return url('/login');
+        return static::loginUrl();
+    }
+
+    /**
+     * The one login page, declared by the public panel. Also where routes outside the panels
+     * (OAuth authorization, MCP) send their guests.
+     */
+    public static function loginUrl(): string
+    {
+        return Filament::getPanel('public')->getLoginUrl();
     }
 }
