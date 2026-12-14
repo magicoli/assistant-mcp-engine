@@ -16,6 +16,11 @@
 - fix: an unconfirmed `send_mail_message` is a preview that says nothing was saved or sent
 - fix: the account form keeps the folder the server flags as drafts over one named like it
 - feat: images attached to drafts and sent mails, uploaded to a signed URL (`request_mail_attachment_upload`)
+- feat: a memory belongs to one assistant; assistants change it line by line, earlier versions are kept and restorable
+- feat: a skill can be limited to several assistants; assistants read skills, the panel edits them
+- fix: the chat reopens and continues only the conversations of its own assistant
+- fix: the memory and skill forms check the slug in the renamed tables
+- update: an app that ran these features before the engine keeps its data
 
 ## 0.3.0-beta
 

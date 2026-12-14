@@ -19,7 +19,7 @@ use Laravel\Mcp\Server\Tool;
 
 #[Name('get_memory')]
 #[Title('Get Memory')]
-#[Description('Fetch the full content of one memory listed in your own instructions, by id — call this once a memory turns out to actually be relevant to the current conversation.')]
+#[Description('Read the full content of one memory listed in your own instructions, by id: call it once a memory turns out to be relevant, and always before changing it with update_memory. `lines` numbers each line for update_memory\'s insert_line.')]
 class GetMemoryTool extends Tool
 {
     use HasToolAvailability;
@@ -46,13 +46,26 @@ class GetMemoryTool extends Tool
             return Response::error("No memory with id {$request->integer('memory_id')}.");
         }
 
-        return Response::json([
+        return Response::json(static::present($memory));
+    }
+
+    /**
+     * The memory as get_memory and update_memory return it.
+     *
+     * @return array{id: int, category: string, name: string, description: string, is_active: bool, lines: array<int, string>}
+     */
+    public static function present(AssistantMemory $memory): array
+    {
+        $lines = filled($memory->content) ? explode("\n", $memory->content) : [];
+
+        return [
             'id' => $memory->id,
             'category' => $memory->category,
             'name' => $memory->name,
             'description' => $memory->description,
-            'content' => $memory->content,
-        ]);
+            'is_active' => $memory->is_active,
+            'lines' => $lines === [] ? [] : array_combine(range(1, count($lines)), $lines),
+        ];
     }
 
     /**

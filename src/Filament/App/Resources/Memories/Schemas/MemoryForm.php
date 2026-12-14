@@ -39,14 +39,14 @@ class MemoryForm
                             ->label(__('memories.slug'))
                             ->required()
                             ->unique(
-                                table: 'memories',
+                                table: 'assistant_memories',
                                 ignoreRecord: true,
                                 modifyRuleUsing: function (Unique $rule, Get $get): Unique {
-                                    [$ownerUserId, $ownerAssistantId] = static::resolveOwnerIds($get);
+                                    foreach (static::ownerColumns($get('owner_type')) as $column => $value) {
+                                        $rule->where($column, $value);
+                                    }
 
-                                    return $rule
-                                        ->where('owner_user_id', $ownerUserId)
-                                        ->where('owner_assistant_id', $ownerAssistantId);
+                                    return $rule;
                                 },
                             ),
                         Select::make('category')
@@ -80,12 +80,6 @@ class MemoryForm
                             // isAdministeredBy(), since a crafted request could submit owner_type=assistant. Not dehydrated(false):
                             // those hooks read this value from $data.
                             ->visible(fn (): bool => Filament::getTenant()?->isAdministeredBy(auth()->user()) ?? false),
-                        Select::make('assistant_id')
-                            ->label(__('memories.scope'))
-                            ->helperText(__('memories.scope_helper'))
-                            ->options(fn (): array => auth()->user()->teams->pluck('name', 'id')->all())
-                            ->visible(fn (Get $get): bool => ($get('owner_type') ?? 'me') === 'me')
-                            ->placeholder(__('memories.scope_all_assistants')),
                     ]),
                 Section::make(__('memories.content'))
                     ->aside()
@@ -106,46 +100,20 @@ class MemoryForm
     }
 
     /**
-     * The owner_type to owner_user_id/owner_assistant_id resolution shared with the Create/Edit pages'
-     * mutate hooks (via resolveOwnerIdsFromData()), so the slug's uniqueness check runs against the owner
-     * the record will be saved under. owner_type=assistant is only trusted when the current user
-     * administers the tenant.
+     * The owner columns for an owner_type, always in the current assistant: a memory never leaves the
+     * assistant it lives in. owner_type=assistant is only trusted when the current user administers that
+     * assistant. Shared by the slug's uniqueness rule and the Create/Edit pages' mutate hooks.
      *
-     * @return array{0: ?int, 1: ?int} [owner_user_id, owner_assistant_id]
+     * @return array{owner_user_id: ?int, owner_assistant_id: ?int, assistant_id: ?int}
      */
-    public static function resolveOwnerIds(Get $get): array
-    {
-        return static::resolveOwnerIdsForType($get('owner_type'));
-    }
-
-    /**
-     * Same resolution as resolveOwnerIds(), for the mutate hooks of CreateMemory/EditMemory, which read
-     * owner_type from a plain $data array.
-     *
-     * $existingOwnerAssistantId is for EditMemory: an admin editing a memory of another assistant keeps
-     * it instead of having it reassigned to the current tenant. Only a new record, or a user-owned to
-     * assistant-owned conversion, falls back to the current tenant.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array{0: ?int, 1: ?int} [owner_user_id, owner_assistant_id]
-     */
-    public static function resolveOwnerIdsFromData(array $data, ?int $existingOwnerAssistantId = null): array
-    {
-        return static::resolveOwnerIdsForType($data['owner_type'] ?? null, $existingOwnerAssistantId);
-    }
-
-    /**
-     * @return array{0: ?int, 1: ?int} [owner_user_id, owner_assistant_id]
-     */
-    private static function resolveOwnerIdsForType(?string $ownerType, ?int $existingOwnerAssistantId = null): array
+    public static function ownerColumns(?string $ownerType): array
     {
         $tenant = Filament::getTenant();
-        $canAdminister = $tenant?->isAdministeredBy(auth()->user()) ?? false;
 
-        if ($canAdminister && $ownerType === 'assistant') {
-            return [null, $existingOwnerAssistantId ?? $tenant->getKey()];
+        if ($ownerType === 'assistant' && $tenant?->isAdministeredBy(auth()->user())) {
+            return ['owner_user_id' => null, 'owner_assistant_id' => $tenant->getKey(), 'assistant_id' => null];
         }
 
-        return [auth()->id(), null];
+        return ['owner_user_id' => auth()->id(), 'owner_assistant_id' => null, 'assistant_id' => $tenant?->getKey()];
     }
 }

@@ -15,7 +15,7 @@ return [
     'owner_type' => 'Behoort toe aan',
     'owner_type_me' => 'Alleen mij',
     'owner_type_assistant' => 'Deze hele assistent',
-    'scope' => 'Beperken tot assistent',
+    'scope' => 'Beperken tot assistenten',
     'scope_helper' => 'Laat leeg om deze vaardigheid op al uw eigen assistenten toe te passen.',
     'scope_all_assistants' => 'Al mijn assistenten',
     'content' => 'Inhoud',

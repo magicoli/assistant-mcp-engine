@@ -15,7 +15,7 @@ return [
     'owner_type' => 'Appartient à',
     'owner_type_me' => 'Moi seul(e)',
     'owner_type_assistant' => 'Tout cet assistant',
-    'scope' => 'Restreindre à un assistant',
+    'scope' => 'Limiter aux assistants',
     'scope_helper' => 'Laisser vide pour appliquer cette compétence à tous vos assistants.',
     'scope_all_assistants' => 'Tous mes assistants',
     'content' => 'Contenu',

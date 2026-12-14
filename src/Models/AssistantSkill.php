@@ -7,14 +7,15 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use InvalidArgumentException;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantSkillFactory;
 
 /**
  * Belongs to exactly one of a User or an Assistant (see booted()). A user-owned skill applies only
- * when that user is in the conversation, optionally narrowed to one of their assistants via
- * `assistant`; an assistant-owned skill applies to every member. See forContext() for the visibility
+ * when that user is in the conversation, in all of their assistants or only in those listed in
+ * `assistants`; an assistant-owned skill applies to every member. See forContext() for the visibility
  * rule and canBeEditedBy() for who may change one.
  */
 class AssistantSkill extends Model
@@ -22,7 +23,7 @@ class AssistantSkill extends Model
     /** @use HasFactory<AssistantSkillFactory> */
     use HasFactory;
 
-    protected $fillable = ['owner_user_id', 'owner_assistant_id', 'assistant_id', 'name', 'slug', 'description', 'content', 'is_active'];
+    protected $fillable = ['owner_user_id', 'owner_assistant_id', 'name', 'slug', 'description', 'content', 'is_active'];
 
     protected static function newFactory(): AssistantSkillFactory
     {
@@ -46,6 +47,12 @@ class AssistantSkill extends Model
                 static::duplicateSlugQuery($skill)->exists(),
                 new InvalidArgumentException("A skill with slug \"{$skill->slug}\" already exists for this owner.")
             );
+        });
+
+        static::saved(function (AssistantSkill $skill): void {
+            if ($skill->owner_assistant_id !== null) {
+                $skill->assistants()->detach();
+            }
         });
     }
 
@@ -73,10 +80,13 @@ class AssistantSkill extends Model
         return $this->belongsTo(Assistant::class, 'owner_assistant_id');
     }
 
-    /** Scope restriction for a user-owned skill only — see the migration's own comment. */
-    public function assistant(): BelongsTo
+    /**
+     * The assistants a user-owned skill is limited to; none means all of the user's assistants. Always
+     * empty on an assistant-owned skill.
+     */
+    public function assistants(): BelongsToMany
     {
-        return $this->belongsTo(Assistant::class, 'assistant_id');
+        return $this->belongsToMany(Assistant::class)->withTimestamps();
     }
 
     public function canBeEditedBy(AssistantUser $user): bool
@@ -103,10 +113,10 @@ class AssistantSkill extends Model
                 $query->where(function (Builder $q) use ($user, $assistant) {
                     $q->where('owner_user_id', $user->getAuthIdentifier())
                         ->where(function (Builder $q2) use ($assistant) {
-                            $q2->whereNull('assistant_id');
+                            $q2->whereDoesntHave('assistants');
 
                             if ($assistant) {
-                                $q2->orWhere('assistant_id', $assistant->getKey());
+                                $q2->orWhereHas('assistants', fn (Builder $q3) => $q3->whereKey($assistant->getKey()));
                             }
                         });
                 });

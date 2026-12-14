@@ -6,6 +6,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Arr;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\MemoryResource;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Schemas\MemoryForm;
 
@@ -55,12 +56,6 @@ class EditMemory extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        [$data['owner_user_id'], $data['owner_assistant_id']] = MemoryForm::resolveOwnerIdsFromData(
-            $data,
-            $this->record->owner_assistant_id,
-        );
-        unset($data['owner_type']);
-
-        return $data;
+        return [...Arr::except($data, 'owner_type'), ...MemoryForm::ownerColumns($data['owner_type'] ?? null)];
     }
 }

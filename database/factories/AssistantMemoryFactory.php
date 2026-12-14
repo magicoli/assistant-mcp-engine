@@ -4,6 +4,7 @@ namespace Magicoli\AssistantMcpEngine\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 
@@ -15,7 +16,7 @@ class AssistantMemoryFactory extends Factory
     protected $model = AssistantMemory::class;
 
     /**
-     * Default state is user-owned; forAssistant() gives the assistant-owned one.
+     * Default state is user-owned, in a new assistant; forAssistant() gives the assistant-owned one.
      *
      * @return array<string, mixed>
      */
@@ -28,12 +29,12 @@ class AssistantMemoryFactory extends Factory
         return [
             'owner_user_id' => $userModel::factory(),
             'owner_assistant_id' => null,
-            'assistant_id' => null,
+            'assistant_id' => Assistant::factory(),
             'category' => fake()->randomElement(['user', 'topics', 'projects', 'people']),
             'name' => $name,
             'slug' => Str::slug($name),
             'description' => fake()->sentence(),
-            'content' => fake()->paragraphs(3, true),
+            'content' => '- '.implode("\n- ", fake()->sentences(3)),
             'is_active' => true,
         ];
     }
@@ -45,11 +46,12 @@ class AssistantMemoryFactory extends Factory
         ]);
     }
 
-    /** Narrows a user-owned memory to one specific assistant instead of all of the owner's own. */
-    public function scopedToAssistant(?Assistant $assistant = null): static
+    /** A user-owned memory of $user, living in $assistant. */
+    public function of(AssistantUser $user, Assistant $assistant): static
     {
         return $this->state(fn (array $attributes): array => [
-            'assistant_id' => $assistant?->getKey() ?? Assistant::factory(),
+            'owner_user_id' => $user->getAuthIdentifier(),
+            'assistant_id' => $assistant->getKey(),
         ]);
     }
 
@@ -59,6 +61,7 @@ class AssistantMemoryFactory extends Factory
         return $this->state(fn (array $attributes): array => [
             'owner_user_id' => null,
             'owner_assistant_id' => $assistant?->getKey() ?? Assistant::factory(),
+            'assistant_id' => null,
         ]);
     }
 

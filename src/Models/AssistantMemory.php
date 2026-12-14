@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMemoryFactory;
@@ -14,8 +15,12 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMemoryFactory;
 /**
  * A fact the assistant learns during a conversation and saves on its own initiative, unlike
  * AssistantSkill, the human-curated reference content (a separate resource, never merged with this
- * one). Ownership and visibility work as for AssistantSkill: it belongs to exactly one of a User or
- * an Assistant.
+ * one). It belongs to exactly one of a User or an Assistant and, unlike a skill, always lives in
+ * exactly one assistant: a user-owned memory names it in `assistant_id`, an assistant-owned one is its
+ * own `owner_assistant_id`. Knowledge shared between assistants belongs in a skill.
+ *
+ * Every change keeps the previous state as an AssistantMemoryRevision, and assistants only edit one
+ * line at a time (replaceText(), insertText()), so nothing they do can lose content for good.
  *
  * `category` groups a memory for display and for InstructionsBuilder::memories(): 'user' (facts about
  * the person), 'topics' (general subjects, the default), 'projects' (zones, business contexts) or
@@ -56,22 +61,41 @@ class AssistantMemory extends Model
             );
 
             throw_if(
-                static::duplicateSlugQuery($memory)->exists(),
-                new InvalidArgumentException("A memory with slug \"{$memory->slug}\" already exists for this owner.")
+                filled($memory->owner_user_id) !== filled($memory->assistant_id),
+                new InvalidArgumentException('An AssistantMemory must belong to exactly one assistant: assistant_id is required for a user-owned memory, and only for one.')
             );
+
+            throw_if(
+                static::duplicateSlugQuery($memory)->exists(),
+                new InvalidArgumentException("A memory with slug \"{$memory->slug}\" already exists in this assistant.")
+            );
+        });
+
+        static::updating(function (AssistantMemory $memory): void {
+            if ($memory->isDirty(AssistantMemoryRevision::TRACKED)) {
+                $memory->revisions()->create([
+                    ...collect(AssistantMemoryRevision::TRACKED)->mapWithKeys(fn (string $field): array => [$field => $memory->getOriginal($field)])->all(),
+                    'user_id' => auth()->id(),
+                ]);
+            }
         });
     }
 
     /**
-     * No DB-level unique(): a composite index over two columns where exactly one is always NULL cannot
-     * enforce it, so it is checked here, with whereNull()/where() chosen per column.
+     * No DB-level unique(): which columns apply depends on the kind of owner. A slug is unique within the
+     * list one assistant shows one user.
      */
     private static function duplicateSlugQuery(AssistantMemory $memory): Builder
     {
+        $assistantId = $memory->owner_assistant_id ?? $memory->assistant_id;
+
         return static::query()
             ->where('slug', $memory->slug)
-            ->where(fn (Builder $q) => $memory->owner_user_id === null ? $q->whereNull('owner_user_id') : $q->where('owner_user_id', $memory->owner_user_id))
-            ->where(fn (Builder $q) => $memory->owner_assistant_id === null ? $q->whereNull('owner_assistant_id') : $q->where('owner_assistant_id', $memory->owner_assistant_id))
+            ->where(fn (Builder $q) => $q
+                ->where('owner_assistant_id', $assistantId)
+                ->orWhere(fn (Builder $q) => $q
+                    ->where('owner_user_id', $memory->owner_user_id)
+                    ->where('assistant_id', $assistantId)))
             ->when($memory->exists, fn (Builder $q) => $q->whereKeyNot($memory->getKey()));
     }
 
@@ -86,10 +110,66 @@ class AssistantMemory extends Model
         return $this->belongsTo(Assistant::class, 'owner_assistant_id');
     }
 
-    /** Scope restriction for a user-owned memory only — see the migration's own comment. */
+    /** The assistant a user-owned memory lives in; null on an assistant-owned one. */
     public function assistant(): BelongsTo
     {
         return $this->belongsTo(Assistant::class, 'assistant_id');
+    }
+
+    /** @return HasMany<AssistantMemoryRevision, $this> */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(AssistantMemoryRevision::class)->latest('id');
+    }
+
+    /**
+     * Replaces the one occurrence of $old, which must stay within a single line, so one call can never
+     * wipe more than a line. An empty $new matching a whole line removes that line.
+     *
+     * @throws InvalidArgumentException with a message meant for the calling model
+     */
+    public function replaceText(string $old, string $new): void
+    {
+        throw_if(blank($old), new InvalidArgumentException('old_str is empty.'));
+        throw_if(str_contains($old, "\n"), new InvalidArgumentException('old_str spans several lines: change one line at a time.'));
+
+        $count = substr_count($this->content, $old);
+
+        throw_if($count === 0, new InvalidArgumentException('old_str was not found: call get_memory and copy the text exactly as it is.'));
+        throw_if($count > 1, new InvalidArgumentException("old_str appears {$count} times: include more of its line so it appears only once."));
+
+        $lines = explode("\n", $this->content);
+        $wholeLine = array_search($old, $lines, true);
+
+        if ($new === '' && $wholeLine !== false) {
+            unset($lines[$wholeLine]);
+            $this->content = implode("\n", $lines);
+
+            return;
+        }
+
+        $this->content = str_replace($old, $new, $this->content);
+    }
+
+    /**
+     * Inserts $text as new lines after line $after (0 = at the top), at the end when null.
+     *
+     * @throws InvalidArgumentException with a message meant for the calling model
+     */
+    public function insertText(string $text, ?int $after = null): void
+    {
+        $text = trim($text, "\r\n");
+
+        throw_if(blank($text), new InvalidArgumentException('insert_text is empty.'));
+
+        $lines = filled($this->content) ? explode("\n", rtrim($this->content, "\r\n")) : [];
+        $after ??= count($lines);
+
+        throw_if($after < 0 || $after > count($lines), new InvalidArgumentException('insert_line must be between 0 and '.count($lines).'.'));
+        throw_if(in_array($text, $lines, true), new InvalidArgumentException('This line is already in the memory.'));
+
+        array_splice($lines, $after, 0, explode("\n", $text));
+        $this->content = implode("\n", $lines);
     }
 
     public function canBeEditedBy(AssistantUser $user): bool
@@ -102,32 +182,25 @@ class AssistantMemory extends Model
     }
 
     /**
-     * Memories that apply to this user+assistant conversation. Assumes $user is a verified member of
-     * $assistant (see AssistantSkill::forContext()). Not filtered by category, which belongs to the
-     * presentation layer.
+     * Memories that apply to this user+assistant conversation: the assistant's own, and the user's in that
+     * assistant. None without an assistant. Assumes $user is a verified member of $assistant (see
+     * AssistantSkill::forContext()). Not filtered by category, which belongs to the presentation layer.
      *
      * @return Collection<int, AssistantMemory>
      */
     public static function forContext(AssistantUser $user, ?Assistant $assistant): Collection
     {
+        if (! $assistant) {
+            return new Collection;
+        }
+
         return static::query()
             ->where('is_active', true)
-            ->where(function (Builder $query) use ($user, $assistant) {
-                $query->where(function (Builder $q) use ($user, $assistant) {
-                    $q->where('owner_user_id', $user->getAuthIdentifier())
-                        ->where(function (Builder $q2) use ($assistant) {
-                            $q2->whereNull('assistant_id');
-
-                            if ($assistant) {
-                                $q2->orWhere('assistant_id', $assistant->getKey());
-                            }
-                        });
-                });
-
-                if ($assistant) {
-                    $query->orWhere('owner_assistant_id', $assistant->getKey());
-                }
-            })
+            ->where(fn (Builder $query) => $query
+                ->where('owner_assistant_id', $assistant->getKey())
+                ->orWhere(fn (Builder $q) => $q
+                    ->where('owner_user_id', $user->getAuthIdentifier())
+                    ->where('assistant_id', $assistant->getKey())))
             ->get();
     }
 }

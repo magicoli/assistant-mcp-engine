@@ -48,10 +48,6 @@ class MemoryInfolist
                                 ? __('memories.owner_type_assistant')
                                 : __('memories.owner_type_me'))
                             ->badge(),
-                        TextEntry::make('assistant.name')
-                            ->label(__('memories.scope'))
-                            ->placeholder(__('memories.scope_all_assistants'))
-                            ->visible(fn (AssistantMemory $record): bool => $record->owner_assistant_id === null),
                     ]),
                 Section::make(__('memories.content'))
                     ->aside()

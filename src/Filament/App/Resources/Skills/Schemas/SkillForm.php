@@ -12,6 +12,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 
@@ -39,7 +40,7 @@ class SkillForm
                             ->label(__('skills.slug'))
                             ->required()
                             ->unique(
-                                table: 'skills',
+                                table: 'assistant_skills',
                                 ignoreRecord: true,
                                 modifyRuleUsing: function (Unique $rule, Get $get): Unique {
                                     [$ownerUserId, $ownerAssistantId] = static::resolveOwnerIds($get);
@@ -69,10 +70,16 @@ class SkillForm
                             // isAdministeredBy(), since a crafted request could submit owner_type=assistant. Not dehydrated(false):
                             // those hooks read this value from $data.
                             ->visible(fn (): bool => Filament::getTenant()?->isAdministeredBy(auth()->user()) ?? false),
-                        Select::make('assistant_id')
+                        Select::make('assistants')
                             ->label(__('skills.scope'))
                             ->helperText(__('skills.scope_helper'))
-                            ->options(fn (): array => auth()->user()->teams->pluck('name', 'id')->all())
+                            ->relationship(
+                                'assistants',
+                                'name',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereKey(auth()->user()->teams->modelKeys()),
+                            )
+                            ->multiple()
+                            ->preload()
                             ->visible(fn (Get $get): bool => ($get('owner_type') ?? 'me') === 'me')
                             ->placeholder(__('skills.scope_all_assistants')),
                     ]),

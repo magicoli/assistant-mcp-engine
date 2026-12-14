@@ -3,15 +3,16 @@
 namespace Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories;
 
 use BackedEnum;
+use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Pages\CreateMemory;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Pages\EditMemory;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Pages\ListMemories;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Pages\ViewMemory;
+use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\RelationManagers\RevisionsRelationManager;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Schemas\MemoryForm;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Schemas\MemoryInfolist;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\Tables\MemoriesTable;
@@ -28,10 +29,9 @@ class MemoryResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = 'ri-brain-line';
 
     /**
-     * AssistantMemory has a relation named assistant(), which is the scope restriction of a user-owned
-     * memory, not tenancy. With $isScopedToTenant left true, Filament would add
-     * where('assistant_id', $tenant->id) to every query and hide the assistant-owned and all-assistants
-     * memories: getEloquentQuery() does the scoping instead.
+     * AssistantMemory has a relation named assistant(), set on user-owned memories only. With
+     * $isScopedToTenant left true, Filament would filter on it and hide every assistant-owned memory:
+     * getEloquentQuery() does the scoping instead.
      */
     protected static bool $isScopedToTenant = false;
 
@@ -46,23 +46,22 @@ class MemoryResource extends Resource
     }
 
     /**
-     * Visible: the current user's own memories, and the assistant-owned ones of the assistants they
-     * administer. A plain team member never sees an assistant-owned memory here, though it still applies
-     * to their conversations (see AssistantMemory::forContext()).
+     * Visible: the memories of the current assistant only, the user's own and, when they administer it,
+     * the assistant-owned ones. A plain team member never sees an assistant-owned memory here, though it
+     * still applies to their conversations (see AssistantMemory::forContext()).
      */
     public static function getEloquentQuery(): Builder
     {
-        $userId = auth()->id();
+        $tenant = Filament::getTenant();
 
-        return parent::getEloquentQuery()->where(function (Builder $query) use ($userId) {
-            $query->where('owner_user_id', $userId)
-                ->orWhereIn('owner_assistant_id', function (QueryBuilder $q) use ($userId) {
-                    // Keep in sync with Assistant::scopeAdministeredBy()/isAdministeredBy() —
-                    // same "who administers this assistant" definition, as a raw subquery
-                    // for one SQL round trip instead of an eager pluck().
-                    $q->select('id')->from('assistants')->where('owner_id', $userId);
-                });
-        });
+        return parent::getEloquentQuery()->where(fn (Builder $query) => $query
+            ->where(fn (Builder $q) => $q
+                ->where('owner_user_id', auth()->id())
+                ->where('assistant_id', $tenant?->getKey()))
+            ->when(
+                $tenant?->isAdministeredBy(auth()->user()),
+                fn (Builder $q) => $q->orWhere('owner_assistant_id', $tenant->getKey()),
+            ));
     }
 
     public static function form(Schema $schema): Schema
@@ -83,7 +82,7 @@ class MemoryResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            RevisionsRelationManager::class,
         ];
     }
 

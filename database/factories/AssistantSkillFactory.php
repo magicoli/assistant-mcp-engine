@@ -28,7 +28,6 @@ class AssistantSkillFactory extends Factory
         return [
             'owner_user_id' => $userModel::factory(),
             'owner_assistant_id' => null,
-            'assistant_id' => null,
             'name' => $name,
             'slug' => Str::slug($name),
             'description' => fake()->sentence(),
@@ -37,12 +36,10 @@ class AssistantSkillFactory extends Factory
         ];
     }
 
-    /** Narrows a user-owned skill to one specific assistant instead of all of the owner's own. */
-    public function scopedToAssistant(?Assistant $assistant = null): static
+    /** Limits a user-owned skill to these assistants instead of all of the owner's own. */
+    public function visibleTo(Assistant ...$assistants): static
     {
-        return $this->state(fn (array $attributes): array => [
-            'assistant_id' => $assistant?->getKey() ?? Assistant::factory(),
-        ]);
+        return $this->hasAttached($assistants, relationship: 'assistants');
     }
 
     /** Assistant-owned instead of user-owned — see AssistantSkill::booted() for the exclusivity rule. */

@@ -57,6 +57,11 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_11_11_174443_move_agent_conversation_messages_to_steps',
                 '2026_12_06_120000_create_assistant_avatars_table',
                 '2026_12_08_120000_create_assistant_avatar_conversations_table',
+                '2026_12_15_100000_point_stored_class_names_to_the_engine',
+                '2026_12_15_100001_create_assistant_memory_revisions_table',
+                '2026_12_15_100002_create_assistant_assistant_skill_table',
+                '2026_12_15_100003_create_assistant_chats_table',
+                '2026_12_15_100004_give_every_memory_an_assistant',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')

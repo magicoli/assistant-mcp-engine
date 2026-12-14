@@ -21,8 +21,9 @@ use Laravel\Ai\Responses\QueuedAgentResponse;
 use Livewire\Attributes\Renderless;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Jobs\Ai\ClassifyingBroadcastAgent;
-use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
+use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 use Throwable;
@@ -79,14 +80,15 @@ class Chat extends Page
     }
 
     /**
-     * Reopens the most recent conversation (laravel/ai's continueLastConversation()); a new one only
-     * starts through startNewConversation(). laravel/ai scopes a conversation to its user only, so for a
-     * user administering several assistants, "last conversation" is the last one with any of them.
+     * Reopens the most recent conversation with this assistant (laravel/ai's continueLastConversation());
+     * a new one only starts through startNewConversation(). The participant is the user with this
+     * assistant (see AssistantChat), never the user alone: it would reopen the last conversation held
+     * with any of their assistants.
      */
     private function resumeLastConversation(): void
     {
         $agent = (new PersonalAssistant(auth()->user(), $this->getAssistant()))
-            ->continueLastConversation(auth()->user());
+            ->continueLastConversation($this->getAssistantChat());
 
         if (! $conversationId = $agent->currentConversation()) {
             return;
@@ -172,6 +174,11 @@ class Chat extends Page
     private function getAssistant(): ?Assistant
     {
         return Filament::getTenant();
+    }
+
+    private function getAssistantChat(): AssistantChat
+    {
+        return AssistantChat::between(auth()->user(), $this->getAssistant());
     }
 
     /**
@@ -279,6 +286,11 @@ class Chat extends Page
             return;
         }
 
+        $chat = $this->getAssistantChat();
+
+        // $conversationId comes back from the browser: laravel/ai continues any id it is given.
+        abort_if(filled($this->conversationId) && ! $chat->owns($this->conversationId), 403);
+
         $this->transcript[] = ['role' => 'user', 'content' => $message];
         $this->pendingText = '';
         $this->activeToolCalls = [];
@@ -291,9 +303,7 @@ class Chat extends Page
         $providers = $this->providersWithFailover();
         $channels = $this->channels();
 
-        $configuredAgent = filled($this->conversationId)
-            ? $agent->continue($this->conversationId, as: auth()->user())
-            : $agent->forUser(auth()->user());
+        $configuredAgent = $agent->continueOrStart($this->conversationId, as: $chat);
 
         // Not ->broadcastOnQueue(): it dispatches laravel/ai's own BroadcastAgent, whose failed() drops the
         // real exception (see ClassifyingBroadcastAgent). Same constructor and QueuedAgentResponse wrapper, so

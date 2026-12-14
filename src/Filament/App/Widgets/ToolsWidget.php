@@ -55,8 +55,8 @@ class ToolsWidget extends Widget
         $this->groups = collect($tools)
             ->filter(fn (Tool $tool): bool => $tool->enabled)
             ->groupBy(fn (Tool $tool) => $tool->group()->value)
-            // Active state and visible tools are computed per tool, not per group: AssistantSkill's create_skill
-            // is ungated while get_skill and update_skill are not.
+            // Active state and visible tools are computed per tool, not per group: create_memory is ungated
+            // while get_memory and update_memory are not.
             ->map(function (Collection $tools) use ($strict): array {
                 $activeTools = $tools->filter(fn (Tool $tool): bool => $tool->isActive($strict));
 

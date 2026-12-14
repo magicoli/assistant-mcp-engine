@@ -7,7 +7,6 @@ use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ConnectionInfoTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\CreateMemoryTool;
-use Magicoli\AssistantMcpEngine\Mcp\Tools\CreateSkillTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\GetMemoryTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\GetSkillTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailAccountsTool;
@@ -19,7 +18,6 @@ use Magicoli\AssistantMcpEngine\Mcp\Tools\SaveMailDraftTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SendMailMessageTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ServerInfoTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\UpdateMemoryTool;
-use Magicoli\AssistantMcpEngine\Mcp\Tools\UpdateSkillTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use ReflectionClass;
 use ReflectionNamedType;
@@ -67,10 +65,8 @@ class ToolRegistry
             RequestMailAttachmentUploadTool::class,
             MoveMailMessageTool::class,
 
-            // Skills
+            // Skills: read-only for assistants, maintained by the user in the panel
             GetSkillTool::class,
-            CreateSkillTool::class,
-            UpdateSkillTool::class,
 
             // Memories
             GetMemoryTool::class,

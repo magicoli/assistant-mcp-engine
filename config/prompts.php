@@ -72,7 +72,8 @@ return [
     // relevant; call get_skill with its id to fetch the full content (tier 2) only once
     // it actually is, rather than every skill's full body being loaded up front.
     'skills_intro' => 'Skills that may apply to this conversation — call get_skill with '
-        .'the id when one turns out to actually be relevant:',
+        .'the id when one turns out to actually be relevant. They are maintained by the person '
+        .'you work for, read-only for you:',
 
     // Progressive disclosure like skills_intro, for what the assistant saved on its own (see
     // AssistantMemory). Worded to invite scanning the categories against the current topic. Always
@@ -81,7 +82,9 @@ return [
         .'— "remember this", "note that for later", "don\'t forget", or the same idea in '
         .'whatever language they\'re using — save or update it via create_memory/update_memory. '
         .'Don\'t just acknowledge it in your reply and move on. The same goes for a correction '
-        .'you learn on your own, without being explicitly asked to remember it.',
+        .'you learn on your own, without being explicitly asked to remember it, and for the '
+        .'places you visit together. Before changing a memory, read it with get_memory; then '
+        .'add one line or correct one line, and keep every other line as it is.',
 
     // Listed only when the assistant has enabled avatars; their connector tools are in the tool list.
     'avatars_intro' => 'You have avatars in OpenSim grids. Their tools act in-world (speak in local '
@@ -119,7 +122,7 @@ return [
     'in_world_tools_closed' => 'Time is up for tools in this turn: call no more tools. Answer the '
         .'person now with what you have, and say what is left to do.',
 
-    'memories_intro' => 'Things you\'ve remembered about this person, their topics, projects, '
+    'memories_intro' => 'Your own memories (no other assistant sees them): things you\'ve remembered about this person, their topics, projects, '
         .'and the people around them — grouped by category below. Skim the categories that '
         .'relate to what\'s actually being discussed right now, and call get_memory with the '
         .'id once one turns out to matter. A new detail about a subject already listed here '

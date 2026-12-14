@@ -44,8 +44,9 @@ class SkillInfolist
                                 ? __('skills.owner_type_assistant')
                                 : __('skills.owner_type_me'))
                             ->badge(),
-                        TextEntry::make('assistant.name')
+                        TextEntry::make('assistants.name')
                             ->label(__('skills.scope'))
+                            ->badge()
                             ->placeholder(__('skills.scope_all_assistants'))
                             ->visible(fn (AssistantSkill $record): bool => $record->owner_assistant_id === null),
                     ]),
