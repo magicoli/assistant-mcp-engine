@@ -70,7 +70,9 @@ class SaveMailDraftTool extends Tool
         }
 
         try {
-            $uid = $folder->messages()->append((string) $message, [ImapFlag::Draft->value, ImapFlag::Seen->value]);
+            // Symfony leaves Bcc out of the raw message, as it must when sending: a draft keeps it.
+            $bcc = $message->email()->getHeaders()->get('Bcc');
+            $uid = $folder->messages()->append(($bcc ? "{$bcc->toString()}\r\n" : '').$message, [ImapFlag::Draft->value, ImapFlag::Seen->value]);
         } catch (Throwable $exception) {
             return Response::error("The draft was NOT saved: {$exception->getMessage()}");
         }

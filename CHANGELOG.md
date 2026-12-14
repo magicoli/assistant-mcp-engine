@@ -16,6 +16,8 @@
 - fix: an unconfirmed `send_mail_message` is a preview that says nothing was saved or sent
 - fix: the account form keeps the folder the server flags as drafts over one named like it
 - feat: images attached to drafts and sent mails, uploaded to a signed URL (`request_mail_attachment_upload`)
+- fix: a reply names the whole thread it belongs to, with well-formed message ids
+- fix: a saved draft keeps its Bcc; a body that already carries the signature gets no second one
 - feat: a memory belongs to one assistant; assistants change it line by line, earlier versions are kept and restorable
 - feat: a skill can be limited to several assistants; assistants read skills, the panel edits them
 - fix: the chat reopens and continues only the conversations of its own assistant

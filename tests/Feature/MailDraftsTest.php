@@ -1,6 +1,8 @@
 <?php
 
 use DirectoryTree\ImapEngine\Testing\FakeFolder;
+use DirectoryTree\ImapEngine\Testing\FakeMessage;
+use DirectoryTree\ImapEngine\Testing\FakeMessageQuery;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SaveMailDraftTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SendMailMessageTool;
@@ -63,5 +65,67 @@ describe('save_mail_draft', function () {
 
         expect($result['error'])->toBeTrue()
             ->and($result['text'])->toContain('NOT saved');
+    });
+
+    test('the server refusing the message is an error, never a saved draft', function () {
+        $account = mailAccountWith([new class(path: 'Drafts', flags: ['\\Drafts']) extends FakeFolder
+        {
+            public function messages(): FakeMessageQuery
+            {
+                return new class($this) extends FakeMessageQuery
+                {
+                    public function append(string $message, mixed $flags = null): int
+                    {
+                        throw new RuntimeException('NO [OVERQUOTA] Quota exceeded');
+                    }
+                };
+            }
+        }]);
+
+        $result = callMailTool(SaveMailDraftTool::class, $account);
+
+        expect($result['error'])->toBeTrue()
+            ->and($result['text'])->toContain('NOT saved')->toContain('Quota exceeded');
+    });
+
+    test('a folder name that does not exist is an error', function () {
+        $result = callMailTool(SaveMailDraftTool::class, mailAccountWith([new FakeFolder(path: 'Drafts')]), ['folder' => 'Nowhere']);
+
+        expect($result['error'])->toBeTrue()->and($result['text'])->toContain('NOT saved');
+    });
+
+    test('the draft keeps every recipient, the hidden ones too', function () {
+        $drafts = new FakeFolder(path: 'Drafts', flags: ['\\Drafts']);
+        callMailTool(SaveMailDraftTool::class, mailAccountWith([$drafts]), ['cc' => 'carl@example.com', 'bcc' => 'bea@example.com,ben@example.com']);
+
+        $saved = $drafts->messages()->withHeaders()->find(1);
+        expect($saved->header('To')?->getRawValue())->toBe('maria@example.com')
+            ->and($saved->header('Cc')?->getRawValue())->toBe('carl@example.com')
+            ->and($saved->header('Bcc')?->getRawValue())->toBe('bea@example.com, ben@example.com');
+    });
+
+    test('a reply continues the thread of the message it answers', function () {
+        $drafts = new FakeFolder(path: 'Drafts', flags: ['\\Drafts']);
+        $account = mailAccountWith([$drafts, new FakeFolder(path: 'Thread', messages: [
+            new FakeMessage(uid: 8, contents: "From: maria@example.com\r\nSubject: Re: Question\r\nMessage-ID: <third@example.com>\r\nReferences: <first@example.com> <second@example.com>\r\n\r\nAnd now?"),
+        ])]);
+
+        callMailTool(SaveMailDraftTool::class, $account, ['reply_to_uid' => 8, 'reply_to_folder' => 'Thread']);
+
+        $saved = $drafts->messages()->withHeaders()->find(1);
+        expect($saved->header('In-Reply-To')?->getRawValue())->toBe('<third@example.com>')
+            ->and(preg_replace('/\s+/', ' ', $saved->header('References')?->getRawValue()))->toBe('<first@example.com> <second@example.com> <third@example.com>');
+    });
+
+    test('the signature appears once, even when the body already carries it', function (string $body) {
+        $drafts = new FakeFolder(path: 'Drafts', flags: ['\\Drafts']);
+        callMailTool(SaveMailDraftTool::class, mailAccountWith([$drafts]), ['body' => $body]);
+
+        expect(substr_count($drafts->messages()->withBody()->find(1)->text(), 'Cheers, Jamie'))->toBe(1);
+    })->with(['plain body' => 'Very well.', 'body with the signature' => "Very well.\n\n-- \nCheers, Jamie"]);
+
+    test('its description says which call saves a draft, the other which one does not', function () {
+        expect((new SaveMailDraftTool)->description())->toContain('Save an email as a draft')->toContain('Nothing is sent')
+            ->and((new SendMailMessageTool)->description())->toContain('A preview is not saved anywhere');
     });
 });

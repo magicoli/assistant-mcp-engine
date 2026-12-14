@@ -10,6 +10,7 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
+use ZBateson\MailMimeParser\Header\IdHeader;
 
 /**
  * Builds a message from the account, as a new mail or a threaded reply: the account's signature,
@@ -42,8 +43,10 @@ trait ComposesMailMessage
             }
 
             if ($messageId = $original->messageId()) {
-                $references = trim(($original->header('References')?->getValue() ?? '').' '.$messageId);
-                $replyHeaders = ['In-Reply-To' => $messageId, 'References' => $references];
+                // The parser gives ids without their angle brackets, and only the first one with getValue().
+                $thread = $original->header('References');
+                $ids = [...($thread instanceof IdHeader ? $thread->getIds() : []), $messageId];
+                $replyHeaders = ['In-Reply-To' => "<{$messageId}>", 'References' => '<'.implode('> <', $ids).'>'];
             }
 
             $originalBody = $original->text() ?? $original->html() ?? '';
@@ -57,8 +60,10 @@ trait ComposesMailMessage
             return $attachments;
         }
 
-        $signature = filled($account->signature) ? "\n\n-- \n{$account->signature}" : '';
-        $fullBody = $request->string('body').$signature.$quoted;
+        // Not added again to a body copied from a preview, which already carries it.
+        $body = $request->string('body');
+        $signature = filled($account->signature) && ! $body->contains(trim($account->signature)) ? "\n\n-- \n{$account->signature}" : '';
+        $fullBody = $body.$signature.$quoted;
 
         $message = new DraftMessage(
             from: "{$account->from_name} <{$account->from_address}>",
