@@ -30,6 +30,7 @@
 - feat: each assistant has always-allowed web domains, subdomains included, edited in its profile
 - fix: `list_mail_messages` tells which messages have attachments, from their structure
 - fix: the date and time are for dates and deadlines, never to comment on the hour or sleep
+- fix: the date and time follow the person's timezone in queued turns too, on 24 hours with the zone and offset
 
 ## 0.3.0-beta
 

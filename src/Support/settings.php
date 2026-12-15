@@ -1,6 +1,7 @@
 <?php
 
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Model;
 
 if (! function_exists('settings')) {
     /**
@@ -12,24 +13,30 @@ if (! function_exists('settings')) {
      * The app-wide settings class is config('assistant-mcp-engine.general_settings_class'), defaulting to
      * App\Settings\GeneralSettings (the spatie/laravel-settings convention), since the engine does not own
      * the app's settings class.
+     *
+     * $user and $assistant name the context explicitly, for code running outside a request (a queued
+     * chat turn has neither a signed-in user nor a tenant); left null, they are the signed-in user and
+     * the panel's tenant.
      */
-    function settings(string $key, mixed $default = null): mixed
+    function settings(string $key, mixed $default = null, ?Model $user = null, ?Model $assistant = null): mixed
     {
         $settingsClass = config('assistant-mcp-engine.general_settings_class', 'App\\Settings\\GeneralSettings');
 
         $base = data_get(app($settingsClass), $key);
         $base = blank($base) ? config($key, $default) : $base;
 
-        if (($user = auth()->user()) && method_exists($user, 'option')) {
+        if (($user ??= auth()->user()) && method_exists($user, 'option')) {
             $base = $user->option($key, $base);
         }
 
         try {
-            if (($tenant = Filament::getTenant()) && method_exists($tenant, 'option')) {
-                $base = $tenant->option($key, $base);
-            }
+            $assistant ??= Filament::getTenant();
         } catch (Throwable) {
             // No panel/tenant context (console, queue, tests without one).
+        }
+
+        if ($assistant && method_exists($assistant, 'option')) {
+            $base = $assistant->option($key, $base);
         }
 
         return $base;

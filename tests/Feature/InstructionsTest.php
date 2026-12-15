@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
@@ -9,4 +10,15 @@ test('the date and time are for dates only, never to comment on the hour or slee
 
     expect(InstructionsBuilder::build(Assistant::factory()->create(), User::factory()->create()))->toContain(...$rule)
         ->and(config('prompts.in_world_identity'))->toContain(...$rule);
+});
+
+test('a queued turn, with no one signed in, gets the date and time in the person\'s timezone, on 24 hours', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 03:10', 'UTC'));
+    $user = User::factory()->create(['options' => ['timezone' => 'America/Guadeloupe']]);
+    $assistant = Assistant::factory()->create();
+
+    expect(auth()->check())->toBeFalse()
+        ->and(InstructionsBuilder::build($assistant, $user))->toContain('Monday 14 December 2026, 23:10 (America/Guadeloupe, UTC-4)')
+        ->and(InstructionsBuilder::build(Assistant::factory()->create(['options' => ['timezone' => 'Asia/Kolkata']]), $user))
+        ->toContain('Tuesday 15 December 2026, 08:40 (Asia/Kolkata, UTC+5:30)');
 });

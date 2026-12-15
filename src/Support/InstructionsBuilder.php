@@ -49,7 +49,7 @@ class InstructionsBuilder
         $parts = array_filter([
             strtr(config('prompts.in_world_identity'), [
                 ':assistant_name' => $assistant?->name ?: config('app.name'),
-                ':datetime' => self::now(),
+                ':datetime' => self::now($assistant, $user),
             ]),
             config('prompts.tool_discipline'),
             self::notes($assistant, $user),
@@ -63,16 +63,23 @@ class InstructionsBuilder
         return implode("\n\n", $parts);
     }
 
-    private static function now(): string
+    /**
+     * In the timezone of the assistant, else of the user, else the app's; on 24 hours with the
+     * weekday, the zone and its UTC offset, so the hour reads one way only:
+     * "Monday 14 December 2026, 23:10 (America/Guadeloupe, UTC-4)".
+     */
+    private static function now(?Assistant $assistant, ?AssistantUser $user): string
     {
-        $timezone = settings('timezone', config('app.timezone'));
+        $timezone = settings('timezone', config('app.timezone'), $user, $assistant);
+        $now = now()->setTimezone($timezone);
+        $minutes = abs($now->utcOffset());
+        $offset = ($now->utcOffset() < 0 ? '-' : '+').intdiv($minutes, 60).($minutes % 60 ? sprintf(':%02d', $minutes % 60) : '');
 
-        return now()->setTimezone($timezone)->toDayDateTimeString()." ({$timezone})";
+        return $now->format('l j F Y, H:i')." ({$timezone}, UTC{$offset})";
     }
 
     private static function identity(?Assistant $assistant, ?AssistantUser $user): string
     {
-        $timezone = settings('timezone', config('app.timezone'));
         // The user's own language: MCP requests and queued chat turns run outside the panels,
         // where it would otherwise have been applied.
         $locale = $user?->locale ?: app()->getLocale();
@@ -83,7 +90,7 @@ class InstructionsBuilder
                 ? strtr(config('prompts.talking_with'), [':user_name' => $user->name]).self::genderHint($user)
                 : '',
             ':language' => Str::ucfirst(Locale::getDisplayLanguage($locale, $locale)),
-            ':datetime' => now()->setTimezone($timezone)->toDayDateTimeString()." ({$timezone})",
+            ':datetime' => self::now($assistant, $user),
         ]);
 
         // No $user means no auth/tenant context at all — the MCP case, never the in-app chat
