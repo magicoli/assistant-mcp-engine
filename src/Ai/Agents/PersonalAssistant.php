@@ -10,7 +10,11 @@ use Laravel\Ai\Contracts\Conversational;
 use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Enums\Lab;
+use Laravel\Ai\Messages\Message;
+use Laravel\Ai\Messages\MessageRole;
 use Laravel\Ai\Promptable;
+use Laravel\Ai\Providers\Tools\WebFetch;
+use Laravel\Ai\Streaming\Events\ProviderToolEvent;
 use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
@@ -20,6 +24,7 @@ use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
+use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Stringable;
 
 /**
@@ -27,10 +32,11 @@ use Stringable;
  * from a browser through the MCP server's own Tool instances (which laravel/ai wraps through
  * McpServerTool::supports()) instead of the auth:sanctum HTTP route.
  *
- * ToolResult is never broadcast: a mail tool's result can carry a whole message body, large enough to
- * hit the frame-size limit of the Pusher protocol, and the UI only needs to know that a tool ran.
+ * ToolResult and ProviderToolEvent are never broadcast: a mail tool's result can carry a whole message
+ * body and a web fetch result a whole page, large enough to hit the frame-size limit of the Pusher
+ * protocol, and the UI only needs to know that a tool ran.
  */
-#[WithoutBroadcasting(ToolResult::class)]
+#[WithoutBroadcasting(ToolResult::class, ProviderToolEvent::class)]
 class PersonalAssistant implements Agent, Conversational, HasProviderOptions, HasTools
 {
     use Promptable, RemembersConversations;
@@ -52,6 +58,32 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
         protected ?int $inWorldWindow = null,
     ) {}
 
+    /** @var list<string> */
+    protected array $webFetchDomains = [];
+
+    /** @var list<string> */
+    protected array $webFetchProviders = [];
+
+    /**
+     * Lets this turn fetch web pages on the domains of links the person wrote in this
+     * conversation — their own messages and this prompt, never a tool result, a mail or a
+     * page — when every provider of the turn enforces that list. See WebFetchAccess.
+     *
+     * @param  list<string>  $providers
+     */
+    public function allowWebFetch(string $prompt, array $providers): static
+    {
+        $ownWords = collect($this->messages())
+            ->filter(fn (Message $message): bool => $message->role === MessageRole::User)
+            ->map(fn (Message $message): ?string => $message->content)
+            ->push($prompt);
+
+        $this->webFetchDomains = WebFetchAccess::domains($ownWords);
+        $this->webFetchProviders = $providers;
+
+        return $this;
+    }
+
     /**
      * See InstructionsBuilder, the single place both this and the MCP server (which
      * has neither, no auth/tenant there yet) build their instructions from.
@@ -72,7 +104,7 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
      * eligibleForRegistration() is checked here: an inactive tool (a mail tool without a mail account,
      * say) must not stay callable from the chat.
      *
-     * @return array<int, Tool|AvatarTool>
+     * @return array<int, Tool|AvatarTool|WebFetch>
      */
     public function tools(): iterable
     {
@@ -87,6 +119,9 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
             ->values()
             ->merge(AvatarTools::for($assistant))
+            ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
+            ->filter()
+            ->values()
             ->all();
     }
 

@@ -303,7 +303,8 @@ class Chat extends Page
         $providers = $this->providersWithFailover();
         $channels = $this->channels();
 
-        $configuredAgent = $agent->continueOrStart($this->conversationId, as: $chat);
+        $configuredAgent = $agent->continueOrStart($this->conversationId, as: $chat)
+            ->allowWebFetch($message, array_keys($providers));
 
         // Not ->broadcastOnQueue(): it dispatches laravel/ai's own BroadcastAgent, whose failed() drops the
         // real exception (see ClassifyingBroadcastAgent). Same constructor and QueuedAgentResponse wrapper, so
