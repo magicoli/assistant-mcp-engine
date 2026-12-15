@@ -65,9 +65,10 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
     protected array $webFetchProviders = [];
 
     /**
-     * Lets this turn fetch web pages on the domains of links the person wrote in this
-     * conversation — their own messages and this prompt, never a tool result, a mail or a
-     * page — when every provider of the turn enforces that list. See WebFetchAccess.
+     * Lets this turn fetch web pages on the assistant's always-allowed domains and on the
+     * domains of links the person wrote in this conversation — their own messages and this
+     * prompt, never a tool result, a mail or a page — when every provider of the turn
+     * enforces that list. See WebFetchAccess.
      *
      * @param  list<string>  $providers
      */
@@ -78,7 +79,13 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
             ->map(fn (Message $message): ?string => $message->content)
             ->push($prompt);
 
-        $this->webFetchDomains = WebFetchAccess::domains($ownWords);
+        $assistant = $this->chatAssistant ?? Filament::getTenant();
+
+        $this->webFetchDomains = collect(WebFetchAccess::domains($ownWords))
+            ->merge($assistant?->webFetchDomains() ?? [])
+            ->unique()
+            ->values()
+            ->all();
         $this->webFetchProviders = $providers;
 
         return $this;

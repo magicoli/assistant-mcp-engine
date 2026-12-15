@@ -27,6 +27,8 @@ return [
         'ai_provider_helper' => "Overrides the app-wide default for this assistant. Blank uses whoever's chatting own default, or the app-wide one.",
         'ai_failover' => 'Failover',
         'ai_failover_helper' => 'Tried automatically if the chosen model hits a rate limit or outage. Blank uses the app\'s own designated failover, if one is set.',
+        'web_fetch_domains' => 'Always-allowed websites',
+        'web_fetch_domains_helper' => 'In the chat, this assistant may read pages on these domains, subdomains included (example.com also covers www.example.com and docs.example.com), on top of the links you write in the conversation. One domain per entry, no https:// and no path.',
         'mcp_title' => 'Connect an AI client',
         'mcp_description' => 'Two ways to connect an MCP client, depending on what it supports.',
         'mcp_oauth_label' => 'Server URL (OAuth)',

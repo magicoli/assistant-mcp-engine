@@ -120,6 +120,17 @@ class Assistant extends Model implements HasAvatar, HasMedia
         return cascade_merge($default, data_get($this->options, $key));
     }
 
+    /**
+     * Domains whose pages this assistant may always fetch in the chat, subdomains included,
+     * on top of those the person links to. None for a new assistant.
+     *
+     * @return list<string>
+     */
+    public function webFetchDomains(): array
+    {
+        return array_values(array_filter((array) $this->option('ai.web_fetch_domains', []), 'filled'));
+    }
+
     /** Mail accounts shared with this assistant — see AssistantMailAccount::forContext(). */
     public function mailAccounts(): BelongsToMany
     {

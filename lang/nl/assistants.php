@@ -27,6 +27,8 @@ return [
         'ai_provider_helper' => 'Overschrijft de app-brede standaard voor deze assistent. Leeg gebruikt de eigen standaard van wie chat, of de app-brede.',
         'ai_failover' => 'Failover',
         'ai_failover_helper' => 'Automatisch geprobeerd als het gekozen model een rate limit of storing raakt. Leeg gebruikt de eigen failover van de app, indien ingesteld.',
+        'web_fetch_domains' => 'Altijd toegestane websites',
+        'web_fetch_domains_helper' => 'In de chat mag deze assistent pagina\'s op deze domeinen lezen, subdomeinen inbegrepen (example.com dekt ook www.example.com en docs.example.com), naast de links die u in het gesprek schrijft. Eén domein per invoer, zonder https:// en zonder pad.',
         'mcp_title' => 'Een AI-client verbinden',
         'mcp_description' => 'Twee manieren om een MCP-client te verbinden, afhankelijk van wat die ondersteunt.',
         'mcp_oauth_label' => 'Server-URL (OAuth)',

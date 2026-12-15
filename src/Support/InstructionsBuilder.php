@@ -25,6 +25,7 @@ class InstructionsBuilder
             self::identity($assistant, $user),
             config('prompts.tool_discipline'),
             config('prompts.untrusted_content'),
+            self::webFetchDomains($assistant),
             self::notes($assistant, $user),
             self::skills($assistant, $user),
             self::avatars($assistant, $user),
@@ -111,6 +112,13 @@ class InstructionsBuilder
         }
 
         return strtr(config('prompts.gender_hint'), [':user_name' => $user->name, ':gender' => $label]);
+    }
+
+    private static function webFetchDomains(?Assistant $assistant): string
+    {
+        $domains = $assistant?->webFetchDomains() ?? [];
+
+        return $domains === [] ? '' : strtr(config('prompts.web_fetch_domains'), [':domains' => implode(', ', $domains)]);
     }
 
     private static function notes(?Assistant $assistant, ?AssistantUser $user): string

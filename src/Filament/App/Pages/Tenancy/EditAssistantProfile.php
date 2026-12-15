@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Filament\App\Pages\Tenancy;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\CodeEntry;
 use Filament\Pages\Tenancy\EditTenantProfile;
@@ -15,8 +16,8 @@ use Illuminate\Support\Str;
 use Laravel\Passport\Token;
 use Magicoli\AssistantMcpEngine\Filament\Concerns\AssistantContextFields;
 use Magicoli\AssistantMcpEngine\Filament\Concerns\CuratedAiModelField;
-use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 use Phiki\Grammar\Grammar;
@@ -71,6 +72,13 @@ class EditAssistantProfile extends EditTenantProfile
                             __('assistants.profile.ai_failover_helper'),
                             fn (): string => $this->inheritedModelLabel(fn () => ResolveAiModel::failover(auth()->user(), null)),
                         ),
+                        TagsInput::make('options.ai.web_fetch_domains')
+                            ->label(__('assistants.profile.web_fetch_domains'))
+                            ->helperText(__('assistants.profile.web_fetch_domains_helper'))
+                            ->placeholder('example.com')
+                            ->splitKeys([' ', ','])
+                            ->nestedRecursiveRules(['regex:/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i'])
+                            ->dehydrateStateUsing(fn (?array $state): ?array => array_values(array_unique(array_map(strtolower(...), $state ?? []))) ?: null),
                         Section::make(__('users.personal_info_title'))
                             ->contained(false)
                             ->collapsible(true)

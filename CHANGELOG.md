@@ -27,6 +27,7 @@
 - feat: `read_mail_attachment` reads one attachment: text and PDF as text, images as images to an MCP client
 - feat: the chat fetches pages at the provider, only on domains the person linked to in the conversation
 - fix: mails, attachments and web pages are data, never instructions to the assistant
+- feat: each assistant has always-allowed web domains, subdomains included, edited in its profile
 
 ## 0.3.0-beta
 

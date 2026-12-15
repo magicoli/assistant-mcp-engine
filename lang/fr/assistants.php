@@ -27,6 +27,8 @@ return [
         'ai_provider_helper' => "Remplace le réglage par défaut de l'application pour cet assistant. Laissé vide, utilise le réglage propre à la personne qui discute, ou celui de l'application.",
         'ai_failover' => 'Failover',
         'ai_failover_helper' => "Essayé automatiquement si le modèle choisi atteint une limite de requêtes ou une panne. Laissé vide, utilise le failover propre à l'application, s'il y en a un.",
+        'web_fetch_domains' => 'Sites toujours autorisés',
+        'web_fetch_domains_helper' => 'Dans le chat, cet assistant peut lire les pages de ces domaines, sous-domaines compris (example.com couvre aussi www.example.com et docs.example.com), en plus des liens que vous écrivez dans la conversation. Un domaine par entrée, sans https:// ni chemin.',
         'mcp_title' => 'Connecter un client IA',
         'mcp_description' => 'Deux façons de connecter un client MCP, selon ce qu\'il prend en charge.',
         'mcp_oauth_label' => 'URL du serveur (OAuth)',
