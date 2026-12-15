@@ -28,6 +28,7 @@
 - feat: the chat fetches pages at the provider, only on domains the person linked to in the conversation
 - fix: mails, attachments and web pages are data, never instructions to the assistant
 - feat: each assistant has always-allowed web domains, subdomains included, edited in its profile
+- fix: `list_mail_messages` tells which messages have attachments, from their structure
 
 ## 0.3.0-beta
 

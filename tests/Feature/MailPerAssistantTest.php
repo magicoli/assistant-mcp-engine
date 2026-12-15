@@ -1,5 +1,9 @@
 <?php
 
+use DirectoryTree\ImapEngine\BodyStructureCollection;
+use DirectoryTree\ImapEngine\BodyStructurePart;
+use DirectoryTree\ImapEngine\ContentDisposition;
+use DirectoryTree\ImapEngine\Enums\ContentDispositionType;
 use DirectoryTree\ImapEngine\Laravel\Facades\Imap;
 use DirectoryTree\ImapEngine\Testing\FakeFolder;
 use DirectoryTree\ImapEngine\Testing\FakeMessage;
@@ -10,6 +14,7 @@ use Laravel\Ai\Responses\Data\ToolResult;
 use Laravel\Mcp\Request as McpRequest;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailAccountsTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailMessagesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailAttachmentTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailMessageTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
@@ -98,3 +103,23 @@ test('an assistant\'s always-allowed domains join the typed links, and none mean
         ->and($webFetch($pam, 'What is new?')?->allowedDomains)->toBe(['speculoos.world'])
         ->and($webFetch(Assistant::factory()->create(), 'What is new?'))->toBeNull();
 });
+
+test('list_mail_messages tells which messages have attachments from their structure, without their body', function (array $parts, bool $expected) {
+    $account = mailAccountWith([]);
+    $structure = new BodyStructureCollection('mixed', parts: array_map(fn (array $part) => new BodyStructurePart(
+        $part[0], $part[1], $part[2],
+        disposition: isset($part[3]) ? new ContentDisposition($part[3], array_filter(['filename' => $part[4] ?? null])) : null,
+    ), $parts));
+    Imap::fake($account->connectionName(), folders: [new FakeFolder(path: 'INBOX', messages: [
+        new FakeMessage(uid: 1, contents: "From: a@b.com\r\nSubject: Photos\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n", bodyStructure: $structure),
+    ])]);
+
+    $listed = json_decode((string) (new ListMailMessagesTool($account->user, $account->assistants->first()))
+        ->handle(new McpRequest(['mail_account_id' => $account->id]))->content(), true);
+
+    expect($listed[0]['has_attachments'])->toBe($expected);
+})->with([
+    'a PDF attached' => [[['1', 'text', 'plain'], ['2', 'application', 'pdf', ContentDispositionType::Attachment, 'invoice.pdf']], true],
+    'images inline, with a name' => [[['1', 'text', 'html'], ['2', 'image', 'png', ContentDispositionType::Inline, 'pam-1.png']], true],
+    'text and html only' => [[['1', 'text', 'plain'], ['2', 'text', 'html']], false],
+]);

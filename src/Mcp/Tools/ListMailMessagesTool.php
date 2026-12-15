@@ -2,6 +2,8 @@
 
 namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 
+use DirectoryTree\ImapEngine\BodyStructurePart;
+use DirectoryTree\ImapEngine\MessageInterface;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -56,7 +58,7 @@ class ListMailMessagesTool extends Tool
             return Response::error("No folder named \"{$folderName}\" in this account.");
         }
 
-        $query = $folder->messages()->withHeaders()->newest()->limit($request->integer('limit', 20));
+        $query = $folder->messages()->withHeaders()->withBodyStructure()->newest()->limit($request->integer('limit', 20));
 
         if ($request->boolean('unseen_only')) {
             $query->unseen();
@@ -72,9 +74,20 @@ class ListMailMessagesTool extends Tool
                 'from' => $message->from()?->email(),
                 'subject' => $message->subject(),
                 'date' => $message->date()?->toIso8601String(),
-                'has_attachments' => $message->hasAttachments(),
+                'has_attachments' => $this->hasAttachments($message),
             ])->all()
         );
+    }
+
+    /**
+     * From the message's BODYSTRUCTURE, its body never fetched: a part sent as an attachment,
+     * or any part with a file name (images inline in the text included), the same parts
+     * read_mail_message lists.
+     */
+    protected function hasAttachments(MessageInterface $message): bool
+    {
+        return collect($message->bodyStructure()?->flatten() ?? [])
+            ->contains(fn (BodyStructurePart $part): bool => $part->disposition()?->isAttachment() || filled($part->filename()));
     }
 
     /**
