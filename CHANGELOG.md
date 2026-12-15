@@ -29,6 +29,7 @@
 - fix: mails, attachments and web pages are data, never instructions to the assistant
 - feat: each assistant has always-allowed web domains, subdomains included, edited in its profile
 - fix: `list_mail_messages` tells which messages have attachments, from their structure
+- fix: the date and time are for dates and deadlines, never to comment on the hour or sleep
 
 ## 0.3.0-beta
 
