@@ -24,6 +24,7 @@ class InstructionsBuilder
         $parts = array_filter([
             self::identity($assistant, $user),
             config('prompts.tool_discipline'),
+            config('prompts.untrusted_content'),
             self::notes($assistant, $user),
             self::skills($assistant, $user),
             self::avatars($assistant, $user),

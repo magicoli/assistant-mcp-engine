@@ -23,6 +23,9 @@
 - fix: the chat reopens and continues only the conversations of its own assistant
 - fix: the memory and skill forms check the slug in the renamed tables
 - update: an app that ran these features before the engine keeps its data
+- feat: a mail account belongs to the assistants it is shared with; mail tools refuse any other
+- feat: `read_mail_attachment` reads one attachment: text and PDF as text, images as images to an MCP client
+- fix: mails, attachments and web pages are data, never instructions to the assistant
 
 ## 0.3.0-beta
 

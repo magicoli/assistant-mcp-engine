@@ -18,7 +18,7 @@ class ListMailAccounts extends ListRecords
     {
         parent::mount();
 
-        $accounts = auth()->user()->mailAccounts()->pluck('id');
+        $accounts = MailAccountResource::getEloquentQuery()->pluck('id');
 
         if ($accounts->isEmpty()) {
             $this->redirect(MailAccountResource::getUrl('create'));

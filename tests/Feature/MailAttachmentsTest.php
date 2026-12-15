@@ -26,7 +26,7 @@ function putFile(string $url, string $content)
 
 describe('request_mail_attachment_upload', function () {
     test('is offered with the other mail tools', function () {
-        $tools = collect(ToolRegistry::tools()->user(mailAccountWith([])->user)->get());
+        $tools = collect(ToolRegistry::tools()->user(($account = mailAccountWith([]))->user)->assistant($account->assistants->first())->get());
 
         expect($tools->first(fn ($tool): bool => $tool instanceof RequestMailAttachmentUploadTool)?->shouldRegister())->toBeTrue();
     });

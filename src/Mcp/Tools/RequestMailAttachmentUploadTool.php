@@ -13,7 +13,9 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
 
 /**
@@ -26,11 +28,12 @@ use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
 class RequestMailAttachmentUploadTool extends Tool
 {
     use HasToolAvailability;
+    use ResolvesMailAccount;
 
-    public function __construct(public ?AssistantUser $user = null)
+    public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null)
     {
         $this->depends(
-            fn (): bool => (bool) $this->user?->mailAccounts()->exists(),
+            fn (): bool => $this->availableMailAccounts()->exists(),
             __('tools.groups.mail.unavailable_reason'),
         );
     }

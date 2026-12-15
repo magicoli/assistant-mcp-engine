@@ -23,12 +23,10 @@ class MailAccountResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'ri-mail-ai-line';
 
-    /**
-     * AssistantMailAccount belongs to a User, not to the panel's tenant (Assistant): with tenant scoping
-     * on, Filament's global scope would look for an "assistant" relationship that does not exist and
-     * every query would throw. getEloquentQuery() scopes by user_id instead.
-     */
-    protected static bool $isScopedToTenant = false;
+    /** Each assistant's panel lists the accounts shared with it, and a new one is shared with it. */
+    protected static ?string $tenantOwnershipRelationshipName = 'assistants';
+
+    protected static ?string $tenantRelationshipName = 'mailAccounts';
 
     public static function getModelLabel(): string
     {

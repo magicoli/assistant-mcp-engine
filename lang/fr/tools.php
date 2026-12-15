@@ -22,7 +22,7 @@ return [
         'mail' => [
             'label' => 'Mail',
             'requirement' => 'Nécessite un compte mail actif.',
-            'unavailable_reason' => "Aucun compte mail n'est encore configuré.",
+            'unavailable_reason' => "Aucun compte mail n'est encore partagé avec cet assistant.",
         ],
         'skill' => [
             'label' => 'Compétences',

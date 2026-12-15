@@ -18,6 +18,8 @@ return [
     'context' => 'Context',
     'context_helper' => 'Purpose of this mailbox (can be left empty if it is the default or if there is only one).',
     'context_placeholder' => 'E.g.: Only for "Acme Company" activities',
+    'assistants' => 'Assistants',
+    'assistants_helper' => 'Only these assistants can read and send with this mailbox.',
     'imap' => 'Incoming mail (IMAP)',
     'smtp' => 'Outgoing mail (SMTP)',
     'host' => 'Server',

@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\Schema
 use DirectoryTree\ImapEngine\Mailbox;
 use DirectoryTree\ImapEngine\MailboxInterface;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -15,6 +16,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
@@ -85,6 +87,17 @@ class MailAccountForm
                             ->autosize()
                             ->helperText(__('mail_accounts.context_helper'))
                             ->placeholder(__('mail_accounts.context_placeholder')),
+                        Select::make('assistants')
+                            ->label(__('mail_accounts.assistants'))
+                            ->helperText(__('mail_accounts.assistants_helper'))
+                            ->relationship(
+                                'assistants',
+                                'name',
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereKey(auth()->user()->getTenants(Filament::getCurrentOrDefaultPanel())->modelKeys()),
+                            )
+                            ->multiple()
+                            ->preload()
+                            ->default(fn (): array => array_filter([Filament::getTenant()?->getKey()])),
                     ]),
                 static::makeSectionImap($schema),
                 static::makeSectionSmtp($schema),

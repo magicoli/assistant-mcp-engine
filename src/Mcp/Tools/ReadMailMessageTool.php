@@ -2,10 +2,6 @@
 
 namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 
-use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
-use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
-use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
-use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -14,19 +10,24 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
+use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 #[Name('read_mail_message')]
 #[Title('Read Mail Message')]
-#[Description('Read one message in full — from/to/cc/subject/date/body/attachments. Leaves the message unread by default (set mark_as_read to true only when actually asked to mark it read).')]
+#[Description('Read one message in full — from/to/cc/subject/date/body/attachments (read one with read_mail_attachment). Leaves the message unread by default (set mark_as_read to true only when actually asked to mark it read).')]
 class ReadMailMessageTool extends Tool
 {
     use HasToolAvailability;
     use ResolvesMailAccount;
 
-    public function __construct(public ?AssistantUser $user = null)
+    public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null)
     {
         $this->depends(
-            fn (): bool => (bool) $this->user?->mailAccounts()->exists(),
+            fn (): bool => $this->availableMailAccounts()->exists(),
             __('tools.groups.mail.unavailable_reason'),
         );
     }
@@ -41,7 +42,7 @@ class ReadMailMessageTool extends Tool
         $account = $this->resolveMailAccount($request);
 
         if (! $account) {
-            return Response::error("No mail account with id {$request->integer('mail_account_id')}.");
+            return $this->unknownMailAccount($request);
         }
 
         $folderName = $request->string('folder', 'INBOX');
@@ -75,7 +76,13 @@ class ReadMailMessageTool extends Tool
             'message_id' => $message->messageId(),
             'body' => $message->text() ?? $message->html(),
             'attachments' => collect($message->attachments())
-                ->map(fn ($attachment) => ['filename' => $attachment->filename(), 'content_type' => $attachment->contentType()])
+                ->values()
+                ->map(fn ($attachment, int $index) => [
+                    'index' => $index,
+                    'filename' => $attachment->filename(),
+                    'content_type' => $attachment->contentType(),
+                    'size' => strlen($attachment->contents()),
+                ])
                 ->all(),
         ]);
     }

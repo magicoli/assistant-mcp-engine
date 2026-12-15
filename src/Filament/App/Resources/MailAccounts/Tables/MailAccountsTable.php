@@ -25,6 +25,9 @@ class MailAccountsTable
                 TextColumn::make('from_address')
                     ->label(__('mail_accounts.from_address'))
                     ->searchable(),
+                TextColumn::make('assistants.name')
+                    ->label(__('mail_accounts.assistants'))
+                    ->badge(),
                 TextColumn::make('imap_host')
                     ->label(__('mail_accounts.host'))
                     ->toggleable(isToggledHiddenByDefault: true),

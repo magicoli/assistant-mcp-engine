@@ -2,10 +2,6 @@
 
 namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 
-use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
-use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
-use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
-use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -14,6 +10,11 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
+use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 /** No confirmation gate, unlike send_mail_message: reversible (move it back), no third-party blast radius. */
 #[Name('move_mail_message')]
@@ -24,10 +25,10 @@ class MoveMailMessageTool extends Tool
     use HasToolAvailability;
     use ResolvesMailAccount;
 
-    public function __construct(public ?AssistantUser $user = null)
+    public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null)
     {
         $this->depends(
-            fn (): bool => (bool) $this->user?->mailAccounts()->exists(),
+            fn (): bool => $this->availableMailAccounts()->exists(),
             __('tools.groups.mail.unavailable_reason'),
         );
     }
@@ -42,7 +43,7 @@ class MoveMailMessageTool extends Tool
         $account = $this->resolveMailAccount($request);
 
         if (! $account) {
-            return Response::error("No mail account with id {$request->integer('mail_account_id')}.");
+            return $this->unknownMailAccount($request);
         }
 
         $fromFolder = $request->string('from_folder', 'INBOX');

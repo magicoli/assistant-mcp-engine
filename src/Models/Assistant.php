@@ -2,6 +2,8 @@
 
 namespace Magicoli\AssistantMcpEngine\Models;
 
+use Filament\Facades\Filament;
+use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,8 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
-use Filament\Facades\Filament;
-use Filament\Models\Contracts\HasAvatar;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantFactory;
 use Magicoli\AssistantMcpEngine\Models\Concerns\HasAvatarMedia;
@@ -118,6 +118,12 @@ class Assistant extends Model implements HasAvatar, HasMedia
     public function option(string $key, mixed $default = null): mixed
     {
         return cascade_merge($default, data_get($this->options, $key));
+    }
+
+    /** Mail accounts shared with this assistant — see AssistantMailAccount::forContext(). */
+    public function mailAccounts(): BelongsToMany
+    {
+        return $this->belongsToMany(AssistantMailAccount::class)->withTimestamps();
     }
 
     /** Skills this assistant owns — see AssistantSkill::forContext() for who a skill actually applies to. */

@@ -17,6 +17,8 @@ return [
     'signature' => 'Signature',
     'context' => 'Contexte',
     'context_placeholder' => 'Ex. : Uniquement pour les activités de la société « Acme »',
+    'assistants' => 'Assistants',
+    'assistants_helper' => 'Seuls ces assistants peuvent lire et envoyer avec cette boîte.',
     'context_helper' => "Utilisation de cette boîte aux lettres (peut être laissée vide s'il s'agit de la boîte par défaut ou s'il n'y en a qu'une).",
     'imap' => 'Réception (IMAP)',
     'smtp' => 'Envoi (SMTP)',

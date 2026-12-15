@@ -17,6 +17,8 @@ return [
     'signature' => 'Handtekening',
     'context' => 'Context',
     'context_placeholder' => 'Bijvoorbeeld: Alleen activiteiten van "Acme Company"',
+    'assistants' => 'Assistenten',
+    'assistants_helper' => 'Alleen deze assistenten kunnen met deze mailbox lezen en versturen.',
     'context_helper' => 'Doel van deze mailbox (kan leeg gelaten worden als dit de standaardmailbox is of als er maar één is).',
     'imap' => 'Inkomende mail (IMAP)',
     'smtp' => 'Uitgaande mail (SMTP)',

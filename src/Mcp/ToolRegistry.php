@@ -12,6 +12,7 @@ use Magicoli\AssistantMcpEngine\Mcp\Tools\GetSkillTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailAccountsTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailMessagesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\MoveMailMessageTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailAttachmentTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailMessageTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\RequestMailAttachmentUploadTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SaveMailDraftTool;
@@ -60,6 +61,7 @@ class ToolRegistry
             ListMailAccountsTool::class,
             ListMailMessagesTool::class,
             ReadMailMessageTool::class,
+            ReadMailAttachmentTool::class,
             SendMailMessageTool::class,
             SaveMailDraftTool::class,
             RequestMailAttachmentUploadTool::class,

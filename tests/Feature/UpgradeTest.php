@@ -7,6 +7,7 @@ use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
@@ -57,6 +58,16 @@ describe('upgrading an earlier version', function () {
             ->and(AssistantSkill::forContext($this->user, $this->first)->pluck('slug')->all())->toBe(['open']);
     });
 
+    test('a mail account starts shared with every assistant its owner has', function () {
+        $stranger = Assistant::factory()->create();
+        $account = AssistantMailAccount::factory()->create(['user_id' => $this->user->id]);
+
+        upgrade();
+
+        expect($account->assistants()->pluck('assistants.id')->sort()->values()->all())->toBe([$this->first->id, $this->second->id])
+            ->and(AssistantMailAccount::forContext($this->user, $stranger)->exists())->toBeFalse();
+    });
+
     test('an app that had these tables before the engine keeps what they hold', function () {
         $memory = ($this->insert)('assistant_memories', ['category' => 'topics', 'assistant_id' => $this->first->id]);
         $skill = ($this->insert)('assistant_skills', ['slug' => 'limited']);
@@ -79,6 +90,12 @@ describe('upgrading an earlier version', function () {
             $table->foreignId('skill_id')->constrained('assistant_skills')->cascadeOnDelete();
             $table->timestamps();
         });
+        Schema::create('assistant_mail_account', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('assistant_id')->constrained('assistants')->cascadeOnDelete();
+            $table->foreignId('mail_account_id')->constrained('assistant_mail_accounts')->cascadeOnDelete();
+            $table->timestamps();
+        });
         Schema::create('assistant_chats', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id');
@@ -87,6 +104,8 @@ describe('upgrading an earlier version', function () {
         });
 
         DB::table('memory_revisions')->insert(['id' => 7, 'memory_id' => $memory, 'category' => 'topics', 'name' => 'Before', 'description' => 'd', 'content' => encrypt('- older line', false), 'is_active' => true]);
+        $account = AssistantMailAccount::factory()->create(['user_id' => $this->user->id]);
+        DB::table('assistant_mail_account')->insert(['assistant_id' => $this->second->id, 'mail_account_id' => $account->id]);
         DB::table('assistant_skill')->insert([['assistant_id' => $this->first->id, 'skill_id' => $skill], ['assistant_id' => $this->second->id, 'skill_id' => $skill]]);
         $chat = DB::table('assistant_chats')->insertGetId(['user_id' => $this->user->id, 'assistant_id' => $this->first->id]);
         $participant = ['participant_type' => 'App\Models\AssistantChat', 'participant_id' => $chat];
@@ -100,6 +119,7 @@ describe('upgrading an earlier version', function () {
             ->and(AssistantSkill::find($skill)->assistants->modelKeys())->toBe([$this->first->id, $this->second->id])
             ->and((new PersonalAssistant($this->user, $this->first))->continueLastConversation(AssistantChat::between($this->user, $this->first))->currentConversation())->toBe('conversation')
             ->and($this->first->media()->count())->toBe(1)
-            ->and(Schema::hasTable('memory_revisions') || Schema::hasTable('assistant_skill'))->toBeFalse();
+            ->and($account->assistants->modelKeys())->toBe([$this->second->id])
+            ->and(Schema::hasTable('memory_revisions') || Schema::hasTable('assistant_skill') || Schema::hasTable('assistant_mail_account'))->toBeFalse();
     });
 });

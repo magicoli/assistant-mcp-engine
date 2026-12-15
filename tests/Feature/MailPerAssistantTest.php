@@ -1,0 +1,67 @@
+<?php
+
+use DirectoryTree\ImapEngine\Laravel\Facades\Imap;
+use DirectoryTree\ImapEngine\Testing\FakeFolder;
+use DirectoryTree\ImapEngine\Testing\FakeMessage;
+use Laravel\Mcp\Request as McpRequest;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailAccountsTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailAttachmentTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailMessageTool;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
+use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
+use Symfony\Component\Mime\Email;
+
+/** A one-page PDF whose only text is $text. */
+function onePagePdf(string $text): string
+{
+    $stream = "BT /F1 12 Tf 72 720 Td ({$text}) Tj ET";
+    $objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+        '<< /Length '.strlen($stream)." >>\nstream\n{$stream}\nendstream", '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+    $pdf = "%PDF-1.4\n";
+    $offsets = [];
+    foreach ($objects as $number => $object) {
+        $offsets[] = strlen($pdf);
+        $pdf .= ($number + 1)." 0 obj\n{$object}\nendobj\n";
+    }
+    $xref = strlen($pdf);
+    $pdf .= "xref\n0 ".(count($objects) + 1)."\n0000000000 65535 f \n";
+    foreach ($offsets as $offset) {
+        $pdf .= sprintf("%010d 00000 n \n", $offset);
+    }
+
+    return $pdf.'trailer << /Size '.(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
+}
+
+describe('mail accounts', function () {
+    test('reach only the assistants they are shared with', function () {
+        $user = User::factory()->create();
+        [$pam, $builder] = Assistant::factory()->count(2)->create(['owner_id' => $user->id]);
+        $account = AssistantMailAccount::factory()->for($user)->sharedWith($pam)->create();
+        Imap::fake($account->connectionName(), folders: [new FakeFolder(path: 'INBOX')]);
+
+        $refused = (new ReadMailMessageTool($user, $builder))->handle(new McpRequest(['mail_account_id' => $account->id, 'uid' => 1]));
+
+        expect((new ListMailAccountsTool($user, $pam))->shouldRegister())->toBeTrue()
+            ->and((new ListMailAccountsTool($user, $builder))->shouldRegister())->toBeFalse()
+            ->and($refused->isError())->toBeTrue()
+            ->and((string) $refused->content())->toContain('is available to this assistant');
+    });
+});
+
+test('read_mail_attachment returns the text of a PDF and refuses an archive', function () {
+    $account = mailAccountWith([]);
+    $pdf = onePagePdf('Invoice 42');
+    $email = (new Email)->from('guest@example.com')->to('host@example.com')->subject('Files')->text('See attached.')
+        ->attach($pdf, 'invoice.pdf', 'application/pdf')
+        ->attach("PK\x03\x04".str_repeat("\0", 26).'payload', 'archive.zip', 'application/zip');
+    Imap::fake($account->connectionName(), folders: [new FakeFolder(path: 'INBOX', messages: [new FakeMessage(uid: 7, contents: $email->toString())])]);
+
+    $read = fn (int $index) => (new ReadMailAttachmentTool($account->user, $account->assistants->first()))
+        ->handle(new McpRequest(['mail_account_id' => $account->id, 'uid' => 7, 'attachment' => $index]));
+
+    expect(json_decode((string) $read(0)->content(), true))->toMatchArray(['source' => 'mail attachment', 'notice' => ReadMailAttachmentTool::NOTICE])
+        ->and(json_decode((string) $read(0)->content(), true)['text'])->toContain('Invoice 42')
+        ->and($read(1)->isError())->toBeTrue();
+});

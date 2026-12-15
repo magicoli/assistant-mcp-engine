@@ -2,10 +2,6 @@
 
 namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 
-use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
-use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
-use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
-use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -14,6 +10,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
+use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 
 #[Name('list_mail_accounts')]
 #[Title('List Mail Accounts')]
@@ -21,11 +23,12 @@ use Laravel\Mcp\Server\Tool;
 class ListMailAccountsTool extends Tool
 {
     use HasToolAvailability;
+    use ResolvesMailAccount;
 
-    public function __construct(public ?AssistantUser $user = null)
+    public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null)
     {
         $this->depends(
-            fn (): bool => (bool) $this->user?->mailAccounts()->exists(),
+            fn (): bool => $this->availableMailAccounts()->exists(),
             __('tools.groups.mail.unavailable_reason'),
         );
     }
@@ -38,7 +41,7 @@ class ListMailAccountsTool extends Tool
     public function handle(Request $request): Response
     {
         return Response::json(
-            $this->user->mailAccounts()
+            $this->availableMailAccounts()
                 ->get(['id', 'label', 'type', 'context', 'from_name', 'from_address', 'signature', 'templates_folder', 'drafts_folder', 'sent_folder'])
                 ->map(fn (AssistantMailAccount $account): array => [
                     'id' => $account->id,

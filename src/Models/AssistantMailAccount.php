@@ -4,10 +4,13 @@ namespace Magicoli\AssistantMcpEngine\Models;
 
 use DirectoryTree\ImapEngine\Laravel\ImapManager;
 use DirectoryTree\ImapEngine\MailboxInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use InvalidArgumentException;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMailAccountFactory;
 
 class AssistantMailAccount extends Model
@@ -51,6 +54,29 @@ class AssistantMailAccount extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(config('auth.providers.users.model'));
+    }
+
+    /** The assistants this account is shared with; no other assistant can reach it. */
+    public function assistants(): BelongsToMany
+    {
+        return $this->belongsToMany(Assistant::class)->withTimestamps();
+    }
+
+    /**
+     * The accounts a conversation between this user and this assistant may use: the
+     * user's own accounts shared with that assistant. None without an assistant.
+     *
+     * @return Builder<AssistantMailAccount>
+     */
+    public static function forContext(?AssistantUser $user, ?Assistant $assistant): Builder
+    {
+        if (! $user || ! $assistant) {
+            return static::query()->whereRaw('1 = 0');
+        }
+
+        return static::query()
+            ->where('user_id', $user->getKey())
+            ->whereHas('assistants', fn (Builder $query) => $query->whereKey($assistant->getKey()));
     }
 
     /** Per-account, not per-user: ImapManager's cache is keyed by this across the app. */

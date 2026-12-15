@@ -22,7 +22,7 @@ return [
         'mail' => [
             'label' => 'Mail',
             'requirement' => 'Requires an active mail account.',
-            'unavailable_reason' => 'No mail account is configured yet.',
+            'unavailable_reason' => 'No mail account is shared with this assistant yet.',
         ],
         'skill' => [
             'label' => 'Skills',

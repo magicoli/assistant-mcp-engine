@@ -83,7 +83,7 @@ function assistantWithOwner(): array
 /** A mail account whose fake mailbox has an inbox with one message, plus the given folders. */
 function mailAccountWith(array $folders, array $attributes = []): AssistantMailAccount
 {
-    $account = AssistantMailAccount::factory()->for(User::factory())->create(['signature' => 'Cheers, Jamie', ...$attributes]);
+    $account = AssistantMailAccount::factory()->for(User::factory())->sharedWith(Assistant::factory()->create())->create(['signature' => 'Cheers, Jamie', ...$attributes]);
 
     Imap::fake($account->connectionName(), folders: [
         new FakeFolder(path: 'INBOX', messages: [
@@ -98,7 +98,7 @@ function mailAccountWith(array $folders, array $attributes = []): AssistantMailA
 /** @return array<string, mixed> */
 function callMailTool(string $tool, AssistantMailAccount $account, array $arguments = []): array
 {
-    $response = (new $tool($account->user))->handle(new McpRequest([
+    $response = (new $tool($account->user, $account->assistants->first()))->handle(new McpRequest([
         'mail_account_id' => $account->id, 'to' => 'maria@example.com', 'subject' => 'Re: Question', 'body' => 'Very well.',
         ...$arguments,
     ]));

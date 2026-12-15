@@ -2,11 +2,6 @@
 
 namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 
-use Magicoli\AssistantMcpEngine\Mcp\Concerns\ComposesMailMessage;
-use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
-use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
-use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
-use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Illuminate\Support\Facades\Mail;
@@ -16,6 +11,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\ComposesMailMessage;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
+use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Symfony\Component\Mailer\Envelope;
 
 /**
@@ -31,10 +32,10 @@ class SendMailMessageTool extends Tool
     use HasToolAvailability;
     use ResolvesMailAccount;
 
-    public function __construct(public ?AssistantUser $user = null)
+    public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null)
     {
         $this->depends(
-            fn (): bool => (bool) $this->user?->mailAccounts()->exists(),
+            fn (): bool => $this->availableMailAccounts()->exists(),
             __('tools.groups.mail.unavailable_reason'),
         );
     }
@@ -49,7 +50,7 @@ class SendMailMessageTool extends Tool
         $account = $this->resolveMailAccount($request);
 
         if (! $account) {
-            return Response::error("No mail account with id {$request->integer('mail_account_id')}.");
+            return $this->unknownMailAccount($request);
         }
 
         $composed = $this->composeMailMessage($request, $account);

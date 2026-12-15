@@ -3,6 +3,7 @@
 namespace Magicoli\AssistantMcpEngine\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 
 /**
@@ -44,5 +45,11 @@ class AssistantMailAccountFactory extends Factory
             'drafts_folder' => null,
             'sent_folder' => null,
         ];
+    }
+
+    /** Shares the account with these assistants. */
+    public function sharedWith(Assistant ...$assistants): static
+    {
+        return $this->afterCreating(fn (AssistantMailAccount $account) => $account->assistants()->syncWithoutDetaching(array_map(fn (Assistant $assistant): int => $assistant->getKey(), $assistants)));
     }
 }

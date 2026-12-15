@@ -34,6 +34,7 @@
 		"laravel/passport": "^13.0",
 		"laravel/sanctum": "^4.3",
 		"phiki/phiki": "^2.2",
+		"smalot/pdfparser": "^2.15",
 		"spatie/laravel-medialibrary": "^11.23",
 		"spatie/laravel-package-tools": "^1.16",
 		"spatie/laravel-permission": "^8.3",

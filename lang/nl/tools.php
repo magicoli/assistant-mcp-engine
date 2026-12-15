@@ -22,7 +22,7 @@ return [
         'mail' => [
             'label' => 'Mail',
             'requirement' => 'Vereist een actief mailaccount.',
-            'unavailable_reason' => 'Er is nog geen mailaccount geconfigureerd.',
+            'unavailable_reason' => 'Er is nog geen mailaccount gedeeld met deze assistent.',
         ],
         'skill' => [
             'label' => 'Vaardigheden',
