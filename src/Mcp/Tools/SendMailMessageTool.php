@@ -73,6 +73,7 @@ class SendMailMessageTool extends Tool
                 'to' => $request->string('to'),
                 'subject' => $request->string('subject'),
                 'body' => $fullBody,
+                'format' => 'html',
                 'attachments' => $attachments,
             ]);
         }

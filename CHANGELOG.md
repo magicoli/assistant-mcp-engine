@@ -31,6 +31,8 @@
 - fix: `list_mail_messages` tells which messages have attachments, from their structure
 - fix: the date and time are for dates and deadlines, never to comment on the hour or sleep
 - fix: the date and time follow the person's timezone in queued turns too, on 24 hours with the zone and offset
+- feat: mail bodies in Markdown or a filled HTML template, sent as HTML with a plain-text part and the signature
+- feat: `read_mail_message` include_html; `delete_mail_draft` deletes a draft the same assistant saved
 
 ## 0.3.0-beta
 

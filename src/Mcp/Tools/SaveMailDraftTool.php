@@ -3,7 +3,6 @@
 namespace Magicoli\AssistantMcpEngine\Mcp\Tools;
 
 use DirectoryTree\ImapEngine\Enums\ImapFlag;
-use DirectoryTree\ImapEngine\FolderInterface;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -13,13 +12,12 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
-use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\Schemas\MailAccountForm;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ComposesMailMessage;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
+use Magicoli\AssistantMcpEngine\Mcp\Concerns\OwnsMailDrafts;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 use Throwable;
 
 /**
@@ -33,6 +31,7 @@ class SaveMailDraftTool extends Tool
 {
     use ComposesMailMessage;
     use HasToolAvailability;
+    use OwnsMailDrafts;
     use ResolvesMailAccount;
 
     public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null)
@@ -70,6 +69,10 @@ class SaveMailDraftTool extends Tool
             return Response::error('No drafts folder found in this account: the draft was NOT saved. Pass the folder argument with the right folder name (see list_mail_messages).');
         }
 
+        if ($token = $this->draftOwnerToken()) {
+            $message->email()->getHeaders()->addTextHeader(self::DRAFT_OWNER_HEADER, $token);
+        }
+
         try {
             // Symfony leaves Bcc out of the raw message, as it must when sending: a draft keeps it.
             $bcc = $message->email()->getHeaders()->get('Bcc');
@@ -89,21 +92,6 @@ class SaveMailDraftTool extends Tool
             'subject' => $request->string('subject'),
             'attachments' => $attachments,
         ]);
-    }
-
-    /**
-     * The folder given in the call, else the account's drafts folder, else the one the account form
-     * would pick (\Drafts flag, then a name with "draft").
-     */
-    private function draftsFolder(AssistantMailAccount $account, string $name): ?FolderInterface
-    {
-        $folders = $account->mailbox()->folders()->get();
-        $path = $name !== '' ? $name : ($account->drafts_folder ?: (MailAccountForm::selectStandardFolders(
-            $folders->map(fn (FolderInterface $folder): array => ['path' => $folder->path(), 'flags' => $folder->flags()]),
-            [],
-        )['drafts_folder'] ?? null));
-
-        return $path ? $folders->first(fn (FolderInterface $folder): bool => $folder->path() === $path) : null;
     }
 
     /**

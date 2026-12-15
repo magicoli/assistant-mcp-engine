@@ -7,6 +7,7 @@ use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ConnectionInfoTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\CreateMemoryTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\DeleteMailDraftTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\GetMemoryTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\GetSkillTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailAccountsTool;
@@ -64,6 +65,7 @@ class ToolRegistry
             ReadMailAttachmentTool::class,
             SendMailMessageTool::class,
             SaveMailDraftTool::class,
+            DeleteMailDraftTool::class,
             RequestMailAttachmentUploadTool::class,
             MoveMailMessageTool::class,
 

@@ -75,6 +75,7 @@ class ReadMailMessageTool extends Tool
             'date' => $message->date()?->toIso8601String(),
             'message_id' => $message->messageId(),
             'body' => $message->text() ?? $message->html(),
+            ...($request->boolean('include_html') ? ['html' => $message->html()] : []),
             'attachments' => collect($message->attachments())
                 ->values()
                 ->map(fn ($attachment, int $index) => [
@@ -101,6 +102,9 @@ class ReadMailMessageTool extends Tool
                 ->description('From list_mail_messages')
                 ->required(),
             'mark_as_read' => $schema->boolean()->default(false),
+            'include_html' => $schema->boolean()
+                ->description('Also return the HTML part, to start a mail from an HTML template (fill it in and pass it as html_body)')
+                ->default(false),
         ];
     }
 }
