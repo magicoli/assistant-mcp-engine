@@ -4,6 +4,7 @@ namespace Magicoli\AssistantMcpEngine\Tests\Fixtures;
 
 use Filament\Panel;
 use Filament\PanelProvider;
+use Magicoli\AssistantMcpEngine\Filament\App\Pages\Tenancy\EditAssistantProfile;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\AvatarResource;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 
@@ -20,6 +21,7 @@ class AppPanelProvider extends PanelProvider
             ->path('app')
             ->default()
             ->tenant(Assistant::class, slugAttribute: 'slug')
+            ->tenantProfile(EditAssistantProfile::class)
             ->resources([
                 AvatarResource::class,
             ]);

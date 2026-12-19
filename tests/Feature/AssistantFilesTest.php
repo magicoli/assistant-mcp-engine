@@ -1,16 +1,18 @@
 <?php
 
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\ResponseFactory;
+use Laravel\Mcp\Server;
+use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\DeleteFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListFilesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\WriteFileTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
-use Laravel\Mcp\Request;
-use Laravel\Mcp\ResponseFactory;
-use Laravel\Mcp\Server;
 
 /**
  * Each assistant's file space is its own Nextcloud account, as Nextcloud shows it: its
@@ -55,6 +57,13 @@ describe('availability', function () {
         expect((new $tool(null, $none))->isActive())->toBeFalse()
             ->and((new $tool(null, $this->pam))->isActive())->toBeTrue();
     })->with([ListFilesTool::class, ReadFileTool::class, WriteFileTool::class, DeleteFileTool::class]);
+
+    test('the file tools link to the profile page, where the Nextcloud account is set', function () {
+        $this->actingAs(User::factory()->create());
+        Filament::setTenant($this->pam);
+
+        expect(ToolGroup::Files->configUrl())->toEndWith('/app/pam/profile');
+    });
 
     test('the app password is encrypted at rest and never serialized', function () {
         $stored = DB::table('assistants')->where('id', $this->pam->id)->value('nextcloud_password');

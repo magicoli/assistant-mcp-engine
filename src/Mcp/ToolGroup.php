@@ -54,7 +54,7 @@ enum ToolGroup: string
 
         // The Nextcloud account is set on the assistant's own profile page.
         if ($this === self::Files) {
-            return $panel->hasTenantProfile() ? $panel->getTenantProfileUrl(Filament::getTenant()) : null;
+            return $panel->getTenantProfileUrl(['tenant' => Filament::getTenant()]);
         }
 
         $resource = match ($this) {

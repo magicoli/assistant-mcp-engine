@@ -26,6 +26,15 @@ own `User` model instead of the engine shipping one.
 - **OpenSim avatars**: an assistant's avatars (App panel), their connector tools offered to the
   agent by role, and the in-world messages route.
 
+## File space and Nextcloud Talk
+
+With `NEXTCLOUD_URL` set, each assistant can have its own Nextcloud account, set on its profile page
+or with `php artisan assistant:nextcloud {assistant}`: the file tools read what that account sees and
+write in the assistant's own folder only.
+
+`php artisan assistant:talk {assistant}` makes the assistant answer one person in Nextcloud Talk,
+through a webhook bot that calls `POST /api/talk/{assistant}`. Answers run on the queue.
+
 ## OpenSim avatars
 
 Each avatar runs in a connector (opensim-metaverse2mcp) that serves its tools over MCP. The agent

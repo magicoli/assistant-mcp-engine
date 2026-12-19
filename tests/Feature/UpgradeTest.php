@@ -10,12 +10,16 @@ use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
+use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
-/** Runs the migrations of 2026-12-15 and 2026-12-18, in order or backwards. */
+/** Runs the migrations that give every assistant its own memories, skills and mail accounts, in order or backwards. */
 function upgrade(string $direction = 'up'): void
 {
-    $files = glob(__DIR__.'/../../database/migrations/2026_12_1[58]_*.php');
+    $files = [
+        ...glob(__DIR__.'/../../database/migrations/2026_12_15_100*.php'),
+        ...glob(__DIR__.'/../../database/migrations/2026_12_18_*.php'),
+    ];
 
     foreach ($direction === 'up' ? $files : array_reverse($files) as $file) {
         (require $file)->{$direction}();
@@ -74,12 +78,35 @@ describe('upgrading an earlier version', function () {
 
     test('an app that already listed its skills keeps the ones switched off', function () {
         $off = ($this->insert)('assistant_skills', ['slug' => 'off']);
-        DB::table('migrations')->where('migration', 'like', '2026_12_15_%')->delete();
+        DB::table('migrations')->where('migration', 'like', '2026_12_15_100%')->delete();
         expect(DB::table('migrations')->where('migration', '2026_12_18_120000_list_skills_on_assistants')->exists())->toBeTrue();
 
         $this->artisan('migrate')->assertSuccessful();
 
         expect(AssistantSkill::find($off)->assistants()->count())->toBe(0);
+    });
+
+    test('an app that ran these migrations before the engine keeps its Nextcloud, Talk, token and bcc settings', function () {
+        $this->first->update(['nextcloud_login' => 'first', 'nextcloud_password' => 'app-password', 'talk_secret' => 'bot-secret']);
+        DB::table('talk_conversations')->insert(['assistant_id' => $this->first->id, 'token' => 'room', 'conversation_id' => 'conversation']);
+        $token = $this->user->createToken('client')->accessToken;
+        $token->forceFill(['assistant_id' => $this->second->id])->save();
+        $account = AssistantMailAccount::factory()->create(['user_id' => $this->user->id, 'always_bcc' => 'archive@example.org']);
+
+        $rename = '2026_08_23_120002_rename_mail_accounts_to_assistant_mail_accounts_table';
+        (require __DIR__."/../../database/migrations/{$rename}.php")->down();
+        DB::table('migrations')->where('migration', $rename)
+            ->orWhere('migration', 'like', '2026_12_15_100%')
+            ->orWhere('migration', 'like', '2026_12_18_%')
+            ->delete();
+        expect(Schema::hasTable('assistant_mail_accounts'))->toBeFalse();
+
+        $this->artisan('migrate')->assertSuccessful();
+
+        expect($this->first->fresh())->nextcloud_login->toBe('first')->nextcloud_password->toBe('app-password')->talk_secret->toBe('bot-secret')
+            ->and(AssistantTalkConversation::sole())->assistant_id->toBe($this->first->id)->conversation_id->toBe('conversation')
+            ->and($token->fresh()->assistant_id)->toBe($this->second->id)
+            ->and($account->fresh()->alwaysBcc())->toBe(['archive@example.org']);
     });
 
     test('a mail account starts shared with every assistant its owner has', function () {
