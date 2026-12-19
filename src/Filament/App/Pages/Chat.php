@@ -13,6 +13,7 @@ use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Schema;
 use Filament\Support\Markdown;
 use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Broadcast;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Enums\MessageStatus;
@@ -63,6 +64,15 @@ class Chat extends Page
     /** @var array<string, array{name: string, status: string}> keyed by tool_id */
     public array $activeToolCalls = [];
 
+    /** When the turn in flight was sent: its stored answer is the first one since then. */
+    public ?string $turnStartedAt = null;
+
+    /** The live stream ended, but the stored turn has not been read back yet. */
+    public bool $syncPending = false;
+
+    /** A turn with no stored answer after this long is reported failed. */
+    public const MAX_TURN_SECONDS = 20 * 60;
+
     public function getTitle(): string
     {
         return __('chat.title');
@@ -95,11 +105,19 @@ class Chat extends Page
         }
 
         $this->conversationId = $conversationId;
+        $this->transcript = $this->storedTranscript($conversationId);
+    }
 
-        // One stored row per turn, its content being the whole reply as it was streamed, rather
-        // than agent->messages(), which splits a turn into one message per generation step. A
-        // failed turn is left out, as it was when it failed live (see onStreamFailed()).
-        $this->transcript = ConversationMessage::query()
+    /**
+     * One stored row per turn, its content being the whole reply as it was streamed, rather than
+     * agent->messages(), which splits a turn into one message per generation step. A failed turn
+     * is left out, as it was when it failed live (see onStreamFailed()).
+     *
+     * @return array<int, array{role: string, content: string}>
+     */
+    private function storedTranscript(string $conversationId): array
+    {
+        return ConversationMessage::query()
             ->where('conversation_id', $conversationId)
             ->where('status', MessageStatus::Completed)
             ->orderBy('id')
@@ -295,6 +313,8 @@ class Chat extends Page
         $this->pendingText = '';
         $this->activeToolCalls = [];
         $this->streaming = true;
+        $this->syncPending = false;
+        $this->turnStartedAt = now()->toIso8601String();
 
         // Captured explicitly, not left to the agent's own Filament::getTenant()/auth()->user()
         // fallback: this whole turn is about to run inside a queue worker (see
@@ -469,19 +489,24 @@ class Chat extends Page
         $this->pendingText = '';
         $this->activeToolCalls = [];
         $this->streaming = false;
+        // What streamed live may miss text: the stored turn replaces it once it is read back.
+        $this->syncPending = true;
+        $this->syncStoredTurn();
     }
 
     /**
      * The synthetic Error event of ClassifyingBroadcastAgent::failed(), fired on any uncaught exception in
      * the queue worker (the job's $tries is 1). 'metadata.reason' (see ClassifyAiException) selects a
      * translated message for a recognised provider failure (rate limit, overload, no credits, bad
-     * credentials), the generic one otherwise. Called from window.chatStreamBuffer() and from timedOut().
+     * credentials), the generic one otherwise. Called from window.chatStreamBuffer() and from
+     * refreshTurn(), when no answer was stored after MAX_TURN_SECONDS.
      *
      * @param  array{message?: string, metadata?: array{reason?: ?string}}  $event
      */
     public function onStreamFailed(array $event): void
     {
         $this->streaming = false;
+        $this->syncPending = false;
         $this->activeToolCalls = [];
         // Discarded, not kept as a transcript entry: the conversation stores this turn as
         // failed, and a resumed transcript leaves failed turns out too.
@@ -502,27 +527,77 @@ class Chat extends Page
     }
 
     /**
-     * #[Renderless] — pure bookkeeping, nothing on the page reflects $conversationId directly.
+     * Sent once the turn is stored: the moment to read it back.
      *
      * @param  array{conversation_id?: string}  $event
      */
-    #[Renderless]
     public function onConversationReady(array $event): void
     {
         $this->conversationId ??= $event['conversation_id'] ?? null;
+
+        if (! $this->syncStoredTurn()) {
+            $this->skipRender();
+        }
     }
 
     /**
-     * Called client-side (see the Blade view's own watchdog) when no stream event has arrived
-     * in a while — covers a dropped WebSocket, which unlike a real pipeline failure never fires
-     * onStreamFailed() on its own.
+     * Polled by the page (wire:poll) while a turn is in flight or not read back yet: the stored
+     * conversation is the truth, whatever live events reached the browser. A WebSocket that
+     * dropped or reconnected loses the events sent meanwhile, and nothing replays them.
      */
-    public function timedOut(): void
+    public function refreshTurn(): void
     {
-        if (! $this->streaming) {
+        if ($this->syncStoredTurn()) {
             return;
         }
 
-        $this->onStreamFailed(['message' => 'Timed out waiting for a response.']);
+        if (($this->streaming || $this->syncPending) && $this->turnStartedAt
+            && now()->diffInSeconds($this->turnStartedAt, absolute: true) > self::MAX_TURN_SECONDS) {
+            $this->streaming ? $this->onStreamFailed(['message' => 'No answer was stored.']) : $this->syncPending = false;
+
+            return;
+        }
+
+        $this->skipRender();
+    }
+
+    /**
+     * Shows the turn in flight from the stored conversation once its answer is stored: the
+     * transcript as stored, or a failure notice for a turn stored as failed.
+     *
+     * @return bool whether a stored answer was found
+     */
+    private function syncStoredTurn(): bool
+    {
+        if ((! $this->streaming && ! $this->syncPending) || ! $this->turnStartedAt) {
+            return false;
+        }
+
+        $chat = $this->getAssistantChat();
+        $answer = ConversationMessage::query()
+            ->where('participant_type', $chat->getMorphClass())
+            ->where('participant_id', $chat->getKey())
+            ->where('role', 'assistant')
+            ->where('created_at', '>=', Carbon::parse($this->turnStartedAt))
+            ->latest('id')
+            ->first(['conversation_id', 'status']);
+
+        if (! $answer) {
+            return false;
+        }
+
+        $wasStreaming = $this->streaming;
+        $this->conversationId = $answer->conversation_id;
+        $this->transcript = $this->storedTranscript($answer->conversation_id);
+        $this->streaming = false;
+        $this->syncPending = false;
+        $this->pendingText = '';
+        $this->activeToolCalls = [];
+
+        if ($wasStreaming && $answer->status === MessageStatus::Failed) {
+            Notification::make()->title(__('chat.stream_failed'))->danger()->send();
+        }
+
+        return true;
     }
 }

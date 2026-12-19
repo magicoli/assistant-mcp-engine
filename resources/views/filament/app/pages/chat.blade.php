@@ -3,28 +3,42 @@
     (resources/js/app.js) rather than Livewire's getListeners() (see Chat::getListeners()): the buffer
     is flushed and acknowledged before either end event finalizes the transcript.
 
-    Stuck-spinner guard: a dropped WebSocket fires no stream_failed event, so armWatchdog() clears
-    `streaming` after a wait with no activity. It is rearmed on every event of the turn (onActivity),
-    since a slow provider can take over a minute on a turn that is progressing normally. --}}
+    A turn's end never depends on live events alone: a WebSocket that drops or reconnects loses the
+    events sent meanwhile, and nothing replays them. While a turn is in flight or not read back yet,
+    wire:poll asks the server for the stored turn (Chat::refreshTurn()).
+
+    The page opens on its last exchange and follows new content, unless the person scrolled up to
+    read. --}}
     <div
         class="conversation"
         x-data="{
-            watchdog: null,
-            armWatchdog() {
-                clearTimeout(this.watchdog);
-                if ($wire.streaming) {
-                    this.watchdog = setTimeout(() => { if ($wire.streaming) { $wire.timedOut(); } }, 90000);
+            following: true,
+            atEnd() {
+                return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 120;
+            },
+            toEnd() {
+                window.scrollTo({ top: document.documentElement.scrollHeight });
+            },
+            init() {
+                this.toEnd();
+                if (document.readyState !== 'complete') {
+                    window.addEventListener('load', () => this.toEnd(), { once: true });
                 }
+                window.addEventListener('scroll', () => { this.following = this.atEnd(); }, { passive: true });
+                new MutationObserver(() => { if (this.following) { this.toEnd(); } })
+                    .observe(this.$el, { childList: true, subtree: true, characterData: true });
             },
         }"
         x-init="window.chatStreamBuffer(@js($this->getChannelName()), {
             onFlush: (text) => $wire.call('onTextDelta', { delta: text }),
             onStreamEnd: (event) => $wire.call('onStreamEnd', event),
             onStreamFailed: (event) => $wire.call('onStreamFailed', event),
-            onActivity: () => armWatchdog(),
         })"
-        x-effect="armWatchdog()"
     >
+        @if ($streaming || $syncPending)
+            <div wire:poll.10s="refreshTurn" class="turn-sync"></div>
+        @endif
+
         @forelse ($transcript as $entry)
             @php $isUser = $entry['role'] === 'user'; @endphp
 
