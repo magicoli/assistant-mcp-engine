@@ -10,6 +10,8 @@ return [
     'owner' => 'Propriétaire',
     'notes' => "Notes pour l'assistant",
     'notes_helper' => "Tout ce que l'assistant devrait savoir d'autre.",
+    'skills' => 'Compétences',
+    'skills_helper' => 'Les compétences que cet assistant utilise. Une nouvelle compétence n\'est pas utilisée tant qu\'elle n\'est pas cochée ici.',
     'profile_info' => "Identité de l'assistant",
     'profile_info_helper' => "Le nom, la photo et l'identifiant utilisé dans son URL.",
     'instructions' => [

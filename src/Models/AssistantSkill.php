@@ -14,9 +14,9 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantSkillFactory;
 
 /**
  * Belongs to exactly one of a User or an Assistant (see booted()). A user-owned skill applies only
- * when that user is in the conversation, in all of their assistants or only in those listed in
- * `assistants`; an assistant-owned skill applies to every member. See forContext() for the visibility
- * rule and canBeEditedBy() for who may change one.
+ * when that user is in the conversation, in the assistants that have it on their list (see
+ * Assistant::enabledSkills()); an assistant-owned skill applies to every member. See forContext() for
+ * the visibility rule and canBeEditedBy() for who may change one.
  */
 class AssistantSkill extends Model
 {
@@ -81,12 +81,22 @@ class AssistantSkill extends Model
     }
 
     /**
-     * The assistants a user-owned skill is limited to; none means all of the user's assistants. Always
-     * empty on an assistant-owned skill.
+     * The assistants that have this user-owned skill on their list, the inverse of
+     * Assistant::enabledSkills(). Always empty on an assistant-owned skill.
      */
     public function assistants(): BelongsToMany
     {
         return $this->belongsToMany(Assistant::class)->withTimestamps();
+    }
+
+    /**
+     * Whether this assistant uses the skill, the one-record side of forContext(). Whose conversation it
+     * is stays up to the caller.
+     */
+    public function appliesTo(Assistant $assistant): bool
+    {
+        return $this->is_active
+            && ($this->owner_assistant_id === $assistant->getKey() || $this->assistants->contains($assistant));
     }
 
     public function canBeEditedBy(AssistantUser $user): bool
@@ -101,7 +111,8 @@ class AssistantSkill extends Model
     /**
      * Skills that apply to this user+assistant conversation. Assumes $user is already a verified member of
      * $assistant: both callers (PersonalAssistantServer::boot(), the App panel context) check it
-     * beforehand, and a new caller must too.
+     * beforehand, and a new caller must too. Without an assistant there is no list: all of the user's own
+     * skills apply.
      *
      * @return Collection<int, AssistantSkill>
      */
@@ -111,14 +122,11 @@ class AssistantSkill extends Model
             ->where('is_active', true)
             ->where(function (Builder $query) use ($user, $assistant) {
                 $query->where(function (Builder $q) use ($user, $assistant) {
-                    $q->where('owner_user_id', $user->getAuthIdentifier())
-                        ->where(function (Builder $q2) use ($assistant) {
-                            $q2->whereDoesntHave('assistants');
+                    $q->where('owner_user_id', $user->getAuthIdentifier());
 
-                            if ($assistant) {
-                                $q2->orWhereHas('assistants', fn (Builder $q3) => $q3->whereKey($assistant->getKey()));
-                            }
-                        });
+                    if ($assistant) {
+                        $q->whereHas('assistants', fn (Builder $q2) => $q2->whereKey($assistant->getKey()));
+                    }
                 });
 
                 if ($assistant) {

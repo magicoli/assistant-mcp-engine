@@ -12,10 +12,10 @@ use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
-/** Runs the migrations of 2026-12-15, in order or backwards. */
+/** Runs the migrations of 2026-12-15 and 2026-12-18, in order or backwards. */
 function upgrade(string $direction = 'up'): void
 {
-    $files = glob(__DIR__.'/../../database/migrations/2026_12_15_*.php');
+    $files = glob(__DIR__.'/../../database/migrations/2026_12_1[58]_*.php');
 
     foreach ($direction === 'up' ? $files : array_reverse($files) as $file) {
         (require $file)->{$direction}();
@@ -48,14 +48,38 @@ describe('upgrading an earlier version', function () {
             ->and(AssistantMemory::find($own)->assistant_id)->toBe($this->second->id);
     });
 
-    test('a skill keeps the one assistant it was limited to', function () {
+    test('a skill keeps the one assistant it was limited to, or all of its owner\'s', function () {
         $limited = ($this->insert)('assistant_skills', ['slug' => 'limited', 'assistant_id' => $this->second->id]);
         ($this->insert)('assistant_skills', ['slug' => 'open']);
 
         upgrade();
 
         expect(AssistantSkill::find($limited)->assistants->modelKeys())->toBe([$this->second->id])
-            ->and(AssistantSkill::forContext($this->user, $this->first)->pluck('slug')->all())->toBe(['open']);
+            ->and(AssistantSkill::forContext($this->user, $this->first)->pluck('slug')->all())->toBe(['open'])
+            ->and(AssistantSkill::forContext($this->user, $this->second)->pluck('slug')->sort()->values()->all())->toBe(['limited', 'open']);
+    });
+
+    test('a skill goes on the list of every assistant its owner reaches, no other', function () {
+        $foreign = Assistant::factory()->create();
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true])->save();
+        $skill = ($this->insert)('assistant_skills', ['slug' => 'open']);
+        $adminSkill = ($this->insert)('assistant_skills', ['slug' => 'admin', 'owner_user_id' => $admin->id]);
+
+        upgrade();
+
+        expect(AssistantSkill::find($skill)->assistants->modelKeys())->toEqualCanonicalizing([$this->first->id, $this->second->id])
+            ->and(AssistantSkill::find($adminSkill)->assistants->modelKeys())->toEqualCanonicalizing([$this->first->id, $this->second->id, $foreign->id]);
+    });
+
+    test('an app that already listed its skills keeps the ones switched off', function () {
+        $off = ($this->insert)('assistant_skills', ['slug' => 'off']);
+        DB::table('migrations')->where('migration', 'like', '2026_12_15_%')->delete();
+        expect(DB::table('migrations')->where('migration', '2026_12_18_120000_list_skills_on_assistants')->exists())->toBeTrue();
+
+        $this->artisan('migrate')->assertSuccessful();
+
+        expect(AssistantSkill::find($off)->assistants()->count())->toBe(0);
     });
 
     test('a mail account starts shared with every assistant its owner has', function () {

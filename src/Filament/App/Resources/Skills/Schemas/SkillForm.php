@@ -4,7 +4,6 @@ namespace Magicoli\AssistantMcpEngine\Filament\App\Resources\Skills\Schemas;
 
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -12,7 +11,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 
@@ -52,7 +50,8 @@ class SkillForm
                             ),
                         Toggle::make('is_active')
                             ->label(__('skills.is_active'))
-                            ->default(true),
+                            ->helperText(__('skills.is_active_helper'))
+                            ->visible(fn (string $operation): bool => $operation === 'edit' && auth()->user()->isAdmin()),
                     ]),
                 Section::make(__('skills.ownership'))
                     ->aside()
@@ -70,18 +69,6 @@ class SkillForm
                             // isAdministeredBy(), since a crafted request could submit owner_type=assistant. Not dehydrated(false):
                             // those hooks read this value from $data.
                             ->visible(fn (): bool => Filament::getTenant()?->isAdministeredBy(auth()->user()) ?? false),
-                        Select::make('assistants')
-                            ->label(__('skills.scope'))
-                            ->helperText(__('skills.scope_helper'))
-                            ->relationship(
-                                'assistants',
-                                'name',
-                                modifyQueryUsing: fn (Builder $query): Builder => $query->whereKey(auth()->user()->teams->modelKeys()),
-                            )
-                            ->multiple()
-                            ->preload()
-                            ->visible(fn (Get $get): bool => ($get('owner_type') ?? 'me') === 'me')
-                            ->placeholder(__('skills.scope_all_assistants')),
                     ]),
                 Section::make(__('skills.content'))
                     ->aside()

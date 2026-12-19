@@ -36,8 +36,8 @@ class AssistantSkillFactory extends Factory
         ];
     }
 
-    /** Limits a user-owned skill to these assistants instead of all of the owner's own. */
-    public function visibleTo(Assistant ...$assistants): static
+    /** Puts a user-owned skill on the list of these assistants. */
+    public function enabledFor(Assistant ...$assistants): static
     {
         return $this->hasAttached($assistants, relationship: 'assistants');
     }

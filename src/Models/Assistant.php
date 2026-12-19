@@ -143,6 +143,12 @@ class Assistant extends Model implements HasAvatar, HasMedia
         return $this->hasMany(AssistantSkill::class, 'owner_assistant_id');
     }
 
+    /** The user-owned skills switched on for this assistant, its own ones aside (see skills()). */
+    public function enabledSkills(): BelongsToMany
+    {
+        return $this->belongsToMany(AssistantSkill::class)->withTimestamps();
+    }
+
     /** Memories this assistant owns — see AssistantMemory::forContext() for who a memory actually applies to. */
     public function memories(): HasMany
     {

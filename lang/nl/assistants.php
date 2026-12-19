@@ -10,6 +10,8 @@ return [
     'owner' => 'Eigenaar',
     'notes' => 'Notities voor de assistent',
     'notes_helper' => 'Al het andere dat de assistent zou moeten weten.',
+    'skills' => 'Vaardigheden',
+    'skills_helper' => 'De vaardigheden die deze assistent gebruikt. Een nieuwe vaardigheid wordt pas gebruikt als ze hier is aangevinkt.',
     'profile_info' => 'Identiteit van de assistent',
     'profile_info_helper' => 'De naam, de foto en de slug die in de URL wordt gebruikt.',
     'instructions' => [

@@ -10,6 +10,8 @@ return [
     'create' => 'New assistant',
     'notes' => 'Notes for the assistant',
     'notes_helper' => 'Anything else the assistant should know.',
+    'skills' => 'Skills',
+    'skills_helper' => 'The skills this assistant uses. A new skill is not used until it is ticked here.',
     'profile_info' => 'Assistant Identity',
     'profile_info_helper' => "This assistant's name, picture, and the slug used in its URL.",
     'instructions' => [

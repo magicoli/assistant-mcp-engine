@@ -24,9 +24,9 @@ class SkillResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = 'ri-file-ai-line';
 
     /**
-     * AssistantSkill's assistants() relation limits a user-owned skill to some assistants; it is not
-     * tenancy. Filament's tenant scope would hide the assistant-owned and all-assistants skills:
-     * getEloquentQuery() does the scoping instead.
+     * AssistantSkill's assistants() relation says which assistants have a user-owned skill on their
+     * list; it is not tenancy. Filament's tenant scope would hide the assistant-owned skills and those
+     * the current assistant does not use: getEloquentQuery() does the scoping instead.
      */
     protected static bool $isScopedToTenant = false;
 

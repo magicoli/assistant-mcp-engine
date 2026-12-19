@@ -19,7 +19,8 @@
 - fix: a reply names the whole thread it belongs to, with well-formed message ids
 - fix: a saved draft keeps its Bcc; a body that already carries the signature gets no second one
 - feat: a memory belongs to one assistant; assistants change it line by line, earlier versions are kept and restorable
-- feat: a skill can be limited to several assistants; assistants read skills, the panel edits them
+- feat: each assistant has its list of skills, switched on or off in the skills list or on the assistant's admin form; a skill on no list applies to no assistant. Assistants read skills, the panel edits them
+- update: deactivating a skill for every assistant is on its edit page, for administrators only
 - fix: the chat reopens and continues only the conversations of its own assistant
 - fix: the memory and skill forms check the slug in the renamed tables
 - update: an app that ran these features before the engine keeps its data

@@ -45,9 +45,9 @@ class SkillInfolist
                                 : __('skills.owner_type_me'))
                             ->badge(),
                         TextEntry::make('assistants.name')
-                            ->label(__('skills.scope'))
+                            ->label(__('skills.used_by'))
                             ->badge()
-                            ->placeholder(__('skills.scope_all_assistants'))
+                            ->placeholder(__('skills.used_by_none'))
                             ->visible(fn (AssistantSkill $record): bool => $record->owner_assistant_id === null),
                     ]),
                 // Markdown, not plain text: a skill's content is authored as markdown
