@@ -70,6 +70,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_15_100004_give_every_memory_an_assistant',
                 '2026_12_15_100005_create_assistant_assistant_mail_account_table',
                 '2026_12_15_180000_add_nextcloud_to_assistants_table',
+                '2026_12_15_181558_add_assistant_id_to_mcp_tokens',
                 '2026_12_18_120000_list_skills_on_assistants',
             ])
             ->hasRoute('ai')
