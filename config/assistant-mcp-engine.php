@@ -157,4 +157,19 @@ return [
         'keep_hours' => 24,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Assistant files
+    |--------------------------------------------------------------------------
+    |
+    | Where each assistant's file space lives: the Nextcloud account set on the
+    | assistant (login and app password), reached over WebDAV at this address.
+    |
+    */
+
+    'files' => [
+        'driver' => 'webdav',
+        'url' => env('NEXTCLOUD_URL'),
+    ],
+
 ];

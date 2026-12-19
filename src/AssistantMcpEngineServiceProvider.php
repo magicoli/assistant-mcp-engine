@@ -2,10 +2,16 @@
 
 namespace Magicoli\AssistantMcpEngine;
 
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
+use League\Flysystem\Filesystem;
+use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
+use Magicoli\AssistantMcpEngine\Console\AssistantNextcloudCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
+use Sabre\DAV\Client;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
@@ -63,12 +69,13 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_15_100003_create_assistant_chats_table',
                 '2026_12_15_100004_give_every_memory_an_assistant',
                 '2026_12_15_100005_create_assistant_assistant_mail_account_table',
+                '2026_12_15_180000_add_nextcloud_to_assistants_table',
                 '2026_12_18_120000_list_skills_on_assistants',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
             ->hasRoute('channels')
-            ->hasCommand(AvatarTokenCommand::class);
+            ->hasCommands([AvatarTokenCommand::class, AssistantNextcloudCommand::class]);
     }
 
     /**
@@ -94,5 +101,13 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         // Livewire snapshot structure").
         Livewire::component('ai_preference_form', AiPreferenceForm::class);
         Livewire::component('connected_apps', ConnectedApps::class);
+
+        // Laravel has no WebDAV driver of its own: Flysystem's official adapter, registered the way
+        // Laravel documents it.
+        Storage::extend('webdav', function ($app, array $config): FilesystemAdapter {
+            $adapter = new WebDAVAdapter(new Client($config), $config['prefix'] ?? '');
+
+            return new FilesystemAdapter(new Filesystem($adapter, $config), $adapter, $config);
+        });
     }
 }

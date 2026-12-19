@@ -33,6 +33,7 @@
 		"laravel/mcp": "^1.2",
 		"laravel/passport": "^13.0",
 		"laravel/sanctum": "^4.3",
+		"league/flysystem-webdav": "^3.31",
 		"league/html-to-markdown": "^5.2",
 		"phiki/phiki": "^2.2",
 		"smalot/pdfparser": "^2.15",

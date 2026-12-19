@@ -32,6 +32,11 @@ return [
             'label' => 'Memories',
             'unavailable_reason' => 'No memory applies to this conversation yet.',
         ],
+        'files' => [
+            'label' => 'Files',
+            'requirement' => 'Requires a Nextcloud account set on the assistant.',
+            'unavailable_reason' => 'No Nextcloud account is set for this assistant yet.',
+        ],
         'bookings' => [
             'label' => 'Bookings',
         ],

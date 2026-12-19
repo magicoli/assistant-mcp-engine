@@ -32,6 +32,11 @@ return [
             'label' => 'Herinneringen',
             'unavailable_reason' => 'Nog geen herinnering van toepassing op dit gesprek.',
         ],
+        'files' => [
+            'label' => 'Bestanden',
+            'requirement' => 'Vereist een Nextcloud-account ingesteld op de assistent.',
+            'unavailable_reason' => 'Er is nog geen Nextcloud-account ingesteld voor deze assistent.',
+        ],
         'bookings' => [
             'label' => 'Boekingen',
         ],

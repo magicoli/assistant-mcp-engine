@@ -7,12 +7,15 @@ use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ConnectionInfoTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\CreateMemoryTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\DeleteFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\DeleteMailDraftTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\GetMemoryTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\GetSkillTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ListFilesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailAccountsTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailMessagesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\MoveMailMessageTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailAttachmentTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailMessageTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\RequestMailAttachmentUploadTool;
@@ -20,6 +23,7 @@ use Magicoli\AssistantMcpEngine\Mcp\Tools\SaveMailDraftTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SendMailMessageTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ServerInfoTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\UpdateMemoryTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\WriteFileTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use ReflectionClass;
 use ReflectionNamedType;
@@ -76,6 +80,12 @@ class ToolRegistry
             GetMemoryTool::class,
             CreateMemoryTool::class,
             UpdateMemoryTool::class,
+
+            // Files: the assistant's own Nextcloud folder, plus folders shared with it (read only)
+            ListFilesTool::class,
+            ReadFileTool::class,
+            WriteFileTool::class,
+            DeleteFileTool::class,
         ]);
     }
 

@@ -23,7 +23,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
     /** @use HasFactory<AssistantFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'owner_id', 'options'];
+    protected $fillable = ['name', 'slug', 'owner_id', 'options', 'nextcloud_login', 'nextcloud_password'];
+
+    protected $hidden = ['nextcloud_password'];
 
     protected static function newFactory(): AssistantFactory
     {
@@ -37,6 +39,7 @@ class Assistant extends Model implements HasAvatar, HasMedia
     {
         return [
             'options' => 'array',
+            'nextcloud_password' => 'encrypted',
         ];
     }
 

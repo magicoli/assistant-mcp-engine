@@ -19,6 +19,7 @@ enum ToolGroup: string
     case Mail = 'mail';
     case Skill = 'skill';
     case Memory = 'memory';
+    case Files = 'files';
 
     public function label(): string
     {
@@ -34,6 +35,7 @@ enum ToolGroup: string
     {
         return match ($this) {
             self::Base, self::Skill, self::Memory => null,
+            self::Files => __('tools.groups.files.requirement'),
             self::Mail => __('tools.groups.mail.requirement'),
         };
     }
@@ -49,8 +51,14 @@ enum ToolGroup: string
         }
 
         $panel = Filament::getPanel('app');
+
+        // The Nextcloud account is set on the assistant's own profile page.
+        if ($this === self::Files) {
+            return $panel->hasTenantProfile() ? $panel->getTenantProfileUrl(Filament::getTenant()) : null;
+        }
+
         $resource = match ($this) {
-            self::Base => null,
+            self::Base, self::Files => null,
             self::Mail => MailAccountResource::class,
             self::Skill => SkillResource::class,
             self::Memory => MemoryResource::class,

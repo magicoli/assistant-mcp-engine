@@ -34,6 +34,8 @@
 - fix: the date and time follow the person's timezone in queued turns too, on 24 hours with the zone and offset
 - feat: mail bodies in Markdown or a filled HTML template, sent as HTML with a plain-text part and the signature
 - feat: `read_mail_message` include_html; `delete_mail_draft` deletes a draft the same assistant saved
+- feat: each assistant has a file space in its own Nextcloud account: `list_files`, `read_file`, `write_file`, `delete_file`; its own folder is writable, folders shared with the account are read only
+- feat: `assistant:nextcloud` sets that account, also in the assistant's profile
 
 ## 0.3.0-beta
 

@@ -90,6 +90,19 @@ class EditAssistantProfile extends EditTenantProfile
                                     ->autosize(),
                             ]),
                     ]),
+                Section::make(__('assistants.profile.files_title'))
+                    ->aside()
+                    ->description(__('assistants.profile.files_helper'))
+                    ->inlineLabel(false)
+                    ->schema([
+                        TextInput::make('nextcloud_login')
+                            ->label(__('assistants.profile.nextcloud_login')),
+                        TextInput::make('nextcloud_password')
+                            ->label(__('assistants.profile.nextcloud_password'))
+                            ->helperText(__('assistants.profile.nextcloud_password_helper'))
+                            ->password()
+                            ->dehydrated(fn (?string $state): bool => filled($state)),
+                    ]),
                 Section::make(__('assistants.profile.mcp_title'))
                     ->description(__('assistants.profile.mcp_description'))
                     ->schema([
