@@ -3,6 +3,7 @@
 namespace Magicoli\AssistantMcpEngine\Support;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\PathTraversalDetected;
 use League\Flysystem\WhitespacePathNormalizer;
@@ -67,6 +68,22 @@ class AssistantFiles
         } catch (PathTraversalDetected) {
             return null;
         }
+    }
+
+    /**
+     * Nextcloud's own preview of a file the assistant's account can read, at most $size pixels on
+     * its longest side: what Nextcloud shows of an image, whatever its original format.
+     *
+     * @return array{0: string, 1: string} the image and its type
+     */
+    public function preview(string $fileId, int $size = 1600): array
+    {
+        $response = Http::timeout(30)
+            ->withBasicAuth($this->assistant->nextcloud_login, $this->assistant->nextcloud_password)
+            ->get(rtrim((string) config('assistant-mcp-engine.files.url'), '/').'/index.php/core/preview', ['fileId' => $fileId, 'x' => $size, 'y' => $size, 'a' => 1])
+            ->throw();
+
+        return [$response->body(), strtok((string) $response->header('Content-Type'), ';') ?: 'image/jpeg'];
     }
 
     /** Whether a normalized path lies inside the assistant's own folder. */

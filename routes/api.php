@@ -4,6 +4,7 @@ use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Route;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarMessageController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\MailAttachmentUploadController;
+use Magicoli\AssistantMcpEngine\Http\Controllers\TalkWebhookController;
 use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
 
 // An avatar's connector forwards what the avatar hears in-world and gets the reply back. Only a
@@ -18,3 +19,8 @@ Route::post('/api/assistants/{assistant:slug}/avatars/{avatar}/messages', Avatar
 Route::put('/api/mail-attachments/{upload}', MailAttachmentUploadController::class)
     ->middleware(['api', ValidateSignature::class])
     ->name(MailAttachmentStore::ROUTE);
+
+// Nextcloud Talk webhook bot of an assistant: signed by Talk with the bot's secret (TalkBot).
+Route::post('/api/talk/{assistant}', TalkWebhookController::class)
+    ->middleware('api')
+    ->name('talk.webhook');

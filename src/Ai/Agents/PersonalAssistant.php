@@ -61,6 +61,17 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
     /** @var list<string> */
     protected array $webFetchDomains = [];
 
+    /** Instructions for the channel this turn arrives through, when it is not the web chat. */
+    protected ?string $channelInstructions = null;
+
+    /** The turn arrives through Nextcloud Talk, read on a phone. */
+    public function viaTalk(): static
+    {
+        $this->channelInstructions = config('prompts.talk');
+
+        return $this;
+    }
+
     /** @var list<string> */
     protected array $webFetchProviders = [];
 
@@ -100,9 +111,11 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
         $assistant = $this->chatAssistant ?? Filament::getTenant();
         $user = $this->chatUser ?? auth()->user();
 
-        return $this->inWorld
+        $instructions = $this->inWorld
             ? InstructionsBuilder::inWorld($this->inWorld, $assistant, $user, $this->summary)
             : InstructionsBuilder::build($assistant, $user);
+
+        return filled($this->channelInstructions) ? $instructions."\n\n".$this->channelInstructions : $instructions;
     }
 
     /**

@@ -369,16 +369,7 @@ class Chat extends Page
      */
     private function providersWithFailover(): array
     {
-        [$primaryProvider, $primaryModel] = $this->resolvedProviderAndModel();
-        $providers = [$primaryProvider => $primaryModel];
-
-        $failover = ResolveAiModel::failover(auth()->user(), $this->getAssistant());
-
-        if ($failover && $failover[0] !== $primaryProvider) {
-            $providers[$failover[0]] = $failover[1];
-        }
-
-        return $providers;
+        return ResolveAiModel::chain(auth()->user(), $this->getAssistant(), $this->resolvedProviderAndModel());
     }
 
     /**

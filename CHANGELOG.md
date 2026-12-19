@@ -39,6 +39,7 @@
 - fix: an MCP token reaches one assistant only, the first it reaches unless it was bound before
 - feat: `send_mail_message` and `save_mail_draft` attach files of the assistant's file space, by path, next to uploaded ones; 20 MB in all
 - fix: the chat shows every answer without a reload, read back from the stored conversation, and opens on its last exchange
+- feat: an assistant answers one person in Nextcloud Talk through a webhook bot, set with `assistant:talk`; it continues the conversation of the web chat and reads shared photos
 
 ## 0.3.0-beta
 

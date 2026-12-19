@@ -4,8 +4,8 @@ namespace Magicoli\AssistantMcpEngine\Support\Ai;
 
 use Filament\Facades\Filament;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
-use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Throwable;
 
 /**
@@ -31,6 +31,26 @@ class ResolveAiModel
         // A safety net for "nothing configured yet" (a fresh install, before an admin has
         // curated the list at all) — never for a genuinely missing failover, see below.
         return $provider !== null ? [$provider, $model] : [config('ai.default'), null];
+    }
+
+    /**
+     * The providers a turn tries in order: $primary (else the resolved default), then the failover
+     * when it is another provider — laravel/ai's own failover array.
+     *
+     * @param  array{0: ?string, 1: ?string}|null  $primary
+     * @return array<string, ?string> provider => model
+     */
+    public static function chain(?AssistantUser $user = null, ?Assistant $assistant = null, ?array $primary = null): array
+    {
+        [$primaryProvider, $primaryModel] = $primary ?? self::default($user, $assistant);
+        $providers = [$primaryProvider => $primaryModel];
+        $failover = self::failover($user, $assistant);
+
+        if ($failover && $failover[0] !== $primaryProvider) {
+            $providers[$failover[0]] = $failover[1];
+        }
+
+        return $providers;
     }
 
     /**

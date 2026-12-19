@@ -8,6 +8,7 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
 use Magicoli\AssistantMcpEngine\Console\AssistantNextcloudCommand;
+use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
@@ -71,12 +72,13 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_15_100005_create_assistant_assistant_mail_account_table',
                 '2026_12_15_180000_add_nextcloud_to_assistants_table',
                 '2026_12_15_181558_add_assistant_id_to_mcp_tokens',
+                '2026_12_15_222801_add_talk_bot_to_assistants',
                 '2026_12_18_120000_list_skills_on_assistants',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
             ->hasRoute('channels')
-            ->hasCommands([AvatarTokenCommand::class, AssistantNextcloudCommand::class]);
+            ->hasCommands([AvatarTokenCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class]);
     }
 
     /**

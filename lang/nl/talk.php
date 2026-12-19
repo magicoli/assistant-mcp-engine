@@ -1,0 +1,10 @@
+<?php
+
+return [
+    'failed' => 'Het spijt me, ik kon deze keer niet antwoorden (een fout aan mijn kant). Probeer het zo opnieuw.',
+    'empty_answer' => 'Daar heb ik geen antwoord op.',
+    'voice' => 'Ik luister niet naar spraakberichten: typ of dicteer met het toetsenbord.',
+    'files_not_read' => 'Ik heb :files ontvangen, maar voorlopig lees ik alleen foto\'s.',
+    'photos_only' => '(foto\'s, zonder tekst)',
+    'unreadable' => 'Ik heb iets ontvangen dat ik niet kon lezen. Kun je het opnieuw schrijven?',
+];
