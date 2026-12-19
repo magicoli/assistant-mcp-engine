@@ -64,9 +64,10 @@ class InstructionsBuilder
     }
 
     /**
-     * In the timezone of the assistant, else of the user, else the app's; on 24 hours with the
-     * weekday, the zone and its UTC offset, so the hour reads one way only:
-     * "Monday 14 December 2026, 23:10 (America/Guadeloupe, UTC-4)".
+     * In the timezone of the assistant, else of the user, else the app's: the date with the weekday
+     * and the hour on 24 hours, with the zone and its UTC offset, so it reads one way only:
+     * "Monday 14 December 2026, between 23:00 and 24:00 (America/Guadeloupe, UTC-4)".
+     * Hour, not minute: the instructions stay the same through the hour, and so does their prompt cache.
      */
     private static function now(?Assistant $assistant, ?AssistantUser $user): string
     {
@@ -75,7 +76,7 @@ class InstructionsBuilder
         $minutes = abs($now->utcOffset());
         $offset = ($now->utcOffset() < 0 ? '-' : '+').intdiv($minutes, 60).($minutes % 60 ? sprintf(':%02d', $minutes % 60) : '');
 
-        return $now->format('l j F Y, H:i')." ({$timezone}, UTC{$offset})";
+        return $now->format('l j F Y').sprintf(', between %02d:00 and %02d:00', $now->hour, $now->hour + 1)." ({$timezone}, UTC{$offset})";
     }
 
     private static function identity(?Assistant $assistant, ?AssistantUser $user): string
@@ -152,7 +153,8 @@ class InstructionsBuilder
             return '';
         }
 
-        $skills = AssistantSkill::forContext($user, $assistant);
+        // In a fixed order: the instructions are cached as a prefix, byte for byte.
+        $skills = AssistantSkill::forContext($user, $assistant)->sortBy('id')->values();
 
         if ($skills->isEmpty()) {
             return '';
@@ -198,7 +200,7 @@ class InstructionsBuilder
 
         $watch = config('prompts.memories_watch');
 
-        $memories = AssistantMemory::forContext($user, $assistant);
+        $memories = AssistantMemory::forContext($user, $assistant)->sortBy('id')->values();
 
         if ($memories->isEmpty()) {
             return $watch;

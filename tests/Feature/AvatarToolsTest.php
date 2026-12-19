@@ -142,8 +142,14 @@ describe('model request', function () {
         });
     });
 
-    test('a provider without options gets none', function () {
-        expect((new PersonalAssistant)->providerOptions(Lab::Anthropic))->toBe([])
-            ->and((new PersonalAssistant)->providerOptions('openai-compatible'))->toBe([]);
+    test('a provider without options gets none, Anthropic its prompt cache next to its own', function () {
+        $cache = ['cache_control' => ['type' => 'ephemeral', 'ttl' => '1h']];
+
+        expect((new PersonalAssistant)->providerOptions('openai-compatible'))->toBe([])
+            ->and((new PersonalAssistant)->providerOptions(Lab::Anthropic))->toBe($cache);
+
+        config(['ai.providers.anthropic.options' => ['top_k' => 5]]);
+
+        expect((new PersonalAssistant)->providerOptions(Lab::Anthropic))->toBe([...$cache, 'top_k' => 5]);
     });
 });

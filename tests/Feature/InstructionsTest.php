@@ -18,7 +18,7 @@ test('a queued turn, with no one signed in, gets the date and time in the person
     $assistant = Assistant::factory()->create();
 
     expect(auth()->check())->toBeFalse()
-        ->and(InstructionsBuilder::build($assistant, $user))->toContain('Monday 14 December 2026, 23:10 (America/Guadeloupe, UTC-4)')
+        ->and(InstructionsBuilder::build($assistant, $user))->toContain('Monday 14 December 2026, between 23:00 and 24:00 (America/Guadeloupe, UTC-4)')
         ->and(InstructionsBuilder::build(Assistant::factory()->create(['options' => ['timezone' => 'Asia/Kolkata']]), $user))
-        ->toContain('Tuesday 15 December 2026, 08:40 (Asia/Kolkata, UTC+5:30)');
+        ->toContain('Tuesday 15 December 2026, between 08:00 and 09:00 (Asia/Kolkata, UTC+5:30)');
 });

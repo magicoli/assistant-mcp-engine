@@ -42,6 +42,7 @@
 - feat: an assistant answers one person in Nextcloud Talk through a webhook bot, set with `assistant:talk`; it continues the conversation of the web chat and reads shared photos
 - fix: every mail sent is copied to the account's Sent folder; a missing copy is said, with status `sent_without_copy`
 - feat: a mail account has addresses always in bcc, added to every mail sent or drafted
+- feat: Anthropic prompt caching of the tools, the instructions and the conversation; the instructions give the hour, not the minute
 
 ## 0.3.0-beta
 

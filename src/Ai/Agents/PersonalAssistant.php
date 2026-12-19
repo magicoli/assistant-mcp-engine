@@ -3,6 +3,8 @@
 namespace Magicoli\AssistantMcpEngine\Ai\Agents;
 
 use Filament\Facades\Filament;
+use Laravel\Ai\Attributes\CacheInstructions;
+use Laravel\Ai\Attributes\CacheToolDefinitions;
 use Laravel\Ai\Attributes\WithoutBroadcasting;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
@@ -12,6 +14,7 @@ use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\MessageRole;
+use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Providers\Tools\WebFetch;
 use Laravel\Ai\Streaming\Events\ProviderToolEvent;
@@ -37,9 +40,22 @@ use Stringable;
  * protocol, and the UI only needs to know that a tool ran.
  */
 #[WithoutBroadcasting(ToolResult::class, ProviderToolEvent::class)]
+#[CacheInstructions(ttl: self::CACHE_TTL)]
+#[CacheToolDefinitions(ttl: self::CACHE_TTL)]
 class PersonalAssistant implements Agent, Conversational, HasProviderOptions, HasTools
 {
-    use Promptable, RemembersConversations;
+    use Promptable, RemembersConversations {
+        messages as storedMessages;
+    }
+
+    /** One hour, not five minutes: a person often answers several minutes later. */
+    public const CACHE_TTL = '1h';
+
+    /** The fewest stored records of the conversation sent with a turn, when it has that many: laravel/ai's own default. */
+    public const HISTORY_MIN = 100;
+
+    /** How many records the part sent grows by before its start moves on, all at once. */
+    public const HISTORY_STEP = 20;
 
     /**
      * Both are optional and explicit when given: Filament::getTenant() and auth()->user() resolve nothing
@@ -145,10 +161,35 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
             ->all();
     }
 
-    /** In-world, the stored messages not summarised yet; elsewhere laravel/ai's default. */
+    /**
+     * The conversation as laravel/ai sends it, never less, starting with a message of the person.
+     * Its start stays put while it grows from HISTORY_MIN to HISTORY_MIN + HISTORY_STEP records,
+     * then moves on at once, instead of sliding with every turn: the cached conversation holds.
+     * In-world, the stored messages not summarised yet, as they are.
+     *
+     * @return array<int, Message>
+     */
+    public function messages(): iterable
+    {
+        if ($this->inWorld) {
+            return $this->storedMessages();
+        }
+
+        return collect($this->storedMessages())
+            ->skipUntil(fn (Message $message): bool => $message->role === MessageRole::User)
+            ->values()
+            ->all();
+    }
+
     protected function maxConversationMessages(): int
     {
-        return $this->inWorld ? max(1, $this->inWorldWindow ?? 100) : 100;
+        if ($this->inWorld) {
+            return max(1, $this->inWorldWindow ?? self::HISTORY_MIN);
+        }
+
+        $total = $this->conversationId ? ConversationMessage::query()->where('conversation_id', $this->conversationId)->count() : 0;
+
+        return $total <= self::HISTORY_MIN ? max($total, 1) : self::HISTORY_MIN + ($total - self::HISTORY_MIN) % self::HISTORY_STEP;
     }
 
     /** In-world, a bounded number of model steps (see InWorldTurn); elsewhere laravel/ai's default. */
@@ -161,12 +202,19 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
      * Extra request fields of the provider, from its 'options' in config('ai.providers'), for example
      * a reasoning effort an OpenAI-compatible endpoint accepts.
      *
+     * Anthropic caches tools and instructions (the class attributes) and, with a top-level
+     * cache_control, the conversation up to its last message, a breakpoint that moves with it.
+     * Other providers cache on their own, or not at all.
+     *
      * @return array<string, mixed>
      */
     public function providerOptions(Lab|string $provider): array
     {
         $name = $provider instanceof Lab ? $provider->value : $provider;
 
-        return config("ai.providers.{$name}.options", []);
+        return [
+            ...($name === Lab::Anthropic->value ? ['cache_control' => ['type' => 'ephemeral', 'ttl' => self::CACHE_TTL]] : []),
+            ...config("ai.providers.{$name}.options", []),
+        ];
     }
 }
