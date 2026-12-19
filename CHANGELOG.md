@@ -44,6 +44,7 @@
 - feat: a mail account has addresses always in bcc, added to every mail sent or drafted
 - feat: Anthropic prompt caching of the tools, the instructions and the conversation; the instructions give the hour, not the minute
 - feat: a host app adds its own tools, their group, their instructions and profile sections
+- fix: the mail account shares migration runs on MariaDB, and drops the former shares only once copied
 
 ## 0.3.0-beta
 

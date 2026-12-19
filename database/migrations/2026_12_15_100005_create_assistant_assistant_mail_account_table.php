@@ -19,12 +19,11 @@ return new class extends Migration
             ? DB::table('assistant_mail_account')->orderBy('id')->get(['assistant_id', 'mail_account_id'])
             : $this->everyAssistantOfTheOwner();
 
-        Schema::dropIfExists('assistant_mail_account');
-
         Schema::create('assistant_assistant_mail_account', function (Blueprint $table) {
             $table->id();
             $table->foreignId('assistant_id')->constrained('assistants')->cascadeOnDelete();
-            $table->foreignId('assistant_mail_account_id')->constrained('assistant_mail_accounts')->cascadeOnDelete();
+            // Named: the default name is over the 64 characters of MariaDB
+            $table->foreignId('assistant_mail_account_id')->constrained('assistant_mail_accounts', indexName: 'assistant_assistant_mail_account_account_foreign')->cascadeOnDelete();
             $table->timestamps();
 
             $table->unique(['assistant_id', 'assistant_mail_account_id'], 'assistant_assistant_mail_account_unique');
@@ -36,6 +35,8 @@ return new class extends Migration
             'created_at' => now(),
             'updated_at' => now(),
         ])->all());
+
+        Schema::dropIfExists('assistant_mail_account');
     }
 
     /** @return Collection<int, object{assistant_id: int, mail_account_id: int}> */
