@@ -43,6 +43,7 @@
 - fix: every mail sent is copied to the account's Sent folder; a missing copy is said, with status `sent_without_copy`
 - feat: a mail account has addresses always in bcc, added to every mail sent or drafted
 - feat: Anthropic prompt caching of the tools, the instructions and the conversation; the instructions give the hour, not the minute
+- feat: a host app adds its own tools, their group, their instructions and profile sections
 
 ## 0.3.0-beta
 

@@ -6,7 +6,7 @@ use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
 use Laravel\Mcp\Server\Tool;
-use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantToolGroup;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 
@@ -31,7 +31,7 @@ class ToolsWidget extends Widget
     protected string $view = 'filament.app.widgets.tools';
 
     /**
-     * @var array<int, array{group: ToolGroup, active: bool, reason: string|null, tools: array<int, Tool>}>
+     * @var array<int, array{group: AssistantToolGroup, active: bool, reason: string|null, tools: array<int, Tool>}>
      */
     protected array $groups = [];
 

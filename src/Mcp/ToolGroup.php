@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Mcp;
 use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Illuminate\Support\Facades\Route;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantToolGroup;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\MailAccountResource;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Memories\MemoryResource;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Skills\SkillResource;
@@ -13,7 +14,7 @@ use Magicoli\AssistantMcpEngine\Filament\App\Resources\Skills\SkillResource;
  * Display metadata for the ToolsWidget: a label and, where one exists, a link to fix whatever makes
  * the group inactive. The activation condition lives on each tool (HasDependency::depends()), not here.
  */
-enum ToolGroup: string
+enum ToolGroup: string implements AssistantToolGroup
 {
     case Base = 'base';
     case Mail = 'mail';

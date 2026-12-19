@@ -172,4 +172,18 @@ return [
         'url' => env('NEXTCLOUD_URL'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Host app tools
+    |--------------------------------------------------------------------------
+    |
+    | Tool classes the host app offers after the engine's own, over MCP and in
+    | the chat. Each uses HasToolAvailability; its group() returns a case of an
+    | enum implementing AssistantToolGroup. What the assistant must know to use
+    | them well goes in config('prompts.app').
+    |
+    */
+
+    'tools' => [],
+
 ];

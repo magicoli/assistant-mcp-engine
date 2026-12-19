@@ -103,6 +103,7 @@ class EditAssistantProfile extends EditTenantProfile
                             ->password()
                             ->dehydrated(fn (?string $state): bool => filled($state)),
                     ]),
+                ...$this->appSections(),
                 Section::make(__('assistants.profile.mcp_title'))
                     ->description(__('assistants.profile.mcp_description'))
                     ->schema([
@@ -163,6 +164,16 @@ class EditAssistantProfile extends EditTenantProfile
                             }),
                     ]),
             ]);
+    }
+
+    /**
+     * Sections a host app adds to this page, from a subclass.
+     *
+     * @return array<int, Section>
+     */
+    protected function appSections(): array
+    {
+        return [];
     }
 
     /**

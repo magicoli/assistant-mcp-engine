@@ -24,6 +24,7 @@ class InstructionsBuilder
         $parts = array_filter([
             self::identity($assistant, $user),
             config('prompts.tool_discipline'),
+            (string) config('prompts.app'),
             config('prompts.untrusted_content'),
             self::webFetchDomains($assistant),
             self::notes($assistant, $user),
@@ -52,6 +53,7 @@ class InstructionsBuilder
                 ':datetime' => self::now($assistant, $user),
             ]),
             config('prompts.tool_discipline'),
+            (string) config('prompts.app'),
             self::notes($assistant, $user),
             self::skills($assistant, $user),
             self::avatars($assistant, $user),

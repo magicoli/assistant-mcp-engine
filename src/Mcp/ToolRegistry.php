@@ -86,6 +86,9 @@ class ToolRegistry
             ReadFileTool::class,
             WriteFileTool::class,
             DeleteFileTool::class,
+
+            // The host app's own
+            ...config('assistant-mcp-engine.tools', []),
         ]);
     }
 

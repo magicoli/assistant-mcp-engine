@@ -26,6 +26,14 @@ own `User` model instead of the engine shipping one.
 - **OpenSim avatars**: an assistant's avatars (App panel), their connector tools offered to the
   agent by role, and the in-world messages route.
 
+## A host app's own tools
+
+- `config('assistant-mcp-engine.tools')`: tool classes offered after the engine's own, over MCP and in
+  the chat. Their `group()` returns a case of an enum implementing `AssistantToolGroup`.
+- `config('prompts.app')`: what the assistant must know to use them.
+- `EditAssistantProfile::appSections()`: settings added to the assistant's profile page, from a subclass
+  registered with `->tenantProfile()`.
+
 ## File space and Nextcloud Talk
 
 With `NEXTCLOUD_URL` set, each assistant can have its own Nextcloud account, set on its profile page

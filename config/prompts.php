@@ -56,6 +56,9 @@ return [
         .'result actually shows evidence of a payment, and say plainly when payment status '
         .'isn\'t knowable from what\'s available.',
 
+    // The host app's own instructions, for the tools it adds (config('assistant-mcp-engine.tools')).
+    'app' => null,
+
     // A turn arriving through Nextcloud Talk (TalkTurn).
     'talk' => 'This conversation happens in Nextcloud Talk, read on the person\'s phone: answer '
         .'short and plain, a few lines, no tables and no long lists; ask one question at a time. '

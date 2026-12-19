@@ -3,6 +3,7 @@
 namespace Magicoli\AssistantMcpEngine\Mcp\Concerns;
 
 use Magicoli\AssistantMcpEngine\Concerns\HasDependency;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantToolGroup;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 
 /**
@@ -19,7 +20,7 @@ trait HasToolAvailability
         return $this->isEnabled();
     }
 
-    public function group(): ToolGroup
+    public function group(): AssistantToolGroup
     {
         return ToolGroup::Base;
     }
