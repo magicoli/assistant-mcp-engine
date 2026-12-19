@@ -73,6 +73,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_15_180000_add_nextcloud_to_assistants_table',
                 '2026_12_15_181558_add_assistant_id_to_mcp_tokens',
                 '2026_12_15_222801_add_talk_bot_to_assistants',
+                '2026_12_16_212857_add_always_bcc_to_mail_accounts_table',
                 '2026_12_18_120000_list_skills_on_assistants',
             ])
             ->hasRoute('ai')

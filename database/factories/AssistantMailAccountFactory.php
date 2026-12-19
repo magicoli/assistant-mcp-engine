@@ -44,6 +44,7 @@ class AssistantMailAccountFactory extends Factory
             'templates_folder' => null,
             'drafts_folder' => null,
             'sent_folder' => null,
+            'always_bcc' => null,
         ];
     }
 

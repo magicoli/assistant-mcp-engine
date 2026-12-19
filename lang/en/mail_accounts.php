@@ -15,6 +15,8 @@ return [
     'type_shared' => 'Shared',
     'type_other' => 'Other',
     'signature' => 'Signature',
+    'always_bcc' => 'Always bcc',
+    'always_bcc_helper' => 'Every mail the assistant sends from this account also goes to these addresses, hidden.',
     'context' => 'Context',
     'context_helper' => 'Purpose of this mailbox (can be left empty if it is the default or if there is only one).',
     'context_placeholder' => 'E.g.: Only for "Acme Company" activities',

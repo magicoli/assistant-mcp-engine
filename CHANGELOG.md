@@ -40,6 +40,8 @@
 - feat: `send_mail_message` and `save_mail_draft` attach files of the assistant's file space, by path, next to uploaded ones; 20 MB in all
 - fix: the chat shows every answer without a reload, read back from the stored conversation, and opens on its last exchange
 - feat: an assistant answers one person in Nextcloud Talk through a webhook bot, set with `assistant:talk`; it continues the conversation of the web chat and reads shared photos
+- fix: every mail sent is copied to the account's Sent folder; a missing copy is said, with status `sent_without_copy`
+- feat: a mail account has addresses always in bcc, added to every mail sent or drafted
 
 ## 0.3.0-beta
 

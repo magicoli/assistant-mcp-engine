@@ -7,6 +7,7 @@ use DirectoryTree\ImapEngine\MailboxInterface;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
@@ -77,6 +78,11 @@ class MailAccountForm
                         Textarea::make('signature')
                             ->label(__('mail_accounts.signature'))
                             ->autosize(),
+                        TagsInput::make('always_bcc')
+                            ->label(__('mail_accounts.always_bcc'))
+                            ->helperText(__('mail_accounts.always_bcc_helper'))
+                            ->separator(',')
+                            ->nestedRecursiveRules(['email']),
                     ]),
                 Section::make(__('mail_accounts.context'))
                     ->aside()

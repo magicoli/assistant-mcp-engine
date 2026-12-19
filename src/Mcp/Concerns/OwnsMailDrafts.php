@@ -4,7 +4,6 @@ namespace Magicoli\AssistantMcpEngine\Mcp\Concerns;
 
 use DirectoryTree\ImapEngine\FolderInterface;
 use DirectoryTree\ImapEngine\MessageInterface;
-use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\Schemas\MailAccountForm;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 
 /**
@@ -28,18 +27,9 @@ trait OwnsMailDrafts
         return $token !== null && hash_equals($token, trim((string) $message->header(self::DRAFT_OWNER_HEADER)?->getValue()));
     }
 
-    /**
-     * The folder given, else the account's drafts folder, else the one the account form would
-     * pick (\Drafts flag, then a name with "draft").
-     */
+    /** The folder given, else the account's drafts folder (see AssistantMailAccount::standardFolder()). */
     protected function draftsFolder(AssistantMailAccount $account, string $name = ''): ?FolderInterface
     {
-        $folders = $account->mailbox()->folders()->get();
-        $path = $name !== '' ? $name : ($account->drafts_folder ?: (MailAccountForm::selectStandardFolders(
-            $folders->map(fn (FolderInterface $folder): array => ['path' => $folder->path(), 'flags' => $folder->flags()]),
-            [],
-        )['drafts_folder'] ?? null));
-
-        return $path ? $folders->first(fn (FolderInterface $folder): bool => $folder->path() === $path) : null;
+        return $account->standardFolder('drafts_folder', $name);
     }
 }

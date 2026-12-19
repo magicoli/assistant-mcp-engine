@@ -15,6 +15,8 @@ return [
     'type_shared' => 'Gedeeld',
     'type_other' => 'Overig',
     'signature' => 'Handtekening',
+    'always_bcc' => 'Altijd bcc',
+    'always_bcc_helper' => 'Elke e-mail die de assistent vanaf dit account verstuurt, gaat ook verborgen naar deze adressen.',
     'context' => 'Context',
     'context_placeholder' => 'Bijvoorbeeld: Alleen activiteiten van "Acme Company"',
     'assistants' => 'Assistenten',

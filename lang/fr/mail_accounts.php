@@ -15,6 +15,8 @@ return [
     'type_shared' => 'Partagé',
     'type_other' => 'Autre',
     'signature' => 'Signature',
+    'always_bcc' => 'Toujours en Cci',
+    'always_bcc_helper' => "Chaque mail envoyé par l'assistant depuis ce compte part aussi, en copie cachée, à ces adresses.",
     'context' => 'Contexte',
     'context_placeholder' => 'Ex. : Uniquement pour les activités de la société « Acme »',
     'assistants' => 'Assistants',

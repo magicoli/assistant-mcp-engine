@@ -2,6 +2,7 @@
 
 namespace Magicoli\AssistantMcpEngine\Models;
 
+use DirectoryTree\ImapEngine\FolderInterface;
 use DirectoryTree\ImapEngine\Laravel\ImapManager;
 use DirectoryTree\ImapEngine\MailboxInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use InvalidArgumentException;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMailAccountFactory;
+use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\Schemas\MailAccountForm;
 
 class AssistantMailAccount extends Model
 {
@@ -21,7 +23,7 @@ class AssistantMailAccount extends Model
     protected $fillable = ['user_id', 'label', 'type', 'context', 'from_name', 'from_address',
         'imap_host', 'imap_port', 'imap_encryption', 'imap_username', 'imap_password',
         'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password',
-        'signature', 'templates_folder', 'drafts_folder', 'sent_folder'];
+        'signature', 'templates_folder', 'drafts_folder', 'sent_folder', 'always_bcc'];
 
     protected $hidden = ['imap_password', 'smtp_password'];
 
@@ -100,6 +102,31 @@ class AssistantMailAccount extends Model
             return $manager->register($this->connectionName(), $this->imapConfig())
                 ->mailbox($this->connectionName());
         }
+    }
+
+    /**
+     * The folder named, else the one set for this field (drafts_folder, sent_folder), else the one
+     * the server flags for that use (RFC 6154 \Drafts, \Sent), else one whose name says so.
+     */
+    public function standardFolder(string $field, string $name = ''): ?FolderInterface
+    {
+        $folders = $this->mailbox()->folders()->get();
+        $path = $name !== '' ? $name : ($this->{$field} ?: (MailAccountForm::selectStandardFolders(
+            $folders->map(fn (FolderInterface $folder): array => ['path' => $folder->path(), 'flags' => $folder->flags()]),
+            [],
+        )[$field] ?? null));
+
+        return $path ? $folders->first(fn (FolderInterface $folder): bool => $folder->path() === $path) : null;
+    }
+
+    /**
+     * The addresses every mail of this account goes to in bcc, lowercased.
+     *
+     * @return array<int, string>
+     */
+    public function alwaysBcc(): array
+    {
+        return array_values(array_filter(array_map(fn (string $address): string => strtolower(trim($address)), explode(',', (string) $this->always_bcc))));
     }
 
     /**

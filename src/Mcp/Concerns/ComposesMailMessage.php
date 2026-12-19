@@ -104,7 +104,7 @@ trait ComposesMailMessage
             from: "{$account->from_name} <{$account->from_address}>",
             to: explode(',', $request->string('to')),
             cc: $request->filled('cc') ? explode(',', $request->string('cc')) : [],
-            bcc: $request->filled('bcc') ? explode(',', $request->string('bcc')) : [],
+            bcc: $this->mailBcc($request, $account),
             subject: $request->string('subject'),
             text: $text,
             html: $html,
@@ -123,6 +123,19 @@ trait ComposesMailMessage
             'size' => Number::fileSize($file['bytes']),
             ...Arr::only($file, 'path'),
         ], $attachments)];
+    }
+
+    /**
+     * The bcc given, then the account's always_bcc addresses not already in it.
+     *
+     * @return array<int, string>
+     */
+    private function mailBcc(Request $request, AssistantMailAccount $account): array
+    {
+        $given = array_values(array_filter(array_map(trim(...), explode(',', (string) $request->string('bcc')))));
+        $known = array_map(strtolower(...), $given);
+
+        return [...$given, ...array_diff($account->alwaysBcc(), $known)];
     }
 
     /** Readable plain text of an HTML body: lists, quotes and links kept as Markdown. */
