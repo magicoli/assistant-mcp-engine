@@ -5,18 +5,24 @@ namespace Magicoli\AssistantMcpEngine\Mcp\Concerns;
 use DirectoryTree\ImapEngine\DraftMessage;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\FilesystemOperator;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
+use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
 use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
 use Symfony\Component\Mime\HtmlToTextConverter\LeagueHtmlToMarkdownConverter;
+use Symfony\Component\Mime\MimeTypes;
 use ZBateson\MailMimeParser\Header\IdHeader;
 
 /**
  * Builds a message from the account, as a new mail or a threaded reply, in HTML with a plain-text
  * part: the body, the account's signature, then the quoted original, with In-Reply-To and References.
+ * Uploaded files and files of the assistant's own file space go with it as attachments.
  */
 trait ComposesMailMessage
 {
@@ -25,7 +31,7 @@ trait ComposesMailMessage
      * Markdown, or the full HTML of html_body (a filled-in template): the mail goes as HTML with a
      * plain-text part, the account's signature at the end of both, then the quoted original of a reply.
      *
-     * @return array{0: DraftMessage, 1: string, 2: array<int, array{filename: string, content_type: string, size: string}>}|Response
+     * @return array{0: DraftMessage, 1: string, 2: array<int, array{filename: string, content_type: string, size: string, path?: string}>}|Response
      */
     protected function composeMailMessage(Request $request, AssistantMailAccount $account): array|Response
     {
@@ -34,6 +40,12 @@ trait ComposesMailMessage
 
         if (blank($markdown) && blank($givenHtml)) {
             return Response::error('The mail has no body: give body (Markdown) or html_body.');
+        }
+
+        $attachments = $this->mailAttachments(array_values(array_filter((array) $request->get('attachments', []), filled(...))));
+
+        if ($attachments instanceof Response) {
+            return $attachments;
         }
 
         $replyHeaders = [];
@@ -67,12 +79,6 @@ trait ComposesMailMessage
             $quotedHtml = '<p>'.e($intro).'</p><blockquote>'.nl2br(e($originalBody)).'</blockquote>';
         }
 
-        $attachments = $this->uploadedAttachments($request);
-
-        if ($attachments instanceof Response) {
-            return $attachments;
-        }
-
         if (filled($givenHtml)) {
             $html = $givenHtml;
             $text = $this->htmlToText($givenHtml);
@@ -103,13 +109,19 @@ trait ComposesMailMessage
             text: $text,
             html: $html,
             headers: $replyHeaders,
-            attachments: array_column($attachments, 'path'),
         );
+
+        foreach ($attachments as $file) {
+            isset($file['contents'])
+                ? $message->email()->attach($file['contents'], $file['filename'], $file['content_type'])
+                : $message->email()->attachFromPath($file['upload'], $file['filename'], $file['content_type']);
+        }
 
         return [$message, $text, array_map(fn (array $file): array => [
             'filename' => $file['filename'],
             'content_type' => $file['content_type'],
             'size' => Number::fileSize($file['bytes']),
+            ...Arr::only($file, 'path'),
         ], $attachments)];
     }
 
@@ -132,33 +144,91 @@ trait ComposesMailMessage
     }
 
     /**
-     * The files uploaded for this message, or an error when one is missing or they are too large together.
+     * The files to attach, in the order given: an upload by its id, anything else by its path in the
+     * assistant's file space, read as read_file reads it. An error when one is missing or out of reach,
+     * or when they are too large together.
      *
-     * @return array<int, array{id: string, path: string, filename: string, content_type: string, bytes: int}>|Response
+     * @param  array<int, mixed>  $given
+     * @return array<int, array{filename: string, content_type: string, bytes: int, path?: string, contents?: string, upload?: string}>|Response
      */
-    protected function uploadedAttachments(Request $request): array|Response
+    protected function mailAttachments(array $given): array|Response
     {
-        $store = app(MailAttachmentStore::class);
-        $files = [];
+        $files = AssistantFiles::for($this->assistant);
+        $driver = $files && collect($given)->contains(fn (mixed $item): bool => ! Str::isUuid($item)) ? $files->disk()->getDriver() : null;
+        $found = [];
 
-        foreach (array_filter($request->array('attachments'), 'is_string') as $id) {
-            $file = $store->find($this->user->getKey(), $id);
+        try {
+            foreach ($given as $item) {
+                $file = Str::isUuid($item) ? $this->uploadedFile($item) : $this->fileSpaceFile((string) $item, $files, $driver);
 
-            if ($file === null) {
-                return Response::error("No uploaded file with id {$id}: get an upload URL with request_mail_attachment_upload and PUT the file first (uploads are kept a day). Nothing was saved or sent.");
+                if ($file instanceof Response) {
+                    return $file;
+                }
+
+                $found[] = $file;
             }
 
-            $files[] = $file;
+            $total = array_sum(array_column($found, 'bytes'));
+            $max = (int) config('assistant-mcp-engine.mail_attachments.max_message_size');
+
+            if ($total > $max) {
+                return Response::error('The attachments weigh '.Number::fileSize($total).' together, more than the '.Number::fileSize($max).' a message can carry. Nothing was saved or sent.');
+            }
+
+            return array_map(fn (array $file): array => isset($file['path'])
+                ? [...$file, 'content_type' => $this->fileSpaceType($driver, $file), 'contents' => $driver->read($file['path'])]
+                : $file, $found);
+        } catch (FilesystemException $e) {
+            return Response::error("Could not read an attachment: {$e->getMessage()} Nothing was saved or sent.");
+        }
+    }
+
+    /** @return array{upload: string, filename: string, content_type: string, bytes: int}|Response */
+    private function uploadedFile(string $id): array|Response
+    {
+        $file = app(MailAttachmentStore::class)->find($this->user->getKey(), $id);
+
+        return $file
+            ? ['upload' => $file['path'], ...Arr::only($file, ['filename', 'content_type', 'bytes'])]
+            : Response::error("No uploaded file with id {$id}: get an upload URL with request_mail_attachment_upload and PUT the file first (uploads are kept a day). Nothing was saved or sent.");
+    }
+
+    /** @return array{path: string, filename: string, bytes: int}|Response */
+    private function fileSpaceFile(string $given, ?AssistantFiles $files, ?FilesystemOperator $driver): array|Response
+    {
+        if (! $files || ! $driver) {
+            return Response::error("\"{$given}\" is not the id of an uploaded file, and this assistant has no file space to attach files from. Nothing was saved or sent.");
         }
 
-        $total = array_sum(array_column($files, 'bytes'));
-        $max = (int) config('assistant-mcp-engine.mail_attachments.max_message_size');
+        $path = $files->normalize($given);
 
-        if ($total > $max) {
-            return Response::error('The attachments weigh '.Number::fileSize($total).' together, more than the '.Number::fileSize($max).' a message can carry. Nothing was saved or sent.');
+        if ($path === null || $path === '') {
+            return Response::error("\"{$given}\" is outside your files. Nothing was saved or sent.");
         }
 
-        return $files;
+        if (! $driver->fileExists($path)) {
+            return Response::error("No file \"{$given}\" in your files. Nothing was saved or sent.");
+        }
+
+        return ['path' => $path, 'filename' => basename($path), 'bytes' => $driver->fileSize($path)];
+    }
+
+    /**
+     * The type a file's name says, else the one the file space gives.
+     *
+     * @param  array{path: string, filename: string}  $file
+     */
+    private function fileSpaceType(FilesystemOperator $driver, array $file): string
+    {
+        if ($type = MimeTypes::getDefault()->getMimeTypes(pathinfo($file['filename'], PATHINFO_EXTENSION))[0] ?? null) {
+            return $type;
+        }
+
+        try {
+            return $driver->mimeType($file['path']);
+        } catch (FilesystemException) {
+            return 'application/octet-stream';
+        }
     }
 
     /**
@@ -186,7 +256,7 @@ trait ComposesMailMessage
             'reply_to_folder' => $schema->string()->default('INBOX'),
             'attachments' => $schema->array()
                 ->items($schema->string())
-                ->description('ids of files to attach, from request_mail_attachment_upload once the files were uploaded'),
+                ->description('Files to attach, each one either its path in your file space as list_files gives it (your own folder or a folder shared with you), or the id request_mail_attachment_upload gave once the file was uploaded. Each keeps its own name and type; '.Number::fileSize((int) config('assistant-mcp-engine.mail_attachments.max_message_size')).' at most in all.'),
         ];
     }
 }

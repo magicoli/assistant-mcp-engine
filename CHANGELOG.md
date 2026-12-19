@@ -36,6 +36,8 @@
 - feat: `read_mail_message` include_html; `delete_mail_draft` deletes a draft the same assistant saved
 - feat: each assistant has a file space in its own Nextcloud account: `list_files`, `read_file`, `write_file`, `delete_file`; its own folder is writable, folders shared with the account are read only
 - feat: `assistant:nextcloud` sets that account, also in the assistant's profile
+- fix: an MCP token reaches one assistant only, the first it reaches unless it was bound before
+- feat: `send_mail_message` and `save_mail_draft` attach files of the assistant's file space, by path, next to uploaded ones; 20 MB in all
 
 ## 0.3.0-beta
 
