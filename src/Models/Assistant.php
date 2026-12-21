@@ -165,6 +165,12 @@ class Assistant extends Model implements HasAvatar, HasMedia
         return $this->hasMany(AssistantAvatar::class);
     }
 
+    /** External MCP servers whose tools the assistant uses. */
+    public function mcpServers(): HasMany
+    {
+        return $this->hasMany(AssistantMcpServer::class);
+    }
+
     /**
      * The URL an AI client connects to: built on the tenant's slug when there is a tenant, on
      * this Assistant's own slug otherwise.

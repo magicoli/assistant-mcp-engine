@@ -1,0 +1,56 @@
+<?php
+
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
+use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTool;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\AssistantMcpServer;
+
+/** @return array<int, string> */
+function mcpServerToolNames(PersonalAssistant $agent): array
+{
+    return collect($agent->tools())
+        ->filter(fn (mixed $tool): bool => $tool instanceof McpServerTool)
+        ->map(fn (McpServerTool $tool): string => $tool->name())
+        ->values()
+        ->all();
+}
+
+describe('an external MCP server of an assistant', function () {
+    test('brings its tools, named after the server, called with the server token', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        $server = AssistantMcpServer::create([
+            'assistant_id' => $assistant->id, 'name' => 'wordup', 'url' => 'http://wordup.test/mcp', 'token' => 'server-secret',
+        ]);
+        fakeConnector('http://wordup.test/mcp');
+
+        expect(mcpServerToolNames(new PersonalAssistant($owner, $assistant)))
+            ->toBe(array_map(fn (string $name): string => "wordup_{$name}", CONNECTOR_TOOLS))
+            ->and($server->toArray())->not->toHaveKey('token');
+
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer server-secret'));
+    });
+
+    test('brings nothing when disabled, nor when it does not answer, and the conversation goes on', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        AssistantMcpServer::create(['assistant_id' => $assistant->id, 'name' => 'off', 'url' => 'http://off.test/mcp', 'enabled' => false]);
+        AssistantMcpServer::create(['assistant_id' => $assistant->id, 'name' => 'down', 'url' => 'http://down.test/mcp']);
+        Http::fake(['http://down.test/*' => Http::response('', 500)]);
+
+        expect(mcpServerToolNames(new PersonalAssistant($owner, $assistant)))->toBe([]);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'off.test'));
+    });
+
+    test('in-world, its tools come only with a message from the handler', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        $avatar = AssistantAvatar::factory()->for($assistant)->create(['enabled' => false]);
+        AssistantMcpServer::create(['assistant_id' => $assistant->id, 'name' => 'wordup', 'url' => 'http://wordup.test/mcp']);
+        fakeConnector('http://wordup.test/mcp');
+        $message = fn (bool $fromHandler): InWorldMessage => new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!', $fromHandler);
+
+        expect(mcpServerToolNames(new PersonalAssistant($owner, $assistant, $message(false))))->toBe([])
+            ->and(mcpServerToolNames(new PersonalAssistant($owner, $assistant, $message(true))))->toContain('wordup_chat');
+    });
+});

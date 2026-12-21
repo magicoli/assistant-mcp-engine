@@ -23,6 +23,7 @@ use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
+use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
@@ -148,7 +149,8 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
 
     /**
      * The tools available to this user and assistant, then the connector tools of the assistant's
-     * avatars (see AvatarTools). laravel/ai's McpServerTool wrapper calls a raw tool directly, so
+     * avatars (see AvatarTools) and the tools of its external MCP servers, in-world only for a message
+     * from the handler (see McpServerTools). laravel/ai's McpServerTool wrapper calls a raw tool directly, so
      * eligibleForRegistration() is checked here: an inactive tool (a mail tool without a mail account,
      * say) must not stay callable from the chat.
      *
@@ -167,6 +169,7 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
             ->values()
             ->merge(AvatarTools::for($assistant))
+            ->merge($this->inWorld && ! $this->inWorld->fromHandler ? [] : McpServerTools::for($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
             ->filter()
             ->values()

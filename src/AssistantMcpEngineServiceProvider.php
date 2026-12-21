@@ -76,6 +76,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_16_212857_add_always_bcc_to_mail_accounts_table',
                 '2026_12_18_120000_list_skills_on_assistants',
                 '2026_12_21_120000_add_web_fetch_domains_to_assistant_avatar_conversations',
+                '2026_12_21_220000_create_assistant_mcp_servers_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
