@@ -83,25 +83,6 @@ function inWorldWebFetch(AssistantAvatar $avatar, array $sites): Closure
         ->all();
 }
 
-/**
- * Puts the assistant on a fake Anthropic whose first step says something, then calls this tool, and
- * whose second step gives the answer.
- */
-function twoStepAnthropic(Assistant $assistant, string $tool): void
-{
-    config(['ai.providers.anthropic.key' => 'anthropic-key']);
-    $assistant->update(['options' => array_replace_recursive($assistant->options ?? [], ['ai' => [
-        'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
-    ]])]);
-    $message = fn (array $content, string $stop): array => [
-        'id' => 'msg_'.$stop, 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
-        'content' => $content, 'stop_reason' => $stop, 'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
-    ];
-    Http::fake(['https://api.anthropic.com/*' => Http::sequence()
-        ->push($message([['type' => 'text', 'text' => 'The page is scanned. Let me see its images.'], ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => $tool, 'input' => (object) []]], 'tool_use'))
-        ->push($message([['type' => 'text', 'text' => 'Voici les images.']], 'end_turn'))]);
-}
-
 describe('the messages route', function () {
     test('the connector gets the reply, one stored conversation per key', function () {
         [$avatar, $token] = connectedAvatar();

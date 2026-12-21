@@ -4,14 +4,13 @@ namespace Magicoli\AssistantMcpEngine\Jobs;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Storage;
-use Laravel\Ai\Files\Image;
 use Laravel\Ai\Files\StoredImage;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
@@ -116,15 +115,11 @@ class TalkTurn implements ShouldQueue
         return $this->replyTo !== null && $bot->latestMessage($this->token) > $this->replyTo ? $this->replyTo : null;
     }
 
-    /** The private disk the photos' previews are kept on: the conversation keeps a reference to them. */
-    public const PHOTOS_DISK = 'local';
-
     /**
      * The shared photos as Nextcloud previews, read with the assistant's Nextcloud account (a
      * participant of the conversation), and the names of the files left unread: not an image, no
-     * preview, beyond MAX_PHOTOS, or unreadable. Each preview is kept on PHOTOS_DISK and attached as
-     * a stored image, so the conversation stores its reference rather than its bytes, and laravel/ai
-     * reads it back when the history is replayed.
+     * preview, beyond MAX_PHOTOS, or unreadable. Each preview reaches the model the way every image
+     * does, through AssistantImages.
      *
      * @return array{0: list<StoredImage>, 1: list<string>}
      */
@@ -147,11 +142,15 @@ class TalkTurn implements ShouldQueue
 
             try {
                 [$contents, $type] = $files->preview($file['id']);
-                $path = "talk-photos/{$assistant->id}/{$file['id']}.".(explode('/', $type)[1] ?? 'jpg');
-                Storage::disk(self::PHOTOS_DISK)->put($path, $contents);
-                $images[] = Image::fromStorage($path, self::PHOTOS_DISK);
+                $image = AssistantImages::keep($contents, $type, "talk/{$assistant->id}");
             } catch (Throwable) {
+                $image = null;
+            }
+
+            if ($image === null) {
                 $notRead[] = $file['name'];
+            } else {
+                $images[] = $image;
             }
         }
 

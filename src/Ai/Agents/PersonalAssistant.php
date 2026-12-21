@@ -9,6 +9,7 @@ use Laravel\Ai\Attributes\WithoutBroadcasting;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
+use Laravel\Ai\Contracts\HasMiddleware;
 use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Enums\Lab;
@@ -21,6 +22,7 @@ use Laravel\Ai\Streaming\Events\ProviderToolEvent;
 use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
+use Magicoli\AssistantMcpEngine\Ai\Middleware\ShowToolImages;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
 use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTools;
@@ -43,7 +45,7 @@ use Stringable;
 #[WithoutBroadcasting(ToolResult::class, ProviderToolEvent::class)]
 #[CacheInstructions(ttl: self::CACHE_TTL)]
 #[CacheToolDefinitions(ttl: self::CACHE_TTL)]
-class PersonalAssistant implements Agent, Conversational, HasProviderOptions, HasTools
+class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProviderOptions, HasTools
 {
     use Promptable, RemembersConversations {
         messages as storedMessages;
@@ -95,6 +97,12 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
         $this->summarizedUntil = $summarizedUntil ?? $this->summarizedUntil;
 
         return $this;
+    }
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [new ShowToolImages];
     }
 
     /** The turn arrives through Nextcloud Talk, read on a phone. */

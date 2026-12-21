@@ -4,6 +4,8 @@ return [
     'title' => 'Chat',
     'provider' => 'Active provider: :provider/:model',
     'message' => 'Message',
+    'images' => 'Images (pick, drop or paste)',
+    'images_only' => '(images, no text)',
     'main_thread' => 'Main thread',
     'new_conversation' => 'New conversation',
     'you' => 'You',

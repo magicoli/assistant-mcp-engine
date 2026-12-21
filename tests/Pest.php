@@ -8,6 +8,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Laravel\Mcp\Request as McpRequest;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 use Magicoli\AssistantMcpEngine\Tests\TestCase;
@@ -39,9 +40,13 @@ const CONNECTOR_TOOLS = ['get_status', 'avatars_nearby', 'chat', 'walk_to', 'pri
  * Answers MCP requests at $url like a connector does: initialize, tools/list with CONNECTOR_TOOLS,
  * and tools/call with a line naming the tool and its arguments.
  */
-function fakeConnector(string $url): void
+/**
+ * A fake MCP server at $url with CONNECTOR_TOOLS; a call answers with $callContent when given, else a
+ * text naming the call.
+ */
+function fakeConnector(string $url, ?array $callContent = null): void
 {
-    Http::fake([$url => function (Request $request) {
+    Http::fake([$url => function (Request $request) use ($callContent) {
         $message = $request->data();
         $id = $message['id'] ?? null;
 
@@ -56,7 +61,7 @@ function fakeConnector(string $url): void
                 'description' => "Does {$name}.",
                 'inputSchema' => ['type' => 'object', 'properties' => ['message' => ['type' => 'string']]],
             ], CONNECTOR_TOOLS)],
-            'tools/call' => ['content' => [[
+            'tools/call' => ['content' => $callContent ?? [[
                 'type' => 'text',
                 'text' => "called {$message['params']['name']} ".json_encode($message['params']['arguments'] ?? []),
             ]]],
@@ -104,4 +109,23 @@ function callMailTool(string $tool, AssistantMailAccount $account, array $argume
     ]));
 
     return ['error' => $response->isError(), 'text' => (string) $response->content(), 'json' => json_decode((string) $response->content(), true)];
+}
+
+/**
+ * Puts the assistant on a fake Anthropic whose first step says something, then calls this tool, and
+ * whose second step gives the answer.
+ */
+function twoStepAnthropic(Assistant $assistant, string $tool): void
+{
+    config(['ai.providers.anthropic.key' => 'anthropic-key']);
+    $assistant->update(['options' => array_replace_recursive($assistant->options ?? [], ['ai' => [
+        'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+    ]])]);
+    $message = fn (array $content, string $stop): array => [
+        'id' => 'msg_'.$stop, 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
+        'content' => $content, 'stop_reason' => $stop, 'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
+    ];
+    Http::fake(['https://api.anthropic.com/*' => Http::sequence()
+        ->push($message([['type' => 'text', 'text' => 'The page is scanned. Let me see its images.'], ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => $tool, 'input' => (object) []]], 'tool_use'))
+        ->push($message([['type' => 'text', 'text' => 'Voici les images.']], 'end_turn'))]);
 }

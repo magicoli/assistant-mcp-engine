@@ -4,6 +4,8 @@ return [
     'title' => 'Discussion',
     'provider' => 'Fournisseur actif : :provider/:model',
     'message' => 'Message',
+    'images' => 'Images (choisir, déposer ou coller)',
+    'images_only' => '(images, sans texte)',
     'main_thread' => 'Fil principal',
     'new_conversation' => 'Nouvelle conversation',
     'you' => 'Vous',

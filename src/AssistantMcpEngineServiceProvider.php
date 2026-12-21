@@ -16,6 +16,7 @@ use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\MemoryClaims;
 use Magicoli\AssistantMcpEngine\Support\Ai\RecordingConversationStore;
 use Sabre\DAV\Client;
@@ -100,6 +101,8 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang');
+
+        $this->app->scoped(AssistantImages::class);
 
         Event::listen([AgentPrompted::class, AgentStreamed::class], [MemoryClaims::class, 'handle']);
 

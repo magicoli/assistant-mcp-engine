@@ -174,6 +174,10 @@ return [
         .'part if needed. Paste the whole text '
         .'only when the person asks to see it. A mail about to be sent is still shown in full before it goes.',
 
+    // Images a tool returned, shown to the model after its result (see ShowToolImages).
+    'tool_images' => 'The images returned by the tool calls above:',
+    'tool_image_unreadable' => '(an image that could not be read: not JPEG, PNG, GIF or WebP, or too large)',
+
     // What a past turn did, added to its reply in the history (see RecordingConversationStore).
     'tool_record' => 'A line starting with ⟦tools used⟧ at the end of one of your earlier replies records '
         .'what that turn really did and read; never write one yourself.',

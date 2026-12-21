@@ -4,6 +4,8 @@ return [
     'title' => 'Chat',
     'provider' => 'Actieve provider: :provider/:model',
     'message' => 'Bericht',
+    'images' => 'Afbeeldingen (kiezen, slepen of plakken)',
+    'images_only' => '(afbeeldingen, geen tekst)',
     'main_thread' => 'Hoofdgesprek',
     'new_conversation' => 'Nieuw gesprek',
     'you' => 'U',

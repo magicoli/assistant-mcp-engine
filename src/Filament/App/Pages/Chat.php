@@ -5,11 +5,13 @@ namespace Magicoli\AssistantMcpEngine\Filament\App\Pages;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Markdown;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -17,14 +19,17 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Broadcast;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Enums\MessageStatus;
+use Laravel\Ai\Files\StoredImage;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\QueuedAgentResponse;
 use Livewire\Attributes\Renderless;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Jobs\Ai\ClassifyingBroadcastAgent;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
@@ -267,7 +272,7 @@ class Chat extends Page
                     ->label(__('chat.message'))
                     ->hiddenLabel()
                     ->placeholder(__('chat.message'))
-                    ->required()
+                    ->required(fn (Get $get): bool => blank($get('images')))
                     ->rows(2)
                     ->autosize()
                     ->disabled(fn (): bool => $this->streaming)
@@ -277,6 +282,17 @@ class Chat extends Page
                     ->extraInputAttributes([
                         'x-on:keydown.enter' => 'if (!$event.shiftKey && !$wire.streaming) { $event.preventDefault(); $wire.send(); }',
                     ]),
+                // Up to four images, picked, dropped or pasted: kept in the form until sent (see send()).
+                FileUpload::make('images')
+                    ->hiddenLabel()
+                    ->placeholder(__('chat.images'))
+                    ->image()
+                    ->multiple()
+                    ->maxFiles(AssistantImages::MAX_AT_ONCE)
+                    ->maxSize((int) (AssistantImages::MAX_BYTES / 1024))
+                    ->pasteable()
+                    ->storeFiles(false)
+                    ->disabled(fn (): bool => $this->streaming),
                 // No Send button, Enter submits. Flex + grow(false) sizes the field to its content, right-aligned
                 // with alignEnd().
                 Flex::make([
@@ -307,11 +323,20 @@ class Chat extends Page
 
     public function send(): void
     {
-        $message = trim((string) ($this->form->getState()['message'] ?? ''));
+        $state = $this->form->getState();
+        $message = trim((string) ($state['message'] ?? ''));
+        $uploads = array_values(array_filter((array) ($state['images'] ?? []), fn (mixed $file): bool => $file instanceof TemporaryUploadedFile));
 
-        if ($message === '' || $this->streaming) {
+        if (($message === '' && $uploads === []) || $this->streaming) {
             return;
         }
+
+        $images = collect($uploads)
+            ->map(fn (TemporaryUploadedFile $file): ?StoredImage => AssistantImages::keep($file->get(), (string) $file->getMimeType(), 'web/'.$this->getAssistant()?->getKey()))
+            ->filter()
+            ->values()
+            ->all();
+        $message = $message !== '' ? $message : __('chat.images_only');
 
         $chat = $this->getAssistantChat();
 
@@ -351,7 +376,7 @@ class Chat extends Page
         // laravel/ai fails over on a rate limit or an outage: each fallback provider uses its own default
         // model (null), never the chosen provider's model string.
         $queued = new QueuedAgentResponse(
-            ClassifyingBroadcastAgent::dispatch($configuredAgent, $message, $channels, [], $providers, null)
+            ClassifyingBroadcastAgent::dispatch($configuredAgent, $message, $channels, $images, $providers, null)
         );
 
         // Runs in the queue worker once the stream has drained, the one place the conversationId is known
