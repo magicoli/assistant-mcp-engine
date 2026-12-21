@@ -3,6 +3,7 @@
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server;
@@ -12,6 +13,7 @@ use Magicoli\AssistantMcpEngine\Mcp\Tools\ListFilesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\WriteFileTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
 /**
@@ -183,5 +185,22 @@ describe('assistant:nextcloud command', function () {
 
         expect($assistant->fresh()->nextcloud_login)->toBe('designer.speculoos')
             ->and($assistant->fresh()->nextcloud_password)->toBe('app-password-designer');
+    });
+});
+
+describe('a file link', function () {
+    test('is Nextcloud\'s permanent link to the file, found by its id', function () {
+        config(['assistant-mcp-engine.files' => ['driver' => 'webdav', 'url' => 'https://cloud.test']]);
+        Http::fake(['cloud.test/remote.php/dav/files/pam.molly/pam/drafts/post.md' => Http::response(
+            '<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:response><d:propstat><d:prop><oc:fileid>4242</oc:fileid></d:prop></d:propstat></d:response></d:multistatus>', 207,
+        )]);
+
+        expect(AssistantFiles::for($this->pam)->link('pam/drafts/post.md'))->toBe('https://cloud.test/f/4242');
+        Http::assertSent(fn ($request): bool => $request->method() === 'PROPFIND' && str_contains($request->body(), 'oc:fileid'));
+    });
+
+    test('is left out when the file space is not on Nextcloud', function () {
+        expect(callFileTool(WriteFileTool::class, $this->pam, ['path' => 'pam/drafts/post.md', 'content' => 'Texte'])['json'])->not->toHaveKey('link')
+            ->and(AssistantFiles::for($this->pam)->link('pam/drafts/post.md'))->toBeNull();
     });
 });

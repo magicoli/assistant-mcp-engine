@@ -59,6 +59,6 @@ describe('a text kept elsewhere', function () {
     test('is pointed to, not pasted again', function () {
         $instructions = InstructionsBuilder::build(null, User::factory()->create());
 
-        expect($instructions)->toContain('answer the question first', 'say where the text is', 'only when the person asks to see it', 'A mail about to be sent');
+        expect($instructions)->toContain('answer the question first', 'say where the text is', 'only when the person asks to see it', 'A mail about to be sent', 'its direct link, never a bare number');
     });
 });

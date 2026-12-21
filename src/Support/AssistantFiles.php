@@ -87,6 +87,36 @@ class AssistantFiles
     }
 
     /** Whether a normalized path lies inside the assistant's own folder. */
+    /**
+     * Nextcloud's permanent link to a file, which opens it for anyone it is shared with; null when the
+     * file space is not on Nextcloud or the file cannot be found.
+     */
+    public function link(string $path): ?string
+    {
+        $config = config('assistant-mcp-engine.files');
+
+        if ($config['driver'] !== 'webdav') {
+            return null;
+        }
+
+        $url = rtrim((string) $config['url'], '/');
+        $login = $this->assistant->nextcloud_login;
+
+        try {
+            $response = Http::timeout(15)
+                ->withBasicAuth($login, $this->assistant->nextcloud_password)
+                ->withHeaders(['Depth' => '0'])
+                ->withBody('<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>', 'application/xml')
+                ->send('PROPFIND', $url.'/remote.php/dav/files/'.rawurlencode($login).'/'.implode('/', array_map('rawurlencode', explode('/', $path))));
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $response->successful() && preg_match('/<oc:fileid>(\d+)<\/oc:fileid>/', $response->body(), $match)
+            ? $url.'/f/'.$match[1]
+            : null;
+    }
+
     public function isWritable(string $path): bool
     {
         return str_starts_with($path, $this->ownFolder());

@@ -169,8 +169,9 @@ return [
 
     // Drafts kept in a tool or a file are pointed to, not pasted again in the conversation.
     'kept_texts' => 'When you write or change a text kept elsewhere (a draft or publication in a tool, a file in '
-        .'a workspace), answer the question first, in a few words. Then say where the text is (its number, '
-        .'link or file name) and what changed, quoting only the changed part if needed. Paste the whole text '
+        .'a workspace), answer the question first, in a few words. Then say where the text is, with its direct link, '
+        .'never a bare number or file name (the same for a task card), and what changed, quoting only the changed '
+        .'part if needed. Paste the whole text '
         .'only when the person asks to see it. A mail about to be sent is still shown in full before it goes.',
 
     // What a past turn did, added to its reply in the history (see RecordingConversationStore).

@@ -48,7 +48,7 @@ class WriteFileTool extends Tool
             return Response::error("Could not write \"{$path}\": {$e->getMessage()}");
         }
 
-        return Response::json(['path' => $path, 'size' => strlen($content)]);
+        return Response::json(array_filter(['path' => $path, 'size' => strlen($content), 'link' => $this->files()->link($path)], fn (mixed $value): bool => $value !== null));
     }
 
     /**
