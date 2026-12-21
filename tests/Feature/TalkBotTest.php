@@ -347,6 +347,18 @@ describe('a turn', function () {
     });
 });
 
+describe('a turn on the model', function () {
+    test('only the text of the last step goes back to Talk, never what was said before a tool call', function () {
+        config(['ai.conversations.generate_title' => false]);
+        twoStepAnthropic($this->pam, 'create_memory');
+        Http::fake(['cloud.test/ocs/v2.php/apps/spreed/api/v1/bot/*' => Http::response(['ocs' => ['data' => []]], 201)]);
+
+        (new TalkTurn($this->pam->id, 'room1', 'Et les images ?', 5))->handle();
+
+        Http::assertSent(fn (HttpRequest $request): bool => str_ends_with($request->url(), '/bot/room1/message') && $request['message'] === 'Voici les images.');
+    });
+});
+
 describe('assistant:talk command', function () {
     test('sets the bot secret from the environment, the allowed Nextcloud user and the PamCP user, never showing the secret', function () {
         $assistant = Assistant::factory()->create(['slug' => 'designer']);
@@ -369,3 +381,5 @@ describe('assistant:talk command', function () {
         putenv('TALK_BOT_SECRET');
     });
 });
+
+

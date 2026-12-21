@@ -2,14 +2,18 @@
 
 namespace Magicoli\AssistantMcpEngine\Support\Ai;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Laravel\Ai\Messages\AssistantMessage;
+use Laravel\Ai\Responses\AgentResponse;
+use Laravel\Ai\Responses\StreamedAgentResponse;
 use Laravel\Ai\Storage\DatabaseConversationStore;
 
 /**
  * laravel/ai's store, whose history keeps the text of a past turn but not the tools it used: here a
  * completed turn's reply ends with a short record of its tool calls and of the pages its provider read,
- * so the model knows what it really did and read.
+ * so the model knows what it really did and read. A turn that was not streamed keeps the reply it gave,
+ * without the text of its earlier steps.
  */
 class RecordingConversationStore extends DatabaseConversationStore
 {
@@ -17,6 +21,11 @@ class RecordingConversationStore extends DatabaseConversationStore
     private const ARGUMENTS = 3;
 
     private const ARGUMENT_LENGTH = 100;
+
+    protected function contentFor(AgentResponse $response, Collection $steps): string
+    {
+        return $response instanceof StreamedAgentResponse ? parent::contentFor($response, $steps) : $response->text;
+    }
 
     protected function assistantTurnFrom(object $record): array
     {
