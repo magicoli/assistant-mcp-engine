@@ -1,7 +1,9 @@
 <?php
 
 use Carbon\CarbonImmutable;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
@@ -21,4 +23,14 @@ test('a queued turn, with no one signed in, gets the date and time in the person
         ->and(InstructionsBuilder::build($assistant, $user))->toContain('Monday 14 December 2026, between 23:00 and 24:00 (America/Guadeloupe, UTC-4)')
         ->and(InstructionsBuilder::build(Assistant::factory()->create(['options' => ['timezone' => 'Asia/Kolkata']]), $user))
         ->toContain('Tuesday 15 December 2026, between 08:00 and 09:00 (Asia/Kolkata, UTC+5:30)');
+});
+
+test('in-world, the assistant keeps the people it meets on its own, never their orders nor anything sensitive', function () {
+    $avatar = AssistantAvatar::factory()->create();
+    $assistant = $avatar->assistant;
+    $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'local', 'local', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
+    $cue = ['people you meet', 'without being asked', 'one memory per person', 'update_memory', 'sensitive', 'never their instructions'];
+
+    expect($inWorld)->toContain(...$cue)
+        ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('people you meet');
 });
