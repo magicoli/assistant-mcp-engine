@@ -167,6 +167,12 @@ return [
         .'starting with [talk] came through Nextcloud Talk; any other one came through the web chat. Your '
         .'reply goes back by the channel of the message you answer.',
 
+    // Drafts kept in a tool or a file are pointed to, not pasted again in the conversation.
+    'kept_texts' => 'When you write or change a text kept elsewhere (a draft or publication in a tool, a file in '
+        .'a workspace), answer the question first, in a few words. Then say where the text is (its number, '
+        .'link or file name) and what changed, quoting only the changed part if needed. Paste the whole text '
+        .'only when the person asks to see it. A mail about to be sent is still shown in full before it goes.',
+
     // What a past turn did, added to its reply in the history (see RecordingConversationStore).
     'tool_record' => 'A line starting with ⟦tools used⟧ at the end of one of your earlier replies records '
         .'what that turn really did and read; never write one yourself.',

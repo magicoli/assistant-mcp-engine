@@ -54,3 +54,11 @@ test('every assistant keeps on its own what will matter later, in the panel and 
     expect(InstructionsBuilder::build($assistant, $user))->toContain(...$cue)
         ->and(InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $user))->toContain(...$cue);
 });
+
+describe('a text kept elsewhere', function () {
+    test('is pointed to, not pasted again', function () {
+        $instructions = InstructionsBuilder::build(null, User::factory()->create());
+
+        expect($instructions)->toContain('answer the question first', 'say where the text is', 'only when the person asks to see it', 'A mail about to be sent');
+    });
+});
