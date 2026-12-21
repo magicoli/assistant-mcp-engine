@@ -19,15 +19,7 @@ class AvatarMessageController
 {
     public function __invoke(Request $request, Assistant $assistant, AssistantAvatar $avatar, InWorldTurn $turn): JsonResponse
     {
-        $token = $request->user()?->currentAccessToken();
-
-        abort_unless(
-            $avatar->enabled
-                && $token !== null
-                && in_array($avatar->connectorAbility(), (array) ($token->abilities ?? []), true)
-                && ($assistant->isOwnedBy($request->user()) || $request->user()->canAccessTenant($assistant)),
-            403,
-        );
+        abort_unless($avatar->acceptsConnector($request->user(), $assistant), 403);
 
         $data = $request->validate([
             'conversation' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_.:-]+$/'],

@@ -70,6 +70,40 @@ class AssistantAvatar extends Model
         return "avatar:{$this->getKey()}";
     }
 
+    /**
+     * Whether a request comes from this avatar's own connector: the avatar is enabled and the request's
+     * token carries this avatar's ability, from a user who may use the assistant.
+     */
+    public function acceptsConnector(mixed $user, Assistant $assistant): bool
+    {
+        $token = $user?->currentAccessToken();
+
+        return $this->enabled
+            && $token !== null
+            && in_array($this->connectorAbility(), (array) ($token->abilities ?? []), true)
+            && ($assistant->isOwnedBy($user) || $user->canAccessTenant($assistant));
+    }
+
+    /**
+     * What the connector needs to log the avatar in and behave as set here.
+     *
+     * @return array<string, mixed>
+     */
+    public function connection(): array
+    {
+        return [
+            'login_uri' => $this->login_uri,
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'password' => $this->password,
+            'start_location' => $this->start_location,
+            'group_tag' => $this->group_tag,
+            'hover_text' => $this->hover_text,
+            'wake_on_first_name' => $this->wake_on_first_name,
+            'follow_up_seconds' => $this->follow_up_seconds,
+        ];
+    }
+
     /** "First Last", the avatar's name in-world. */
     protected function fullName(): Attribute
     {

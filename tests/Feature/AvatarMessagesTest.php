@@ -106,6 +106,34 @@ describe('the messages route', function () {
     });
 });
 
+describe('the connection route', function () {
+    test('the connector reads its login and in-world settings, nothing else gets them', function () {
+        [$avatar, $token] = connectedAvatar();
+        $avatar->update(['password' => 'secret-pass', 'start_location' => 'Sandbox/128/128/25', 'group_tag' => "Gudule's Agent", 'wake_on_first_name' => true, 'follow_up_seconds' => 30]);
+        $url = "/api/assistants/{$avatar->assistant->slug}/avatars/{$avatar->id}/connection";
+        $ownerToken = $avatar->assistant->owner->createToken('profile', ['view', 'create']);
+
+        $this->withToken($token)->getJson($url)->assertOk()->assertExactJson([
+            'login_uri' => 'http://grid.test:8002',
+            'first_name' => 'Test',
+            'last_name' => 'Visitor',
+            'password' => 'secret-pass',
+            'start_location' => 'Sandbox/128/128/25',
+            'group_tag' => "Gudule's Agent",
+            'hover_text' => $avatar->hover_text,
+            'wake_on_first_name' => true,
+            'follow_up_seconds' => 30,
+        ]);
+
+        app('auth')->forgetGuards();
+        $this->withToken($ownerToken->plainTextToken)->getJson($url)->assertForbidden();
+
+        app('auth')->forgetGuards();
+        $avatar->update(['enabled' => false]);
+        $this->withToken($token)->getJson($url)->assertForbidden();
+    });
+});
+
 describe('the in-world turn', function () {
     test('the model knows where the message came from and how to answer there', function () {
         [$avatar, $token] = connectedAvatar();
