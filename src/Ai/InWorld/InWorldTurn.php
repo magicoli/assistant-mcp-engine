@@ -104,7 +104,7 @@ class InWorldTurn
 
         $conversation->update(['conversation_id' => $agent->currentConversation()]);
 
-        $reply = $this->alreadySent($response) ? '' : (string) $response->text;
+        $reply = $this->alreadySent($response) ? '' : InWorldMessage::withoutHeader((string) $response->text);
 
         return $this->result($reply, $clock->toolsClosed() ? 'late' : 'ok', $conversation, $clock);
     }
@@ -253,7 +253,7 @@ class InWorldTurn
     /** The reply was already sent in-world, word for word, by one of the turn's own tool calls. */
     private function alreadySent(AgentResponse $response): bool
     {
-        $reply = $this->normalize((string) $response->text);
+        $reply = $this->normalize(InWorldMessage::withoutHeader((string) $response->text));
 
         if ($reply === '') {
             return false;

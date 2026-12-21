@@ -69,6 +69,15 @@ describe('the messages route', function () {
             ->and(DB::table('agent_conversation_messages')->where('conversation_id', $first->json('conversation_id'))->count())->toBe(4);
     });
 
+    test('a reply that copies the message header loses it', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['[im] Gudule Lapointe : Salut Gudule !', "[im] Gudule Lapointe (11111111-2222-3333-4444-555555555555):\nÇa va ?", 'Note [im] Bob: kept']);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Salut Gudule !']);
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Ça va ?']);
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Note [im] Bob: kept']);
+    });
+
     test('only a connector token of that very avatar gets in', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake(['ok']);

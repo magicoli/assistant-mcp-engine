@@ -25,4 +25,10 @@ final class InWorldMessage
 
         return "[{$this->channel}] {$sender}:\n{$this->text}";
     }
+
+    /** A reply without the header of prompt() that a model may copy at its start ("[im] Name :"). */
+    public static function withoutHeader(string $reply): string
+    {
+        return preg_replace('/^\s*\[(?:local|im|group)\][^\n:]{0,200}:[ \t]*\n?/u', '', $reply, 1) ?? $reply;
+    }
 }
