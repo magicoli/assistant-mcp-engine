@@ -184,6 +184,31 @@ describe('the in-world turn', function () {
         Http::assertNotSent(fn (Request $request): bool => ($request->data()['method'] ?? null) === 'tools/call');
     });
 
+    test('a refused default model hands the turn to the failover', function () {
+        [$avatar, $token] = connectedAvatar();
+        config([
+            'ai.providers.anthropic.key' => 'anthropic-key',
+            'ai.providers.openai-compatible.url' => 'https://inference.test/v1',
+            'ai.providers.openai-compatible.key' => 'inference-key',
+        ]);
+        $avatar->assistant->update(['options' => ['ai' => [
+            'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+            'failover_option_id' => AssistantAiModelOption::create(['provider' => 'openai-compatible', 'model' => 'z-ai/glm-5.3-flash', 'label' => 'GLM'])->id,
+        ]]]);
+        Http::fake([
+            'https://api.anthropic.com/*' => Http::response(['type' => 'error', 'error' => ['type' => 'rate_limit_error', 'message' => 'Slow down.']], 429),
+            'https://inference.test/v1/*' => Http::response([
+                'id' => 'chatcmpl-1',
+                'object' => 'chat.completion',
+                'model' => 'z-ai/glm-5.3-flash',
+                'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => 'From the failover.']]],
+                'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 4, 'total_tokens' => 14],
+            ]),
+        ]);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'From the failover.', 'status' => 'ok']);
+    });
+
     test('out of time, the person is told and the message is kept for the next turn', function () {
         [$avatar, $token] = connectedAvatar();
         config([

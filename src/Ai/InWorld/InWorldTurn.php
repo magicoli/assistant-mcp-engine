@@ -66,12 +66,12 @@ class InWorldTurn
         $avatar = $message->avatar;
         $assistant = $avatar->assistant;
         $owner = $assistant->owner;
-        [$provider, $model] = ResolveAiModel::default($owner, $assistant);
+        $providers = ResolveAiModel::chain($owner, $assistant);
 
         $held = $conversation->pending ?? [];
         $conversation->update(['pending' => null]);
 
-        $window = $this->compact($conversation, $provider, $model);
+        $window = $this->compact($conversation, $providers);
 
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);
@@ -87,8 +87,7 @@ class InWorldTurn
         try {
             $response = $agent->prompt(
                 $prompt,
-                provider: $provider,
-                model: $model,
+                provider: $providers,
                 timeout: (int) config('assistant-mcp-engine.in_world.model_timeout', 30),
             );
         } catch (OutOfTime) {
@@ -185,8 +184,10 @@ class InWorldTurn
     /**
      * Summarises the older messages once the conversation passes 'compact_at' characters, keeping the
      * last 'keep' characters verbatim. Returns how many stored messages to send verbatim.
+     *
+     * @param  array<string, ?string>  $providers  provider => model, tried in order
      */
-    private function compact(AssistantAvatarConversation $conversation, ?string $provider, ?string $model): int
+    private function compact(AssistantAvatarConversation $conversation, array $providers): int
     {
         if (! $conversation->conversation_id) {
             return 0;
@@ -232,8 +233,7 @@ class InWorldTurn
             $summary = Str::summarize(
                 trim(($conversation->summary ? "Earlier summary: {$conversation->summary}\n\n" : '').$transcript),
                 sentences: 15,
-                provider: $provider,
-                model: $model,
+                provider: $providers,
                 timeout: (int) config('assistant-mcp-engine.in_world.model_timeout', 30),
             );
         } catch (Throwable $exception) {
