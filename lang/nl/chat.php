@@ -4,6 +4,7 @@ return [
     'title' => 'Chat',
     'provider' => 'Actieve provider: :provider/:model',
     'message' => 'Bericht',
+    'main_thread' => 'Hoofdgesprek',
     'new_conversation' => 'Nieuw gesprek',
     'you' => 'U',
     'assistant' => 'Assistent',

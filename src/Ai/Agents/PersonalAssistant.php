@@ -65,14 +65,14 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
      *
      * $inWorld is set for a message an avatar received (see InWorldTurn): $chatUser is then the
      * assistant's owner, not the speaker. $summary sums up the conversation's older messages, and
-     * $inWorldWindow is how many stored messages are sent verbatim.
+     * $window is how many stored messages are sent verbatim.
      */
     public function __construct(
         protected ?AssistantUser $chatUser = null,
         protected ?Assistant $chatAssistant = null,
         protected ?InWorldMessage $inWorld = null,
         protected ?string $summary = null,
-        protected ?int $inWorldWindow = null,
+        protected ?int $window = null,
     ) {}
 
     /** @var list<string> */
@@ -80,6 +80,22 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
 
     /** Instructions for the channel this turn arrives through, when it is not the web chat. */
     protected ?string $channelInstructions = null;
+
+    /** The turn continues the person's main thread, which every channel of theirs writes to. */
+    protected bool $mainThread = false;
+
+    /**
+     * The turn continues the person's main thread (see AssistantChat): $summary sums up its older
+     * messages, $window is how many stored messages are sent verbatim.
+     */
+    public function inMainThread(?string $summary = null, ?int $window = null): static
+    {
+        $this->mainThread = true;
+        $this->summary = $summary ?? $this->summary;
+        $this->window = $window ?? $this->window;
+
+        return $this;
+    }
 
     /** The turn arrives through Nextcloud Talk, read on a phone. */
     public function viaTalk(): static
@@ -144,6 +160,14 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
             ? InstructionsBuilder::inWorld($this->inWorld, $assistant, $user, $this->summary)
             : InstructionsBuilder::build($assistant, $user);
 
+        if ($this->mainThread) {
+            $instructions .= "\n\n".config('prompts.main_thread');
+
+            if (! $this->inWorld && filled($this->summary)) {
+                $instructions .= "\n\n".config('prompts.in_world_summary_intro')."\n{$this->summary}";
+            }
+        }
+
         return filled($this->channelInstructions) ? $instructions."\n\n".$this->channelInstructions : $instructions;
     }
 
@@ -198,8 +222,8 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
 
     protected function maxConversationMessages(): int
     {
-        if ($this->inWorld) {
-            return max(1, $this->inWorldWindow ?? self::HISTORY_MIN);
+        if ($this->inWorld || ($this->mainThread && $this->window !== null)) {
+            return max(1, $this->window ?? self::HISTORY_MIN);
         }
 
         $total = $this->conversationId ? ConversationMessage::query()->where('conversation_id', $this->conversationId)->count() : 0;

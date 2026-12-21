@@ -32,6 +32,8 @@ final class InWorldMessage
     /** A reply without the header of prompt() that a model may copy at its start ("[im] Name :"). */
     public static function withoutHeader(string $reply): string
     {
-        return preg_replace('/^\s*\[(?:local|im|group)\][^\n:]{0,200}:[ \t]*\n?/u', '', $reply, 1) ?? $reply;
+        $reply = preg_replace('/^\s*\[(?:local|im|group)\][^\n:]{0,200}:[ \t]*\n?/u', '', $reply, 1) ?? $reply;
+
+        return trim(preg_replace('/\s*⟦tools used[^⟧]*⟧\s*/u', ' ', $reply) ?? $reply);
     }
 }

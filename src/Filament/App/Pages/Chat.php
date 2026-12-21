@@ -25,6 +25,7 @@ use Magicoli\AssistantMcpEngine\Jobs\Ai\ClassifyingBroadcastAgent;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 use Throwable;
@@ -86,21 +87,23 @@ class Chat extends Page
     public function mount(): void
     {
         $this->form->fill();
-        $this->resumeLastConversation();
+        $this->openMainThread();
     }
 
     /**
-     * Reopens the most recent conversation with this assistant (laravel/ai's continueLastConversation());
-     * a new one only starts through startNewConversation(). The participant is the user with this
-     * assistant (see AssistantChat), never the user alone: it would reopen the last conversation held
-     * with any of their assistants.
+     * Opens the person's main thread with this assistant (see AssistantChat), the one Talk and their
+     * avatar's IMs continue too; startNewConversation() starts a topic of its own. The participant is
+     * the user with this assistant, never the user alone.
      */
-    private function resumeLastConversation(): void
+    public function openMainThread(): void
     {
-        $agent = (new PersonalAssistant(auth()->user(), $this->getAssistant()))
-            ->continueLastConversation($this->getAssistantChat());
+        if ($this->streaming) {
+            return;
+        }
 
-        if (! $conversationId = $agent->currentConversation()) {
+        $this->startNewConversation();
+
+        if (! $conversationId = $this->getAssistantChat()->mainConversationId()) {
             return;
         }
 
@@ -130,8 +133,7 @@ class Chat extends Page
     }
 
     /**
-     * The explicit opt-out from resumeLastConversation()'s own default — starting fresh is now
-     * a deliberate action instead of the only thing a page load could ever do.
+     * A new topic, apart from the main thread (see openMainThread()).
      */
     public function startNewConversation(): void
     {
@@ -153,6 +155,13 @@ class Chat extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('mainThread')
+                ->label(__('chat.main_thread'))
+                ->icon('ri-chat-history-line')
+                ->color('gray')
+                ->visible(fn (): bool => filled($main = $this->getAssistantChat()->main_conversation_id) && $this->conversationId !== $main)
+                ->disabled(fn (): bool => $this->streaming)
+                ->action('openMainThread'),
             Action::make('newConversation')
                 ->label(__('chat.new_conversation'))
                 ->icon('ri-add-line')
@@ -326,6 +335,13 @@ class Chat extends Page
         $configuredAgent = $agent->continueOrStart($this->conversationId, as: $chat)
             ->allowWebFetch($message, array_keys($providers));
 
+        // A turn of the main thread, or the very first conversation, which becomes it.
+        $main = $chat->mainConversationId();
+
+        if ($this->conversationId === $main) {
+            $configuredAgent->inMainThread($chat->summary, ConversationCompactor::compact($chat, $main, $providers));
+        }
+
         // Not ->broadcastOnQueue(): it dispatches laravel/ai's own BroadcastAgent, whose failed() drops the
         // real exception (see ClassifyingBroadcastAgent). Same constructor and QueuedAgentResponse wrapper, so
         // the ->then() below is unaffected.
@@ -342,7 +358,12 @@ class Chat extends Page
         //
         // static: a non-static closure binds $this (this whole Livewire page), which SerializableClosure would
         // serialize into the job payload and corrupt it. Only $channels travels with the job.
-        $queued->then(static function ($response) use ($channels): void {
+        $chatId = $chat->getKey();
+
+        $queued->then(static function ($response) use ($channels, $chatId): void {
+            // The person's first conversation with the assistant becomes their main thread.
+            AssistantChat::find($chatId)?->adopt($response->conversationId);
+
             if ($response->conversationId !== null) {
                 Broadcast::on($channels)
                     ->as('conversation_ready')

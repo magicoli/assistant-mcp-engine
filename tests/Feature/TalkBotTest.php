@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Ai\Agents\SummarizeAgent;
+use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Files\StoredImage;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Livewire\Livewire;
@@ -13,6 +15,7 @@ use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Filament\App\Pages\Chat;
 use Magicoli\AssistantMcpEngine\Jobs\TalkTurn;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
@@ -162,7 +165,7 @@ describe('a turn', function () {
 
             return $request->url() === 'https://cloud.test/ocs/v2.php/apps/spreed/api/v1/bot/room1/message'
                 && $request->header('OCS-APIRequest')[0] === 'true'
-                && $request['message'] === 'Réponse à : Quelles arrivées demain ?'
+                && $request['message'] === 'Réponse à : [talk] Quelles arrivées demain ?'
                 && hash_equals(hash_hmac('sha256', $random.$request['message'], TALK_SECRET), $request->header('X-Nextcloud-Talk-Bot-Signature')[0] ?? '');
         });
     });
@@ -204,7 +207,7 @@ describe('a turn', function () {
             && str_contains((string) $prompt->agent->instructions(), "You're talking with Oli."));
     });
 
-    test('Talk continues the conversation the web chat continues: one ongoing thread, whichever side writes', function () {
+    test('Talk continues the main thread the web chat continues, tagged [talk], from any of its rooms', function () {
         config(['queue.default' => 'sync']);
         $this->actingAs($this->owner);
         Filament::setCurrentPanel(Filament::getPanel('app'));
@@ -218,13 +221,13 @@ describe('a turn', function () {
 
         expect(DB::table('agent_conversation_messages')->where('role', 'user')->orderBy('id')->pluck('conversation_id')->unique()->all())->toBe([$web])
             ->and(collect(Livewire::test(Chat::class)->get('transcript'))->pluck('content')->all())
-            ->toContain('Salut Pam', 'Depuis le téléphone', 'Une autre conversation Talk');
+            ->toContain('Salut Pam', '[talk] Depuis le téléphone', '[talk] Une autre conversation Talk');
 
-        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'Depuis le téléphone'
-            && collect($prompt->agent->messages())->pluck('content')->contains('Salut Pam'));
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === '[talk] Depuis le téléphone'
+            && str_contains((string) $prompt->agent->instructions(), 'your main thread'));
     });
 
-    test('after a new conversation is started on the web, Talk follows the new one', function () {
+    test('after a new topic is started on the web, Talk stays on the main thread', function () {
         config(['queue.default' => 'sync']);
         $this->actingAs($this->owner);
         Filament::setCurrentPanel(Filament::getPanel('app'));
@@ -232,12 +235,13 @@ describe('a turn', function () {
 
         $chat = Livewire::test(Chat::class)->fillForm(['message' => 'Ancienne conversation'])->call('send')->call('onStreamEnd', ['reason' => 'stop']);
         $chat->call('startNewConversation')->fillForm(['message' => 'Nouvelle conversation'])->call('send');
-        $new = DB::table('agent_conversation_messages')->where('content', 'Nouvelle conversation')->value('conversation_id');
+        $main = DB::table('agent_conversation_messages')->where('content', 'Ancienne conversation')->value('conversation_id');
 
         (new TalkTurn($this->pam->id, 'room1', 'Suite au téléphone', 2))->handle();
 
-        expect(DB::table('agent_conversation_messages')->where('content', 'Suite au téléphone')->value('conversation_id'))->toBe($new)
-            ->and(AssistantTalkConversation::where('token', 'room1')->sole()->conversation_id)->toBe($new);
+        expect(DB::table('agent_conversation_messages')->where('content', '[talk] Suite au téléphone')->value('conversation_id'))->toBe($main)
+            ->and(DB::table('agent_conversation_messages')->where('content', 'Nouvelle conversation')->value('conversation_id'))->not->toBe($main)
+            ->and(AssistantTalkConversation::where('token', 'room1')->sole()->conversation_id)->toBe($main);
     });
 
     test('with no conversation yet, Talk starts the one the web chat will then continue', function () {
@@ -247,7 +251,20 @@ describe('a turn', function () {
         Filament::setCurrentPanel(Filament::getPanel('app'));
         Filament::setTenant($this->pam);
 
-        expect(collect(Livewire::test(Chat::class)->get('transcript'))->pluck('content')->all())->toContain('Premier message');
+        expect(collect(Livewire::test(Chat::class)->get('transcript'))->pluck('content')->all())->toContain('[talk] Premier message');
+    });
+
+    test('a long main thread is summarised on Talk too, its last messages kept verbatim', function () {
+        config(['assistant-mcp-engine.in_world.compact_at' => 300, 'assistant-mcp-engine.in_world.keep' => 100]);
+        SummarizeAgent::fake(fn (): string => 'They planned the week.');
+
+        foreach (range(1, 4) as $turn) {
+            (new TalkTurn($this->pam->id, 'room1', "Message {$turn}: ".str_repeat('words ', 10), $turn))->handle();
+        }
+
+        expect(AssistantChat::between($this->owner, $this->pam)->summary)->toBe('They planned the week.');
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Message 4')
+            && str_contains((string) $prompt->agent->instructions(), 'They planned the week.'));
     });
 
     test('photos are read through Nextcloud previews, as the assistant\'s Nextcloud account, and reach the model as images', function () {
@@ -259,7 +276,7 @@ describe('a turn', function () {
             ['id' => '44', 'name' => 'piscine.heic', 'mimetype' => 'image/heic', 'preview' => true],
         ]))->handle();
 
-        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'Voici la terrasse' && count($prompt->attachments) === 2);
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === '[talk] Voici la terrasse' && count($prompt->attachments) === 2);
         Http::assertSent(fn (HttpRequest $request): bool => str_starts_with($request->url(), 'https://cloud.test/index.php/core/preview?')
             && str_contains($request->url(), 'fileId=42') && str_contains($request->url(), 'x=1600')
             && $request->header('Authorization')[0] === 'Basic '.base64_encode('pam.molly:app-password'));
@@ -279,13 +296,15 @@ describe('a turn', function () {
         (new TalkTurn($this->pam->id, 'room1', 'Voici la terrasse', 9, [['id' => '42', 'name' => 'terrasse.jpg', 'mimetype' => 'image/jpeg', 'preview' => true]]))->handle();
         (new TalkTurn($this->pam->id, 'room1', 'Et la piscine ?', 10))->handle();
 
-        $stored = DB::table('agent_conversation_messages')->where('content', 'Voici la terrasse')->value('attachments');
+        $stored = DB::table('agent_conversation_messages')->where('content', '[talk] Voici la terrasse')->value('attachments');
+        $conversation = DB::table('agent_conversation_messages')->where('content', '[talk] Voici la terrasse')->value('conversation_id');
 
         expect(strlen($stored))->toBeLessThan(500)
             ->and(json_decode($stored, true)[0])->toMatchArray(['type' => 'stored-image', 'disk' => 'local'])
             ->and(Storage::disk('local')->exists(json_decode($stored, true)[0]['path']))->toBeTrue();
-        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'Et la piscine ?'
-            && collect($prompt->agent->messages())->contains(fn ($message): bool => collect($message->attachments ?? [])->contains(fn ($file): bool => $file instanceof StoredImage)));
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === '[talk] Et la piscine ?');
+        expect(collect(app(ConversationStore::class)->getLatestConversationMessages($conversation, 10))
+            ->contains(fn ($message): bool => collect($message->attachments ?? [])->contains(fn ($file): bool => $file instanceof StoredImage)))->toBeTrue();
     });
 
     test('a voice message gets one short line, and no turn', function () {

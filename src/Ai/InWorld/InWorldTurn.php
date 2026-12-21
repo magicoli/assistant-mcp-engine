@@ -5,15 +5,17 @@ namespace Magicoli\AssistantMcpEngine\Ai\InWorld;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
+use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Throwable;
@@ -70,19 +72,30 @@ class InWorldTurn
         $owner = $assistant->owner;
         $providers = ResolveAiModel::chain($owner, $assistant);
 
+        // The handler's IMs continue the owner's main thread; anyone else's, and local chat, their own conversation.
+        $thread = $message->fromHandler && $message->channel === 'im' ? AssistantChat::between($owner, $assistant) : null;
+        $holder = $thread ?? $conversation;
+        $participant = $thread ?? $avatar;
+        $conversationId = $thread ? $thread->mainConversationId() : $conversation->conversation_id;
+
         $held = $conversation->pending ?? [];
         $conversation->update(['pending' => null]);
 
-        $window = $this->compact($conversation, $providers);
+        $window = ConversationCompactor::compact($holder, $conversationId, $providers);
 
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);
 
-        $agent = (new PersonalAssistant($owner, $assistant, $message, $conversation->summary, $window))
+        $agent = (new PersonalAssistant($owner, $assistant, $message, $holder->summary, $window))
             ->allowWebFetchOn($conversation->web_fetch_domains ?? [], array_keys($providers));
-        $conversation->conversation_id
-            ? $agent->continue($conversation->conversation_id, as: $avatar)
-            : $agent->forParticipant($avatar);
+
+        if ($thread) {
+            $agent->inMainThread();
+        }
+
+        $conversationId
+            ? $agent->continue($conversationId, as: $participant)
+            : $agent->forParticipant($participant);
 
         $prompt = $this->promptText($held, $message);
         $startedAt = now()->startOfSecond();
@@ -94,17 +107,18 @@ class InWorldTurn
                 timeout: (int) config('assistant-mcp-engine.in_world.model_timeout', 30),
             );
         } catch (OutOfTime) {
-            $this->keep($conversation, $message, $held, $prompt, $startedAt);
+            $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
 
             return $this->result(__('avatars.in_world.out_of_time'), 'timeout', $conversation, $clock);
         } catch (Throwable $exception) {
             report($exception);
-            $this->keep($conversation, $message, $held, $prompt, $startedAt);
+            $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
 
             return $this->result(__('avatars.in_world.failed'), 'failed', $conversation, $clock);
         }
 
         $conversation->update(['conversation_id' => $agent->currentConversation()]);
+        $thread?->adopt($agent->currentConversation());
 
         $reply = $this->alreadySent($response) ? '' : InWorldMessage::withoutHeader((string) $response->text);
 
@@ -139,19 +153,20 @@ class InWorldTurn
      *
      * @param  array<int, string>  $held  messages held before this one
      */
-    private function keep(AssistantAvatarConversation $conversation, InWorldMessage $message, array $held, string $prompt, CarbonInterface $startedAt): void
+    private function keep(AssistantAvatarConversation $conversation, ?AssistantChat $thread, Model $participant, InWorldMessage $message, array $held, string $prompt, CarbonInterface $startedAt): void
     {
         $stored = ConversationMessage::query()
             ->where('role', 'user')
             ->where('content', $prompt)
-            ->where('participant_type', $message->avatar->getMorphClass())
-            ->where('participant_id', $message->avatar->getKey())
+            ->where('participant_type', $participant->getMorphClass())
+            ->where('participant_id', $participant->getKey())
             ->where('created_at', '>=', $startedAt)
             ->latest('id')
             ->first();
 
         if ($stored) {
             $conversation->update(['conversation_id' => $stored->conversation_id]);
+            $thread?->adopt($stored->conversation_id);
 
             return;
         }
@@ -197,75 +212,6 @@ class InWorldTurn
         }
 
         return config('prompts.in_world_held')."\n\n".implode("\n\n", $held)."\n\n".config('prompts.in_world_now')."\n\n".$message->prompt();
-    }
-
-    /**
-     * Summarises the older messages once the conversation passes 'compact_at' characters, keeping the
-     * last 'keep' characters verbatim. Returns how many stored messages to send verbatim.
-     *
-     * @param  array<string, ?string>  $providers  provider => model, tried in order
-     */
-    private function compact(AssistantAvatarConversation $conversation, array $providers): int
-    {
-        if (! $conversation->conversation_id) {
-            return 0;
-        }
-
-        $rows = DB::table(config('ai.conversations.tables.messages', 'agent_conversation_messages'))
-            ->where('conversation_id', $conversation->conversation_id)
-            ->when($conversation->summarized_until, fn ($query, $id) => $query->where('id', '>', $id))
-            ->orderByDesc('id')
-            ->get(['id', 'role', 'content', 'steps']);
-
-        $size = fn (object $row): int => strlen((string) $row->content) + strlen((string) $row->steps);
-
-        if ($rows->sum($size) <= config('assistant-mcp-engine.in_world.compact_at', 240000)) {
-            return $rows->count();
-        }
-
-        // Newest first: keep rows up to 'keep' characters, then on to the user message that starts that turn.
-        $kept = 0;
-        $keepCount = 0;
-        foreach ($rows as $index => $row) {
-            $kept += $size($row);
-            $keepCount = $index + 1;
-
-            if ($kept >= config('assistant-mcp-engine.in_world.keep', 60000) && $row->role === 'user') {
-                break;
-            }
-        }
-
-        $older = $rows->slice($keepCount)->reverse()->values();
-
-        if ($older->isEmpty()) {
-            return $rows->count();
-        }
-
-        $transcript = $older->map(function (object $row): string {
-            $tools = collect(json_decode((string) $row->steps, true))->pluck('tool_calls')->flatten(1)->pluck('name')->filter()->unique()->implode(', ');
-
-            return "{$row->role}: ".Str::limit((string) $row->content, 2000).($tools ? " [tools: {$tools}]" : '');
-        })->implode("\n");
-
-        try {
-            $summary = Str::summarize(
-                trim(($conversation->summary ? "Earlier summary: {$conversation->summary}\n\n" : '').$transcript),
-                sentences: 15,
-                provider: $providers,
-                timeout: (int) config('assistant-mcp-engine.in_world.model_timeout', 30),
-            );
-        } catch (Throwable $exception) {
-            Log::warning("In-world conversation {$conversation->getKey()}: not summarised.", [
-                'exception' => $exception::class,
-                'message' => $exception->getMessage(),
-            ]);
-
-            return $rows->count();
-        }
-
-        $conversation->update(['summary' => $summary, 'summarized_until' => $older->last()->id]);
-
-        return $keepCount;
     }
 
     /** The reply was already sent in-world, word for word, by one of the turn's own tool calls. */

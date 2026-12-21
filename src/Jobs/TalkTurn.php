@@ -12,6 +12,7 @@ use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
+use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
 use Magicoli\AssistantMcpEngine\Support\Talk\TalkBot;
@@ -19,9 +20,8 @@ use Throwable;
 
 /**
  * One chat turn that arrived through Nextcloud Talk, run on the queue like a web chat turn, as the
- * user the assistant's Talk bot speaks for. It continues the person's current conversation
- * with the assistant, the one the web chat continues too: one ongoing thread, whichever side
- * writes. The answer goes back to Talk through the bot.
+ * user the assistant's Talk bot speaks for. It continues the person's main thread with the
+ * assistant (see AssistantChat), tagged [talk]. The answer goes back to Talk through the bot.
  */
 class TalkTurn implements ShouldQueue
 {
@@ -80,15 +80,22 @@ class TalkTurn implements ShouldQueue
         $chat = AssistantChat::between($user, $assistant);
         $link = AssistantTalkConversation::firstOrCreate(['assistant_id' => $assistant->id, 'token' => $this->token]);
         $providers = ResolveAiModel::chain($user, $assistant);
-        $prompt = $this->message !== '' ? $this->message : __('talk.photos_only', locale: $user->locale);
+        $prompt = '[talk] '.($this->message !== '' ? $this->message : __('talk.photos_only', locale: $user->locale));
+        $main = $chat->mainConversationId();
+        $window = ConversationCompactor::compact($chat, $main, $providers);
 
-        $response = (new PersonalAssistant($user, $assistant))
-            ->continueLastConversation($chat)
+        $agent = new PersonalAssistant($user, $assistant);
+        $main ? $agent->continue($main, as: $chat) : $agent->forParticipant($chat);
+
+        $response = $agent
+            ->inMainThread($chat->summary, $window)
             ->allowWebFetch($prompt, array_keys($providers))
             ->viaTalk()
             ->prompt($prompt, $images, provider: $providers);
 
-        // Where this Talk conversation last wrote, for the record; the thread itself is the current one.
+        $chat->adopt($response->conversationId);
+
+        // Where this Talk conversation last wrote, for the record; the thread itself is the main one.
         $link->update(['conversation_id' => $response->conversationId ?? $link->conversation_id]);
 
         $bot->send($this->token, trim((string) $response->text) ?: __('talk.empty_answer', locale: $user->locale), $this->quoteIfOvertaken($bot));

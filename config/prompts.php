@@ -159,6 +159,16 @@ return [
         'group' => 'It was said in a group chat, read by every member online.',
     ],
 
+    // The person's main thread, written to from every channel of theirs (see AssistantChat).
+    'main_thread' => 'This conversation is your main thread with this person, and it goes on across '
+        .'channels: a message starting with [im] came in-world, an instant message to your avatar; one '
+        .'starting with [talk] came through Nextcloud Talk; any other one came through the web chat. Your '
+        .'reply goes back by the channel of the message you answer.',
+
+    // What a past turn did, added to its reply in the history (see RecordingConversationStore).
+    'tool_record' => 'A line starting with ⟦tools used⟧ at the end of one of your earlier replies records '
+        .'what that turn really did and read; never write one yourself.',
+
     'in_world_summary_intro' => 'Summary of the earlier part of this conversation:',
 
     // Messages kept while the conversation was busy, sent with the next one.

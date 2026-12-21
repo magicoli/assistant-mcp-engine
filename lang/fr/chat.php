@@ -4,6 +4,7 @@ return [
     'title' => 'Discussion',
     'provider' => 'Fournisseur actif : :provider/:model',
     'message' => 'Message',
+    'main_thread' => 'Fil principal',
     'new_conversation' => 'Nouvelle conversation',
     'you' => 'Vous',
     'assistant' => 'Assistant',

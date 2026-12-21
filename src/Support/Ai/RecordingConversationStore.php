@@ -1,0 +1,72 @@
+<?php
+
+namespace Magicoli\AssistantMcpEngine\Support\Ai;
+
+use Illuminate\Support\Str;
+use Laravel\Ai\Messages\AssistantMessage;
+use Laravel\Ai\Storage\DatabaseConversationStore;
+
+/**
+ * laravel/ai's store, whose history keeps the text of a past turn but not the tools it used: here a
+ * completed turn's reply ends with a short record of its tool calls and of the pages its provider read,
+ * so the model knows what it really did and read.
+ */
+class RecordingConversationStore extends DatabaseConversationStore
+{
+    /** Arguments shown per call, and characters per argument. */
+    private const ARGUMENTS = 3;
+
+    private const ARGUMENT_LENGTH = 100;
+
+    protected function assistantTurnFrom(object $record): array
+    {
+        $messages = parent::assistantTurnFrom($record);
+        $line = $record->status === 'completed' ? $this->toolRecord($this->decodedSteps($record)->all()) : '';
+
+        if ($line === '') {
+            return $messages;
+        }
+
+        foreach (array_reverse(array_keys($messages)) as $index) {
+            $message = $messages[$index];
+
+            if ($message instanceof AssistantMessage && $message->replayBlocks === []) {
+                $messages[$index] = new AssistantMessage(trim($message->content."\n\n".$line), $message->toolCalls, [], $message->replayBlocksProvider);
+
+                return $messages;
+            }
+        }
+
+        return [...$messages, new AssistantMessage($line)];
+    }
+
+    /**
+     * "⟦tools used: name(key: value, …); …⟧", or '' for a turn that used none.
+     *
+     * @param  list<array<string, mixed>>  $steps
+     */
+    private function toolRecord(array $steps): string
+    {
+        $calls = collect($steps)->flatMap(fn (array $step): array => [
+            ...collect($step['tool_calls'] ?? [])->map(fn (array $call): string => $this->call((string) ($call['name'] ?? '?'), (array) ($call['arguments'] ?? [])))->all(),
+            ...collect($step['provider_tool_calls'] ?? [])
+                ->filter(fn (array $call): bool => ($call['type'] ?? '') === 'server_tool_use')
+                ->map(fn (array $call): string => $this->call((string) ($call['data']['name'] ?? '?'), (array) ($call['data']['input'] ?? [])))
+                ->all(),
+        ])->unique()->values();
+
+        return $calls->isEmpty() ? '' : '⟦tools used: '.$calls->implode('; ').'⟧';
+    }
+
+    /** @param  array<string, mixed>  $arguments */
+    private function call(string $name, array $arguments): string
+    {
+        $shown = collect($arguments)
+            ->filter(fn (mixed $value): bool => is_scalar($value) && $value !== '')
+            ->take(self::ARGUMENTS)
+            ->map(fn (mixed $value, string $key): string => "{$key}: ".Str::limit(preg_replace('/\s+/u', ' ', (string) $value), self::ARGUMENT_LENGTH))
+            ->implode(', ');
+
+        return "{$name}({$shown})";
+    }
+}

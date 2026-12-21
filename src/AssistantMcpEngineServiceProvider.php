@@ -4,6 +4,7 @@ namespace Magicoli\AssistantMcpEngine;
 
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Ai\Contracts\ConversationStore;
 use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
@@ -12,6 +13,7 @@ use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
+use Magicoli\AssistantMcpEngine\Support\Ai\RecordingConversationStore;
 use Sabre\DAV\Client;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -77,6 +79,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_18_120000_list_skills_on_assistants',
                 '2026_12_21_120000_add_web_fetch_domains_to_assistant_avatar_conversations',
                 '2026_12_21_220000_create_assistant_mcp_servers_table',
+                '2026_12_22_120000_add_main_thread_to_assistant_chats',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
@@ -93,6 +96,11 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang');
+
+        // After laravel/ai's own binding: the history the model gets keeps a record of the tools used.
+        $this->app->singleton(ConversationStore::class, fn (): RecordingConversationStore => new RecordingConversationStore(
+            config('ai.conversations.connection'),
+        ));
 
         // addLocation() rather than loadViewsFrom(), which only registers a namespaced path:
         // view('filament.app.pages.chat') resolves here when the consumer has no file at that path, and a
