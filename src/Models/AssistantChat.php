@@ -37,10 +37,13 @@ class AssistantChat extends Model
         return $this->belongsTo(Assistant::class);
     }
 
-    /** The main thread: once set, it stays; until then, the conversation last continued, if any. */
+    /**
+     * The main thread: once set, it stays while it is the person's own with this assistant; until
+     * then, the conversation last continued, if any.
+     */
     public function mainConversationId(): ?string
     {
-        if ($this->main_conversation_id) {
+        if ($this->main_conversation_id && $this->owns($this->main_conversation_id)) {
             return $this->main_conversation_id;
         }
 
@@ -50,9 +53,7 @@ class AssistantChat extends Model
             ->orderByDesc('updated_at')
             ->value('id');
 
-        if ($latest) {
-            $this->update(['main_conversation_id' => $latest]);
-        }
+        $this->update(['main_conversation_id' => $latest]);
 
         return $latest;
     }

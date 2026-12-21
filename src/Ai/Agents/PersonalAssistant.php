@@ -65,14 +65,14 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
      *
      * $inWorld is set for a message an avatar received (see InWorldTurn): $chatUser is then the
      * assistant's owner, not the speaker. $summary sums up the conversation's older messages, and
-     * $window is how many stored messages are sent verbatim.
+     * $summarizedUntil is the last message it sums up: the stored messages after it are sent verbatim.
      */
     public function __construct(
         protected ?AssistantUser $chatUser = null,
         protected ?Assistant $chatAssistant = null,
         protected ?InWorldMessage $inWorld = null,
         protected ?string $summary = null,
-        protected ?int $window = null,
+        protected ?string $summarizedUntil = null,
     ) {}
 
     /** @var list<string> */
@@ -85,14 +85,14 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
     protected bool $mainThread = false;
 
     /**
-     * The turn continues the person's main thread (see AssistantChat): $summary sums up its older
-     * messages, $window is how many stored messages are sent verbatim.
+     * The turn continues the person's main thread (see AssistantChat): $summary sums up its messages
+     * up to $summarizedUntil, the ones after it are sent verbatim.
      */
-    public function inMainThread(?string $summary = null, ?int $window = null): static
+    public function inMainThread(?string $summary = null, ?string $summarizedUntil = null): static
     {
         $this->mainThread = true;
         $this->summary = $summary ?? $this->summary;
-        $this->window = $window ?? $this->window;
+        $this->summarizedUntil = $summarizedUntil ?? $this->summarizedUntil;
 
         return $this;
     }
@@ -222,8 +222,12 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
 
     protected function maxConversationMessages(): int
     {
-        if ($this->inWorld || ($this->mainThread && $this->window !== null)) {
-            return max(1, $this->window ?? self::HISTORY_MIN);
+        // A summarised conversation: every message after the summary, verbatim.
+        if ($this->inWorld || $this->mainThread) {
+            return max(1, $this->conversationId ? ConversationMessage::query()
+                ->where('conversation_id', $this->conversationId)
+                ->when($this->summarizedUntil, fn ($query, string $id) => $query->where('id', '>', $id))
+                ->count() : 0);
         }
 
         $total = $this->conversationId ? ConversationMessage::query()->where('conversation_id', $this->conversationId)->count() : 0;

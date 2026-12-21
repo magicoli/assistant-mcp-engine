@@ -339,7 +339,8 @@ class Chat extends Page
         $main = $chat->mainConversationId();
 
         if ($this->conversationId === $main) {
-            $configuredAgent->inMainThread($chat->summary, ConversationCompactor::compact($chat, $main, $providers));
+            ConversationCompactor::compact($chat, $main, $providers);
+            $configuredAgent->inMainThread($chat->summary, $chat->summarized_until);
         }
 
         // Not ->broadcastOnQueue(): it dispatches laravel/ai's own BroadcastAgent, whose failed() drops the

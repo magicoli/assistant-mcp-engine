@@ -81,12 +81,12 @@ class InWorldTurn
         $held = $conversation->pending ?? [];
         $conversation->update(['pending' => null]);
 
-        $window = ConversationCompactor::compact($holder, $conversationId, $providers);
+        ConversationCompactor::compact($holder, $conversationId, $providers);
 
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);
 
-        $agent = (new PersonalAssistant($owner, $assistant, $message, $holder->summary, $window))
+        $agent = (new PersonalAssistant($owner, $assistant, $message, $holder->summary, $holder->summarized_until))
             ->allowWebFetchOn($conversation->web_fetch_domains ?? [], array_keys($providers));
 
         if ($thread) {

@@ -16,15 +16,13 @@ use Throwable;
 class ConversationCompactor
 {
     /**
-     * Returns how many stored messages to send verbatim.
-     *
      * @param  Model  $holder  carries the conversation's summary and summarized_until
      * @param  array<string, ?string>  $providers  provider => model, tried in order
      */
-    public static function compact(Model $holder, ?string $conversationId, array $providers): int
+    public static function compact(Model $holder, ?string $conversationId, array $providers): void
     {
         if (! $conversationId) {
-            return 0;
+            return;
         }
 
         $rows = DB::table(config('ai.conversations.tables.messages', 'agent_conversation_messages'))
@@ -36,7 +34,7 @@ class ConversationCompactor
         $size = fn (object $row): int => strlen((string) $row->content) + strlen((string) $row->steps);
 
         if ($rows->sum($size) <= config('assistant-mcp-engine.in_world.compact_at', 240000)) {
-            return $rows->count();
+            return;
         }
 
         // Newest first: keep rows up to 'keep' characters, then on to the user message that starts that turn.
@@ -54,7 +52,7 @@ class ConversationCompactor
         $older = $rows->slice($keepCount)->reverse()->values();
 
         if ($older->isEmpty()) {
-            return $rows->count();
+            return;
         }
 
         $transcript = $older->map(function (object $row): string {
@@ -76,11 +74,9 @@ class ConversationCompactor
                 'message' => $exception->getMessage(),
             ]);
 
-            return $rows->count();
+            return;
         }
 
         $holder->update(['summary' => $summary, 'summarized_until' => $older->last()->id]);
-
-        return $keepCount;
     }
 }
