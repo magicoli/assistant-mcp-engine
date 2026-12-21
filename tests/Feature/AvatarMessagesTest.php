@@ -13,6 +13,7 @@ use Magicoli\AssistantMcpEngine\Ai\InWorld\OutOfTime;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
+use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 
 /**
  * An enabled avatar on a fake connector, and the plain-text token of its connector.
@@ -210,6 +211,18 @@ describe('the in-world turn', function () {
         postInWorld($avatar, $token)->assertJson(['reply' => 'I have to stop here.', 'status' => 'late']);
 
         Http::assertNotSent(fn (Request $request): bool => ($request->data()['method'] ?? null) === 'tools/call');
+    });
+
+    test('an in-world turn saves a memory of its assistant', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake([
+            new ToolCall('call-1', 'create_memory', ['name' => 'Grand Place', 'category' => 'places', 'description' => 'Where we met', 'content' => 'Met Gudule at the fountain.']),
+            'Noted.',
+        ]);
+
+        postInWorld($avatar, $token, ['text' => 'Remember that we met at the fountain.'])->assertJson(['reply' => 'Noted.', 'status' => 'ok']);
+
+        expect(AssistantMemory::where('assistant_id', $avatar->assistant_id)->pluck('name')->all())->toBe(['Grand Place']);
     });
 
     test('a refused default model hands the turn to the failover', function () {
