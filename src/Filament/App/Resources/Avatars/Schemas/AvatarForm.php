@@ -48,7 +48,10 @@ class AvatarForm
                             ->label(__('avatars.last_name'))
                             ->required()
                             ->maxLength(255),
-                        static::secretInput('password', __('avatars.password')),
+                        // The connector's grid client sends at most 16 characters, as viewers do.
+                        static::secretInput('password', __('avatars.password'))
+                            ->maxLength(16)
+                            ->helperText(__('avatars.password_helper')),
                         TextInput::make('start_location')
                             ->label(__('avatars.start_location'))
                             ->helperText(__('avatars.start_location_helper'))

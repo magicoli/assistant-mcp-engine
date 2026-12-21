@@ -155,6 +155,20 @@ describe('validation', function () {
         expect(AssistantAvatar::count())->toBe(0);
     });
 
+    test('a password longer than the 16 characters a grid client sends is refused', function () {
+        actingAsAvatarOwner();
+
+        Livewire::test(CreateAvatar::class)
+            ->fillForm(validAvatarForm(['password' => str_repeat('a', 17)]))
+            ->call('create')
+            ->assertHasFormErrors(['password' => 'max']);
+
+        Livewire::test(CreateAvatar::class)
+            ->fillForm(validAvatarForm(['password' => str_repeat('a', 16)]))
+            ->call('create')
+            ->assertHasNoFormErrors();
+    });
+
     test('addresses must be URLs, numbers in range, hover text within llSetText limits', function () {
         actingAsAvatarOwner();
 

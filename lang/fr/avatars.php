@@ -14,6 +14,7 @@ return [
     'already_exists' => 'Cet assistant a déjà cet avatar sur cette grille.',
     'last_name' => 'Nom',
     'password' => 'Mot de passe',
+    'password_helper' => '16 caractères au plus : au-delà, ils sont coupés à la connexion, comme dans les viewers, et la grille les refuse.',
     'secret_placeholder' => 'Laisser vide pour conserver la valeur actuelle',
     'start_location' => 'Lieu de départ',
     'start_location_helper' => 'last, home, ou un lieu écrit uri:Nom de la région&128&128&25',

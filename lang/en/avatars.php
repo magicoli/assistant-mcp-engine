@@ -14,6 +14,7 @@ return [
     'already_exists' => 'This assistant already has this avatar on this grid.',
     'last_name' => 'Last name',
     'password' => 'Password',
+    'password_helper' => '16 characters at most: longer ones are cut at login, as viewers do, and refused by the grid.',
     'secret_placeholder' => 'Leave blank to keep the current one',
     'start_location' => 'Start location',
     'start_location_helper' => 'last, home, or a place written uri:Region name&128&128&25',

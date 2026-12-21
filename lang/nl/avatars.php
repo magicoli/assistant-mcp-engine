@@ -14,6 +14,7 @@ return [
     'already_exists' => 'Deze assistent heeft deze avatar al op dit grid.',
     'last_name' => 'Achternaam',
     'password' => 'Wachtwoord',
+    'password_helper' => 'Hoogstens 16 tekens: langere worden bij het inloggen afgekapt, zoals viewers doen, en door de grid geweigerd.',
     'secret_placeholder' => 'Leeg laten om de huidige waarde te behouden',
     'start_location' => 'Startlocatie',
     'start_location_helper' => 'last, home, of een plek geschreven als uri:Regionaam&128&128&25',
