@@ -10,6 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
@@ -19,11 +20,16 @@ use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
 
 #[Name('list_mail_accounts')]
 #[Title('List Mail Accounts')]
-#[Description('List this user\'s configured mail accounts. Each has a short "type" (e.g. perso, boulot) and free-text "context" describing what that mailbox is for — read context to pick the right account_id for the other mail tools without asking the user to specify, unless genuinely ambiguous. "templates_folder"/"drafts_folder"/"sent_folder", when set, name folders in that account\'s own mailbox — check templates_folder with list_mail_messages before drafting a reply from scratch. "has_signature": true means send_mail_message will automatically append the account\'s real signature to whatever you send — never write your own signature, it would duplicate or fight the real one. "always_bcc", when set, are addresses send_mail_message and save_mail_draft add in bcc by themselves — never add them yourself. Never returns credentials or the signature text itself.')]
+#[Description('List the mail accounts you can use. Pick the account_id from each one\'s context; ask only when it is truly ambiguous.')]
+#[IsReadOnly]
 class ListMailAccountsTool extends Tool
 {
     use HasToolAvailability;
     use ResolvesMailAccount;
+
+    public const NOTICE = 'templates_folder: look there with list_mail_messages before drafting a reply from scratch. '
+        .'has_signature true: the account\'s real signature is added on sending, never write one yourself. '
+        .'always_bcc: added in bcc on sending and on drafts, never add them yourself.';
 
     public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null)
     {
@@ -40,8 +46,9 @@ class ListMailAccountsTool extends Tool
 
     public function handle(Request $request): Response
     {
-        return Response::json(
-            $this->availableMailAccounts()
+        return Response::json([
+            'notice' => self::NOTICE,
+            'accounts' => $this->availableMailAccounts()
                 ->get(['id', 'label', 'type', 'context', 'from_name', 'from_address', 'signature', 'templates_folder', 'drafts_folder', 'sent_folder', 'always_bcc'])
                 ->map(fn (AssistantMailAccount $account): array => [
                     'id' => $account->id,
@@ -55,8 +62,8 @@ class ListMailAccountsTool extends Tool
                     'sent_folder' => $account->sent_folder,
                     'always_bcc' => $account->always_bcc,
                     'has_signature' => filled($account->signature),
-                ])
-        );
+                ]),
+        ]);
     }
 
     /**

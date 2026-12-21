@@ -11,6 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\StorageAttributes;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
@@ -19,10 +20,13 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 #[Name('list_files')]
 #[Title('List Files')]
-#[Description('List the files and folders of your file space, one folder at a time (the root by default). Your own folder ("own_folder") is the only place you can write; other folders were shared with you, read only.')]
+#[Description('List one folder of your file space, the root by default.')]
+#[IsReadOnly]
 class ListFilesTool extends Tool
 {
     use UsesAssistantFiles;
+
+    public const NOTICE = 'You write and delete only in own_folder; the other folders are shared with you, read only.';
 
     public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null, public ?Server $server = null)
     {
@@ -58,7 +62,12 @@ class ListFilesTool extends Tool
             return Response::error("Could not list \"{$path}\": {$e->getMessage()}");
         }
 
-        return Response::json(['own_folder' => $this->files()->ownFolder(), 'path' => $path, 'entries' => $entries]);
+        return Response::json([
+            'notice' => self::NOTICE,
+            'own_folder' => $this->files()->ownFolder(),
+            'path' => $path,
+            'entries' => $entries,
+        ]);
     }
 
     /**

@@ -265,7 +265,7 @@ trait ComposesMailMessage
                 ->description('Instead of body: a full HTML body, typically an HTML template read with read_mail_message include_html=true and filled in. The plain-text part is made from it; the signature is added.'),
             'cc' => $schema->string()->description('Comma-separated address(es)'),
             'bcc' => $schema->string()->description('Comma-separated address(es)'),
-            'reply_to_uid' => $schema->integer()->description('uid of the message being replied to, from list_mail_messages'),
+            'reply_to_uid' => $schema->integer()->description('uid of the message being replied to, from list_mail_messages: the reply quotes it and is threaded'),
             'reply_to_folder' => $schema->string()->default('INBOX'),
             'attachments' => $schema->array()
                 ->items($schema->string())

@@ -126,6 +126,6 @@ describe('save_mail_draft', function () {
 
     test('its description says which call saves a draft, the other which one does not', function () {
         expect((new SaveMailDraftTool)->description())->toContain('Save an email as a draft')->toContain('Nothing is sent')
-            ->and((new SendMailMessageTool)->description())->toContain('A preview is not saved anywhere');
+            ->and(callMailTool(SendMailMessageTool::class, mailAccountWith([]))['json']['note'])->toContain('nothing was saved anywhere');
     });
 });

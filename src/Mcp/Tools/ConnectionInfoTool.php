@@ -12,10 +12,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_connection_info')]
 #[Title('Connection Info')]
-#[Description('Get steps and detailed instructions to connect AI clients to this assistant MCP server.')]
+#[Description('Get the steps to connect an AI client to this assistant\'s MCP server.')]
+#[IsReadOnly]
 class ConnectionInfoTool extends Tool
 {
     use HasToolAvailability;

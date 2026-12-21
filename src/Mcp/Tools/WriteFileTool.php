@@ -18,7 +18,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 #[Name('write_file')]
 #[Title('Write File')]
-#[Description('Write a text file in your own folder (list_files gives its name as "own_folder"), creating the folders on the way. An existing file is replaced; its earlier versions stay in Nextcloud. Shared folders are read only.')]
+#[Description('Write a text file in your own folder, creating its folders; an existing file is replaced, Nextcloud keeps its versions.')]
 class WriteFileTool extends Tool
 {
     use UsesAssistantFiles;

@@ -16,10 +16,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_skill')]
 #[Title('Get Skill')]
-#[Description('Fetch the full content of one skill listed in your own instructions, by id — call this once a skill turns out to actually be relevant to the current conversation.')]
+#[Description('Read one skill listed in your instructions, by id, once it turns out to matter.')]
+#[IsReadOnly]
 class GetSkillTool extends Tool
 {
     use HasToolAvailability;

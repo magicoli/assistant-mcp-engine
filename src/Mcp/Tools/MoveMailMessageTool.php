@@ -19,7 +19,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 /** No confirmation gate, unlike send_mail_message: reversible (move it back), no third-party blast radius. */
 #[Name('move_mail_message')]
 #[Title('Move Mail Message')]
-#[Description('Move a message from one IMAP folder to another within the same account. Reversible — no confirmation required.')]
+#[Description('Move a message to another folder of the same account. Reversible, no confirmation needed.')]
 class MoveMailMessageTool extends Tool
 {
     use HasToolAvailability;

@@ -12,6 +12,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
@@ -24,7 +25,8 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
  */
 #[Name('list_mail_messages')]
 #[Title('List Mail Messages')]
-#[Description('List messages in a mail account\'s folder, newest first. Use unseen_only to check for unread mail, search for a keyword search (subject/body/from), or neither for the most recent messages regardless of read state. Does not fetch full bodies — call read_mail_message with the returned uid for that.')]
+#[Description('List the messages of a mail folder, newest first, without their bodies: unseen_only for unread mail, search for a keyword.')]
+#[IsReadOnly]
 class ListMailMessagesTool extends Tool
 {
     use HasToolAvailability;

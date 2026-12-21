@@ -52,7 +52,7 @@ describe('sent copy', function () {
         $delivered = $mailer->getSymfonyTransport()->messages()->sole();
         $copy = $sent->messages()->withHeaders()->find(1);
 
-        expect($result['json'])->toMatchArray(['status' => 'sent', 'sent' => true, 'saved' => true, 'sent_folder' => 'INBOX.Sent', 'sent_uid' => 1])
+        expect($result['json'])->toMatchArray(['status' => 'sent', 'sent' => true, 'saved' => true, 'note' => 'Sent, and copied to the Sent folder.', 'sent_folder' => 'INBOX.Sent', 'sent_uid' => 1])
             ->and($copy->flags())->toBe(['\\Seen'])
             ->and($copy->messageId())->toBe($delivered->getMessageId())
             ->and($copy->header('Bcc')?->getRawValue())->toBe('bea@example.com');
@@ -100,9 +100,8 @@ describe('sent copy', function () {
             ->and($result['json']['warning'])->toContain('NOT saved')->toContain('Quota exceeded');
     });
 
-    test('the tool tells the assistant to report a missing copy', function () {
-        expect((new SendMailMessageTool)->description())->toContain('sent_without_copy')
-            ->and(config('prompts.tool_discipline'))->toContain('sent_without_copy');
+    test('the instructions tell the assistant to report a missing copy', function () {
+        expect(config('prompts.tool_discipline'))->toContain('sent_without_copy');
     });
 });
 

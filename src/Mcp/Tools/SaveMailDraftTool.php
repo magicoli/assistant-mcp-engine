@@ -26,7 +26,7 @@ use Throwable;
  */
 #[Name('save_mail_draft')]
 #[Title('Save Mail Draft')]
-#[Description('Save an email as a draft in the Drafts folder of one of the user\'s accounts, composed exactly like send_mail_message (signature, quoted original and threading for a reply, files attached from your file space or through request_mail_attachment_upload). Nothing is sent: the person finds the draft in their own mail app, where they can edit and send it. The result gives the folder and uid of the saved draft; only report a draft as saved when this tool returned status "saved".')]
+#[Description('Save an email as a draft in the account\'s Drafts folder, composed like send_mail_message. Nothing is sent.')]
 class SaveMailDraftTool extends Tool
 {
     use ComposesMailMessage;
@@ -85,6 +85,7 @@ class SaveMailDraftTool extends Tool
             'status' => 'saved',
             'saved' => true,
             'sent' => false,
+            'note' => 'Saved, not sent: the person finds the draft in their own mail app, where they can edit and send it.',
             'folder' => $folder->path(),
             'uid' => $uid,
             'from' => $account->from_address,

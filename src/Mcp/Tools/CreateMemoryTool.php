@@ -24,7 +24,7 @@ use Laravel\Mcp\Server\Tool;
  */
 #[Name('create_memory')]
 #[Title('Create Memory')]
-#[Description("Save something worth remembering for next time, in a NEW memory card: a fact about this person, a topic, a project, a place, or someone they mentioned. Your memories are your own: no other assistant sees them. ONE card per real-world subject, not one per fact: name it after the subject itself (e.g. 'Gîtes Mosaïques'), never after one detail (never 'Gîtes Mosaïques - Pas de climatisation'). If the subject already has a card in the list in your instructions, do not create another one: add a line to it with update_memory. Content is a markdown bullet list, one short fact per line (\"- ...\"), not prose. Write the fact itself, as briefly as a note to self, without restating the description or why it is remembered. Phrase a correction as what to rely on or do, not as a negative statement. Note the places you visited with the person (name, region, what you did there). Don't save anything embarrassing, sensitive, or overly personal that merely came up in conversation.")]
+#[Description('Save a new memory card about one subject (a person, topic, project or place) for next time. A subject that already has a card gets a line with update_memory instead. Never save anything embarrassing, sensitive or overly personal.')]
 class CreateMemoryTool extends Tool
 {
     use HasToolAvailability;
@@ -75,7 +75,9 @@ class CreateMemoryTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'name' => $schema->string()->required(),
+            'name' => $schema->string()
+                ->description('The subject itself (e.g. "Gîtes Mosaïques"), never one detail of it')
+                ->required(),
             'category' => $schema->string()
                 ->enum(['user', 'topics', 'projects', 'people'])
                 ->description('user: about this person themselves. topics: a general subject. projects: a specific zone/business context. people: a named individual.')
@@ -84,7 +86,7 @@ class CreateMemoryTool extends Tool
                 ->description('Short — tells the model when this memory is relevant, always shown.')
                 ->required(),
             'content' => $schema->string()
-                ->description('Markdown bullet list, one short fact per line ("- ..."), fetched only once this memory is relevant. Not prose, not paragraphs.')
+                ->description('Markdown bullet list, one short fact per line ("- ..."), as brief as a note to self, without restating the description: not prose. A correction says what to rely on or do. Fetched only once this memory is relevant.')
                 ->required(),
         ];
     }

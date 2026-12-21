@@ -18,7 +18,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 #[Name('read_mail_message')]
 #[Title('Read Mail Message')]
-#[Description('Read one message in full — from/to/cc/subject/date/body/attachments (read one with read_mail_attachment). Leaves the message unread by default (set mark_as_read to true only when actually asked to mark it read).')]
+#[Description('Read one message in full, with its list of attachments. It stays unread unless mark_as_read.')]
 class ReadMailMessageTool extends Tool
 {
     use HasToolAvailability;
@@ -101,7 +101,7 @@ class ReadMailMessageTool extends Tool
             'uid' => $schema->integer()
                 ->description('From list_mail_messages')
                 ->required(),
-            'mark_as_read' => $schema->boolean()->default(false),
+            'mark_as_read' => $schema->boolean()->description('Only when asked to mark it read')->default(false),
             'include_html' => $schema->boolean()
                 ->description('Also return the HTML part, to start a mail from an HTML template (fill it in and pass it as html_body)')
                 ->default(false),

@@ -14,10 +14,12 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Primitive;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('server_info')]
 #[Title('Server Info')]
-#[Description('Get information about this Personal Assistant MCP server, including available tools, version, and capabilities. Call this first to understand what this server can do.')]
+#[Description('Get this server\'s version, tools and capabilities.')]
+#[IsReadOnly]
 class ServerInfoTool extends Tool
 {
     use HasToolAvailability;

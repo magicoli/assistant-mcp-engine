@@ -25,8 +25,8 @@
                     @if ($entry['active'])
                         <dl class="tools-list">
                             @foreach ($entry['tools'] as $tool)
-                                <dt>{{ $tool->name() }}</dt>
-                                <dd>{{ $tool->description() }}</dd>
+                                <dt>{{ $tool->label() }} <code>{{ $tool->name() }}</code></dt>
+                                <dd>{{ $tool->summary() }}</dd>
                             @endforeach
                         </dl>
                     @else

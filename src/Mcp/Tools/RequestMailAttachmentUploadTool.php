@@ -24,7 +24,7 @@ use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
  */
 #[Name('request_mail_attachment_upload')]
 #[Title('Request Mail Attachment Upload')]
-#[Description('First step to attach files to a mail (save_mail_draft or send_mail_message): give the names the files should carry in the mail, get one upload URL and id per file. Send each file\'s raw bytes with an HTTP PUT to its upload_url, for instance from a shell: curl --fail -T \'/local/path/photo.jpg\' \'<upload_url>\' (quote the URL). The local file name does not matter, the mail shows the name given here. Then pass the ids in the attachments argument of save_mail_draft or send_mail_message. Upload URLs expire after an hour, uploaded files after a day.')]
+#[Description('First step to attach files that are not in your file space: get an upload URL and id per file name, then pass the ids in attachments.')]
 class RequestMailAttachmentUploadTool extends Tool
 {
     use HasToolAvailability;
@@ -72,7 +72,8 @@ class RequestMailAttachmentUploadTool extends Tool
             'accepted_types' => MailAttachmentStore::allowedTypes(),
             'max_file_size' => Number::fileSize((int) config('assistant-mcp-engine.mail_attachments.max_file_size')),
             'max_message_size' => Number::fileSize((int) config('assistant-mcp-engine.mail_attachments.max_message_size')),
-            'next' => 'Once every PUT answered 201, pass the ids in attachments to save_mail_draft or send_mail_message.',
+            'next' => 'Send each file\'s raw bytes with an HTTP PUT to its upload_url (quote the URL). Once every PUT answered 201, pass the ids in attachments to save_mail_draft or send_mail_message.',
+            'expires' => 'Upload URLs expire after an hour, uploaded files after a day.',
         ]);
     }
 
@@ -84,7 +85,7 @@ class RequestMailAttachmentUploadTool extends Tool
         return [
             'filenames' => $schema->array()
                 ->items($schema->string())
-                ->description('The name each file should carry in the mail, with its extension, e.g. "Town hall before.jpg"')
+                ->description('The name each file should carry in the mail, with its extension, e.g. "Town hall before.jpg"; the local file name does not matter')
                 ->required(),
         ];
     }

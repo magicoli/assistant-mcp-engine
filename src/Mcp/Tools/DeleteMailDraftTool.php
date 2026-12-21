@@ -20,7 +20,7 @@ use Throwable;
 
 #[Name('delete_mail_draft')]
 #[Title('Delete Mail Draft')]
-#[Description('Delete a draft you saved yourself with save_mail_draft, by the uid it returned: only in the account\'s drafts folder, and only drafts this assistant saved. Anything else (a person\'s draft, another assistant\'s, any other message) is refused.')]
+#[Description('Delete a draft you saved with save_mail_draft, by the uid it returned.')]
 class DeleteMailDraftTool extends Tool
 {
     use HasToolAvailability;

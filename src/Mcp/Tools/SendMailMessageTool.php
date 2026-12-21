@@ -17,6 +17,7 @@ use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ComposesMailMessage;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\HasToolAvailability;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ResolvesMailAccount;
+use Magicoli\AssistantMcpEngine\Mcp\Confirmation;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use RuntimeException;
@@ -30,7 +31,7 @@ use Throwable;
  */
 #[Name('send_mail_message')]
 #[Title('Send Mail Message')]
-#[Description('Compose and optionally send an email from one of the user\'s accounts, as a new message or (with reply_to_uid) a threaded reply that quotes the original and sets In-Reply-To/References, with files attached from your file space or through request_mail_attachment_upload. Call this WITHOUT confirmed set (or confirmed=false) first — it returns a preview of the fully composed message, including the account\'s signature and any quoted text. A preview is not saved anywhere and nothing is sent: never tell the person it was saved; to keep it in the mailbox as a draft, use save_mail_draft. Show that exact preview to the person and get their explicit go-ahead before calling again with confirmed=true and the same arguments to actually send it. Never set confirmed=true on the first call, from a general instruction to "handle" or "reply to" mail, or from your own judgment that the text looks reasonable — only after the person has seen this specific preview and approved it. A sent mail is copied to the account\'s Sent folder, and goes in bcc to the account\'s always_bcc addresses. Report the result as it is: status "sent" means sent and copied; status "sent_without_copy" means it left but no copy was kept, so say exactly that, never just that it was sent.')]
+#[Description('Send an email, new or a reply (reply_to_uid). The first call, without confirmed, returns a preview and sends nothing; to keep a draft, use save_mail_draft.')]
 class SendMailMessageTool extends Tool
 {
     use ComposesMailMessage;
@@ -72,7 +73,9 @@ class SendMailMessageTool extends Tool
                 'saved' => false,
                 'sent' => false,
                 'note' => 'Preview only: nothing was sent, and nothing was saved anywhere, not even as a draft. '
-                    .'To send it, call again with confirmed=true once the person approved this exact text. '
+                    .'Show this exact preview to the person. To send it, call again with confirmed=true and the same arguments '
+                    .'only after their explicit yes to this preview: never from a general instruction to "handle" or "reply to" mail, '
+                    .'nor from your own judgment that the text looks right. '
                     .'To keep it as a draft in the mailbox, call save_mail_draft with the same arguments.',
                 'from' => $account->from_address,
                 'to' => $request->string('to'),
@@ -123,6 +126,7 @@ class SendMailMessageTool extends Tool
             'status' => 'sent',
             'sent' => true,
             'saved' => true,
+            'note' => 'Sent, and copied to the Sent folder.',
             'sent_folder' => $folder->path(),
             'sent_uid' => $uid,
             ...$result,
@@ -143,7 +147,7 @@ class SendMailMessageTool extends Tool
         return [
             ...$this->messageSchema($schema),
             'confirmed' => $schema->boolean()
-                ->description('Only set true after the person has seen this exact preview and approved it — see the tool description')
+                ->description(Confirmation::ARGUMENT)
                 ->default(false),
         ];
     }

@@ -18,7 +18,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 #[Name('delete_file')]
 #[Title('Delete File')]
-#[Description('Delete one file of your own folder. It goes to Nextcloud\'s trash, where it can be restored. Shared folders are read only.')]
+#[Description('Delete one file of your own folder; it goes to Nextcloud\'s trash.')]
 class DeleteFileTool extends Tool
 {
     use UsesAssistantFiles;

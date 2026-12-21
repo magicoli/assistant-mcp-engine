@@ -25,7 +25,7 @@ use Laravel\Mcp\Server\Tool;
  */
 #[Name('update_memory')]
 #[Title('Update Memory')]
-#[Description("Change one existing memory card, one line at a time. First read it with get_memory. Every existing line is kept unless you change that very line. To ADD a fact: insert_text with one new line (\"- ...\"); it goes at the end, or after line insert_line (0 = top). To CORRECT a fact: old_str with the exact text of that one line (or part of it) and new_str with its replacement; an empty new_str removes that line. One fact per line, no prose. A new detail about a subject that already has a card always goes here, never in a new card. Note the places you visited with the person. name, category, description and is_active change the card's own fields. Don't save anything embarrassing, sensitive, or overly personal that merely came up in conversation.")]
+#[Description('Add or correct one line of a memory card, read first with get_memory; every other line is kept. Never save anything embarrassing, sensitive or overly personal.')]
 class UpdateMemoryTool extends Tool
 {
     use HasToolAvailability;
@@ -105,14 +105,14 @@ class UpdateMemoryTool extends Tool
                 ->description('id of one of the memories listed in your instructions')
                 ->required(),
             'insert_text' => $schema->string()
-                ->description('A new line to add, e.g. "- Likes jazz". Every existing line is kept.'),
+                ->description('A new line to add, e.g. "- Likes jazz": one fact, no prose. Every existing line is kept.'),
             'insert_line' => $schema->integer()
                 ->description('Add insert_text after this line number from get_memory (0 = at the top). Omit to add at the end.'),
             'old_str' => $schema->string()
                 ->description('Exact text of the one line (or part of it) to correct, copied from get_memory. Never several lines.'),
             'new_str' => $schema->string()
                 ->description('What replaces old_str. Empty removes that line.'),
-            'name' => $schema->string(),
+            'name' => $schema->string()->description('The card\'s own name, like category, description and is_active'),
             'category' => $schema->string()
                 ->enum(['user', 'topics', 'projects', 'people']),
             'description' => $schema->string()

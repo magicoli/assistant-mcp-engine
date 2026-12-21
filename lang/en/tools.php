@@ -10,8 +10,80 @@ return [
     ],
     'registered' => [
         'server_info' => [
-            'name' => 'Server Info',
-            'description' => 'Get information about this Personal Assistant MCP server, including available tools, version, and capabilities.',
+            'name' => 'Server info',
+            'summary' => 'Shows the version and the tools of this server.',
+        ],
+        'get_connection_info' => [
+            'name' => 'Connection info',
+            'summary' => 'Explains how to connect an AI client to this assistant.',
+        ],
+        'list_mail_accounts' => [
+            'name' => 'Mail accounts',
+            'summary' => 'Lists the mail accounts the assistant can use.',
+        ],
+        'list_mail_messages' => [
+            'name' => 'Mail list',
+            'summary' => 'Lists the messages of a mail folder.',
+        ],
+        'read_mail_message' => [
+            'name' => 'Read a mail',
+            'summary' => 'Reads one message in full.',
+        ],
+        'read_mail_attachment' => [
+            'name' => 'Read an attachment',
+            'summary' => 'Reads a mail attachment: text, PDF or image.',
+        ],
+        'send_mail_message' => [
+            'name' => 'Send a mail',
+            'summary' => 'Shows the mail first, sends it only after approval.',
+        ],
+        'save_mail_draft' => [
+            'name' => 'Save a draft',
+            'summary' => 'Saves a mail in the account\'s drafts, without sending it.',
+        ],
+        'delete_mail_draft' => [
+            'name' => 'Delete a draft',
+            'summary' => 'Deletes a draft the assistant saved itself.',
+        ],
+        'request_mail_attachment_upload' => [
+            'name' => 'Attach a file',
+            'summary' => 'Prepares the upload of a file to attach to a mail.',
+        ],
+        'move_mail_message' => [
+            'name' => 'Move a mail',
+            'summary' => 'Moves a message to another folder.',
+        ],
+        'get_skill' => [
+            'name' => 'Read a skill',
+            'summary' => 'Reads a skill when it applies to the conversation.',
+        ],
+        'get_memory' => [
+            'name' => 'Read a memory',
+            'summary' => 'Reads one of the assistant\'s memories.',
+        ],
+        'create_memory' => [
+            'name' => 'New memory',
+            'summary' => 'Notes something worth remembering, on a new card.',
+        ],
+        'update_memory' => [
+            'name' => 'Update a memory',
+            'summary' => 'Adds or corrects one line of a memory.',
+        ],
+        'list_files' => [
+            'name' => 'Files',
+            'summary' => 'Lists the files of the assistant\'s folder and of the folders shared with it.',
+        ],
+        'read_file' => [
+            'name' => 'Read a file',
+            'summary' => 'Reads a file: text, PDF or image.',
+        ],
+        'write_file' => [
+            'name' => 'Write a file',
+            'summary' => 'Writes a text file in the assistant\'s own folder.',
+        ],
+        'delete_file' => [
+            'name' => 'Delete a file',
+            'summary' => 'Puts a file of the assistant\'s folder in the trash.',
         ],
     ],
     'groups' => [

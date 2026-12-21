@@ -16,10 +16,12 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_memory')]
 #[Title('Get Memory')]
-#[Description('Read the full content of one memory listed in your own instructions, by id: call it once a memory turns out to be relevant, and always before changing it with update_memory. `lines` numbers each line for update_memory\'s insert_line.')]
+#[Description('Read one memory listed in your instructions, by id: once it turns out to matter, and always before update_memory.')]
+#[IsReadOnly]
 class GetMemoryTool extends Tool
 {
     use HasToolAvailability;
