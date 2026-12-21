@@ -94,6 +94,14 @@ test('the chat may fetch only the domains of links the person wrote', function (
         ->and($webFetch(['anthropic', 'gemini']))->toBeNull();
 });
 
+test('a www link allows its whole site, with or without www', function () {
+    $webFetch = collect((new PersonalAssistant(User::factory()->create(), Assistant::factory()->create()))
+        ->allowWebFetch('Read https://www.example.org/menu and https://WWW.example.net', ['anthropic'])->tools())
+        ->first(fn ($tool) => $tool instanceof WebFetch);
+
+    expect($webFetch?->allowedDomains)->toBe(['example.org', 'example.net']);
+});
+
 test('an assistant\'s always-allowed domains join the typed links, and none means no web fetch without a link', function () {
     $pam = Assistant::factory()->create(['options' => ['ai' => ['web_fetch_domains' => ['speculoos.world']]]]);
     $webFetch = fn (Assistant $assistant, string $prompt) => collect((new PersonalAssistant(User::factory()->create(), $assistant))->allowWebFetch($prompt, ['anthropic'])->tools())

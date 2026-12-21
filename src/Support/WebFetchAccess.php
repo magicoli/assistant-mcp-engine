@@ -17,7 +17,8 @@ final class WebFetchAccess
     public const MAX_FETCHES_PER_TURN = 3;
 
     /**
-     * Lowercase host names of the http(s) links in these texts, IP addresses left out.
+     * Lowercase host names of the http(s) links in these texts, IP addresses left out. A leading
+     * "www." is dropped: the providers' lists include subdomains, so the site answers both ways.
      *
      * @param  iterable<?string>  $texts
      * @return list<string>
@@ -31,7 +32,7 @@ final class WebFetchAccess
         return collect($matches[0])
             ->map(fn (string $url): ?string => parse_url($url, PHP_URL_HOST) ?: null)
             ->filter(fn (?string $host): bool => $host !== null && str_contains($host, '.') && filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) === false)
-            ->map(fn (string $host): string => rtrim(strtolower($host), '.'))
+            ->map(fn (string $host): string => preg_replace('/^www\.(?=[^.]+\.)/', '', rtrim(strtolower($host), '.')))
             ->unique()
             ->values()
             ->all();
