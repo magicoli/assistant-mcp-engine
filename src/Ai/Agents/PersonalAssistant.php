@@ -106,9 +106,21 @@ class PersonalAssistant implements Agent, Conversational, HasProviderOptions, Ha
             ->map(fn (Message $message): ?string => $message->content)
             ->push($prompt);
 
+        return $this->allowWebFetchOn(WebFetchAccess::domains($ownWords), $providers);
+    }
+
+    /**
+     * Lets this turn fetch web pages on these domains and on the assistant's always-allowed ones,
+     * when every provider of the turn enforces that list. See WebFetchAccess.
+     *
+     * @param  list<string>  $domains
+     * @param  list<string>  $providers
+     */
+    public function allowWebFetchOn(array $domains, array $providers): static
+    {
         $assistant = $this->chatAssistant ?? Filament::getTenant();
 
-        $this->webFetchDomains = collect(WebFetchAccess::domains($ownWords))
+        $this->webFetchDomains = collect($domains)
             ->merge($assistant?->webFetchDomains() ?? [])
             ->unique()
             ->values()

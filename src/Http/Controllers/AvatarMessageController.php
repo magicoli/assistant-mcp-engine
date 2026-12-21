@@ -26,6 +26,7 @@ class AvatarMessageController
             'channel' => ['required', 'in:local,im,group'],
             'sender.name' => ['required', 'string', 'max:100'],
             'sender.id' => ['nullable', 'string', 'max:64'],
+            'sender.handler' => ['sometimes', 'boolean'],
             'text' => ['required', 'string', 'max:20000'],
         ]);
 
@@ -36,6 +37,7 @@ class AvatarMessageController
             senderName: $data['sender']['name'],
             senderId: $data['sender']['id'] ?? null,
             text: $data['text'],
+            fromHandler: (bool) ($data['sender']['handler'] ?? false),
         )));
     }
 }

@@ -15,6 +15,7 @@ use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
+use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Throwable;
 
 /**
@@ -40,6 +41,7 @@ class InWorldTurn
 
         try {
             $conversation = $message->avatar->conversations()->firstOrCreate(['key' => $message->key]);
+            $this->noteHandlerLinks($conversation, $message);
             $lock = Cache::lock("assistant-avatar-conversation:{$conversation->getKey()}", $this->lockSeconds());
 
             if (! $this->acquire($lock, $clock)) {
@@ -76,7 +78,8 @@ class InWorldTurn
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);
 
-        $agent = new PersonalAssistant($owner, $assistant, $message, $conversation->summary, $window);
+        $agent = (new PersonalAssistant($owner, $assistant, $message, $conversation->summary, $window))
+            ->allowWebFetchOn($conversation->web_fetch_domains ?? [], array_keys($providers));
         $conversation->conversation_id
             ? $agent->continue($conversation->conversation_id, as: $avatar)
             : $agent->forParticipant($avatar);
@@ -154,6 +157,21 @@ class InWorldTurn
         }
 
         $this->hold($conversation, $message, $held);
+    }
+
+    /** Keeps the domains of the links the handler wrote, for this turn and the next ones. */
+    private function noteHandlerLinks(AssistantAvatarConversation $conversation, InWorldMessage $message): void
+    {
+        $domains = $message->fromHandler ? WebFetchAccess::domains([$message->text]) : [];
+
+        if ($domains === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($conversation, $domains): void {
+            $row = AssistantAvatarConversation::query()->lockForUpdate()->find($conversation->getKey());
+            $row->update(['web_fetch_domains' => array_values(array_unique([...($row->web_fetch_domains ?? []), ...$domains]))]);
+        });
     }
 
     /**

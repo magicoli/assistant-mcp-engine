@@ -52,6 +52,34 @@ function postInWorld(AssistantAvatar $avatar, string $token, array $message = []
     );
 }
 
+/**
+ * Puts the avatar's assistant on a fake Anthropic that allows these sites, and returns the domains
+ * each recorded turn allowed web fetch on (null for a turn without web fetch).
+ *
+ * @param  list<string>  $sites
+ */
+function inWorldWebFetch(AssistantAvatar $avatar, array $sites): Closure
+{
+    config(['ai.providers.anthropic.key' => 'anthropic-key']);
+    $avatar->assistant->update(['options' => ['ai' => [
+        'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+        'web_fetch_domains' => $sites,
+    ]]]);
+    Http::fake(['https://api.anthropic.com/*' => Http::response([
+        'id' => 'msg_test', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
+        'content' => [['type' => 'text', 'text' => 'Read.']],
+        'stop_reason' => 'end_turn',
+        'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
+    ])]);
+
+    return fn (): array => collect(Http::recorded())
+        ->filter(fn (array $pair): bool => str_starts_with($pair[0]->url(), 'https://api.anthropic.com/'))
+        ->map(fn (array $pair): ?array => collect($pair[0]->data()['tools'] ?? [])
+            ->first(fn (array $tool): bool => str_starts_with((string) ($tool['type'] ?? ''), 'web_fetch'))['allowed_domains'] ?? null)
+        ->values()
+        ->all();
+}
+
 describe('the messages route', function () {
     test('the connector gets the reply, one stored conversation per key', function () {
         [$avatar, $token] = connectedAvatar();
@@ -207,6 +235,30 @@ describe('the in-world turn', function () {
         ]);
 
         postInWorld($avatar, $token)->assertJson(['reply' => 'From the failover.', 'status' => 'ok']);
+    });
+
+    test('an in-world turn may fetch the assistant\'s always-allowed sites, not a link anyone writes', function () {
+        [$avatar, $token] = connectedAvatar();
+        $allowed = inWorldWebFetch($avatar, ['van-helden.net']);
+
+        postInWorld($avatar, $token, ['text' => 'Read https://example.org/page'])->assertJson(['status' => 'ok']);
+
+        expect($allowed())->toBe([['van-helden.net']]);
+    });
+
+    test('the links the handler wrote count in this turn and the next ones, never those of others', function () {
+        [$avatar, $token] = connectedAvatar();
+        $allowed = inWorldWebFetch($avatar, ['van-helden.net']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Read https://example.org/page'])->assertJson(['status' => 'ok']);
+        postInWorld($avatar, $token, ['sender' => ['name' => 'Someone Else', 'id' => '99999999-2222-3333-4444-555555555555'], 'text' => 'And https://other.test/x'])->assertJson(['status' => 'ok']);
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Done?'])->assertJson(['status' => 'ok']);
+
+        expect($allowed())->toBe([
+            ['example.org', 'van-helden.net'],
+            ['example.org', 'van-helden.net'],
+            ['example.org', 'van-helden.net'],
+        ]);
     });
 
     test('out of time, the person is told and the message is kept for the next turn', function () {

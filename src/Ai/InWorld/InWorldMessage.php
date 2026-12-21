@@ -5,7 +5,8 @@ namespace Magicoli\AssistantMcpEngine\Ai\InWorld;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 
 /**
- * A message an avatar received in-world, as its connector forwards it.
+ * A message an avatar received in-world, as its connector forwards it. $fromHandler is the
+ * connector's word that the sender is the avatar's handler.
  */
 final class InWorldMessage
 {
@@ -16,6 +17,7 @@ final class InWorldMessage
         public readonly string $senderName,
         public readonly ?string $senderId,
         public readonly string $text,
+        public readonly bool $fromHandler = false,
     ) {}
 
     /** The user message stored in the conversation: who said it, then what. */

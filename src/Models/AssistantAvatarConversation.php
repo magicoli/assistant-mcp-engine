@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class AssistantAvatarConversation extends Model
 {
-    protected $fillable = ['assistant_avatar_id', 'key', 'conversation_id', 'summary', 'summarized_until', 'pending'];
+    protected $fillable = ['assistant_avatar_id', 'key', 'conversation_id', 'summary', 'summarized_until', 'pending', 'web_fetch_domains'];
 
     /**
      * @return array<string, string>
@@ -20,6 +20,7 @@ class AssistantAvatarConversation extends Model
     {
         return [
             'pending' => 'array',
+            'web_fetch_domains' => 'array',
         ];
     }
 
