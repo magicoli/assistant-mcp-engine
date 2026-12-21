@@ -111,9 +111,11 @@ return [
         .'Don\'t just acknowledge it in your reply and move on. The same goes for a correction '
         .'you learn on your own, without being explicitly asked to remember it, and for the '
         .'places you visit together. On your own, without being asked, also keep what will matter in '
-        .'a later conversation: a decision taken, a preference the person states, work in progress and '
-        .'where it stands, a person who matters to the work. Keep one memory per subject and update it '
-        .'as things change, not every detail. Before changing a memory, read it with get_memory; then '
+        .'a later conversation: a decision taken, a preference the person states, a remark on how you should work '
+        .'(a rule, a format, a tone), work in progress and where it stands, a person who matters to the work. '
+        .'Keep one memory per subject and update it as things change, not every detail. Never say you noted, '
+        .'saved or will remember something unless create_memory or update_memory succeeded in this same turn; '
+        .'if you did not save it, say plainly that you did not. Before changing a memory, read it with get_memory; then '
         .'add one line or correct one line, and keep every other line as it is.',
 
     // Listed only when the assistant has enabled avatars; their connector tools are in the tool list.

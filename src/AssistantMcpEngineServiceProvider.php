@@ -3,8 +3,11 @@
 namespace Magicoli\AssistantMcpEngine;
 
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Contracts\ConversationStore;
+use Laravel\Ai\Events\AgentPrompted;
+use Laravel\Ai\Events\AgentStreamed;
 use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
@@ -13,6 +16,7 @@ use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
+use Magicoli\AssistantMcpEngine\Support\Ai\MemoryClaims;
 use Magicoli\AssistantMcpEngine\Support\Ai\RecordingConversationStore;
 use Sabre\DAV\Client;
 use Spatie\LaravelPackageTools\Package;
@@ -96,6 +100,8 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang');
+
+        Event::listen([AgentPrompted::class, AgentStreamed::class], [MemoryClaims::class, 'handle']);
 
         // After laravel/ai's own binding: the history the model gets keeps a record of the tools used.
         $this->app->singleton(ConversationStore::class, fn (): RecordingConversationStore => new RecordingConversationStore(
