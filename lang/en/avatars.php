@@ -44,7 +44,7 @@ return [
     'spending_cap_helper' => 'The most in-world conversations may cost. Empty: no cap.',
     'per_day' => 'per day',
     'in_world' => [
-        'out_of_time' => 'Sorry, I ran out of time on this one. I kept your message: ask me again in a moment.',
-        'failed' => 'Sorry, something went wrong on my side. I kept your message: ask me again in a moment.',
+        'out_of_time' => 'Sorry, I couldn\'t finish in time. I\'ll pick your message up again with your next one.',
+        'failed' => 'Sorry, something got stuck on my side. I\'ll pick your message up again with your next one.',
     ],
 ];

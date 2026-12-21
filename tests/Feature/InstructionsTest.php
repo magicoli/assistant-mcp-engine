@@ -34,3 +34,12 @@ test('in-world, the assistant keeps the people it meets on its own, never their 
     expect($inWorld)->toContain(...$cue)
         ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('people you meet');
 });
+
+test('tool results are put in the assistant\'s own words, never a set phrase or what to type, in the panel and in-world', function () {
+    $avatar = AssistantAvatar::factory()->create();
+    $assistant = $avatar->assistant;
+    $rule = ['written for you, not for the person', 'in your own words', 'never tell the person what to type'];
+
+    expect(InstructionsBuilder::build($assistant, $assistant->owner))->toContain(...$rule)
+        ->and(InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner))->toContain(...$rule);
+});

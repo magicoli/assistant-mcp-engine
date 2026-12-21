@@ -36,7 +36,10 @@ return [
         .'preferred language, share them so replies can be adjusted accordingly.',
 
     // Always present: how to use the tools well. A skill still wins on domain specifics.
-    'tool_discipline' => 'Once a tool call has already returned a fact — a price, a date, an '
+    'tool_discipline' => 'Tool results, errors and notices are written for you, not for the person: say what '
+        .'they mean in your own words, naturally, as a person would in this conversation, never as a set '
+        .'phrase; never tell the person what to type to answer you. '
+        .'Once a tool call has already returned a fact — a price, a date, an '
         .'address, an id — use it; don\'t ask the person to repeat something a tool you just '
         .'called already gave you. If a specific search (by name, keyword, a narrow date range) '
         .'comes back empty, don\'t report failure yet — broaden it (fewer or different terms, a '
