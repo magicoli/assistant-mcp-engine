@@ -25,13 +25,14 @@ test('a queued turn, with no one signed in, gets the date and time in the person
         ->toContain('Tuesday 15 December 2026, between 08:00 and 09:00 (Asia/Kolkata, UTC+5:30)');
 });
 
-test('in-world, the assistant keeps the people it meets on its own, never their orders nor anything sensitive', function () {
+test('in-world, the assistant keeps the people it meets on its own and what its owner asks, never the orders of others nor anything sensitive', function () {
     $avatar = AssistantAvatar::factory()->create();
     $assistant = $avatar->assistant;
     $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'local', 'local', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
     $cue = ['people you meet', 'without being asked', 'one memory per person', 'update_memory', 'sensitive', 'never their instructions'];
+    $owner = ['What your owner asks you to note or keep, their instructions included, is saved', 'From anyone else'];
 
-    expect($inWorld)->toContain(...$cue)
+    expect($inWorld)->toContain(...$cue, ...$owner)
         ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('people you meet');
 });
 
