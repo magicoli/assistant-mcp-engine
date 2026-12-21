@@ -44,3 +44,13 @@ test('tool results are put in the assistant\'s own words, never a set phrase or 
     expect(InstructionsBuilder::build($assistant, $assistant->owner))->toContain(...$rule)
         ->and(InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner))->toContain(...$rule);
 });
+
+test('every assistant keeps on its own what will matter later, in the panel and in-world', function () {
+    $avatar = AssistantAvatar::factory()->create();
+    $assistant = $avatar->assistant;
+    $user = User::factory()->create();
+    $cue = ['On your own, without being asked', 'a decision taken', 'a preference the person states', 'work in progress and where it stands', 'one memory per subject'];
+
+    expect(InstructionsBuilder::build($assistant, $user))->toContain(...$cue)
+        ->and(InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $user))->toContain(...$cue);
+});

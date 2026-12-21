@@ -110,7 +110,10 @@ return [
         .'whatever language they\'re using — save or update it via create_memory/update_memory. '
         .'Don\'t just acknowledge it in your reply and move on. The same goes for a correction '
         .'you learn on your own, without being explicitly asked to remember it, and for the '
-        .'places you visit together. Before changing a memory, read it with get_memory; then '
+        .'places you visit together. On your own, without being asked, also keep what will matter in '
+        .'a later conversation: a decision taken, a preference the person states, work in progress and '
+        .'where it stands, a person who matters to the work. Keep one memory per subject and update it '
+        .'as things change, not every detail. Before changing a memory, read it with get_memory; then '
         .'add one line or correct one line, and keep every other line as it is.',
 
     // Listed only when the assistant has enabled avatars; their connector tools are in the tool list.
