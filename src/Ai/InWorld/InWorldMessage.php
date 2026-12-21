@@ -20,10 +20,11 @@ final class InWorldMessage
         public readonly bool $fromHandler = false,
     ) {}
 
-    /** The user message stored in the conversation: who said it, then what. */
+    /** The user message stored in the conversation: who said it (the handler marked as the owner), then what. */
     public function prompt(): string
     {
-        $sender = $this->senderId ? "{$this->senderName} ({$this->senderId})" : $this->senderName;
+        $marks = implode(', ', array_filter([$this->senderId, $this->fromHandler ? 'owner' : null]));
+        $sender = $marks !== '' ? "{$this->senderName} ({$marks})" : $this->senderName;
 
         return "[{$this->channel}] {$sender}:\n{$this->text}";
     }

@@ -44,6 +44,7 @@ class InstructionsBuilder
     {
         $section = strtr(config('prompts.in_world'), [
             ':avatar' => $message->avatar->label,
+            ':owner' => $assistant?->owner?->name ?? $user?->name ?? '',
             ':channel_sentence' => config("prompts.in_world_channels.{$message->channel}", ''),
         ]);
 
