@@ -74,6 +74,8 @@ class InWorldTurn
         $avatar = $message->avatar;
         $assistant = $avatar->assistant;
         $owner = $assistant->owner;
+        // The owner's language for the owner; a visitor's is not known.
+        $locale = $message->fromHandler ? $owner?->locale : null;
         $providers = ResolveAiModel::chain($owner, $assistant);
 
         // The handler's IMs continue the owner's main thread; anyone else's, and local chat, their own conversation.
@@ -113,7 +115,7 @@ class InWorldTurn
         } catch (OutOfTime) {
             $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
 
-            return $this->result(__('avatars.in_world.out_of_time'), 'timeout', $conversation, $clock);
+            return $this->result(__('avatars.in_world.out_of_time', locale: $locale), 'timeout', $conversation, $clock);
         } catch (Throwable $exception) {
             report($exception);
             $this->logProviderAnswer($exception);
@@ -121,7 +123,7 @@ class InWorldTurn
 
             $reason = $message->fromHandler ? ClassifyAiException::reason($exception) : null;
 
-            return $this->result(__($reason ? "avatars.in_world.failed_{$reason}" : 'avatars.in_world.failed'), 'failed', $conversation, $clock);
+            return $this->result(__($reason ? "avatars.in_world.failed_{$reason}" : 'avatars.in_world.failed', locale: $locale), 'failed', $conversation, $clock);
         }
 
         $conversation->update(['conversation_id' => $agent->currentConversation()]);

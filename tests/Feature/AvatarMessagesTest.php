@@ -216,7 +216,7 @@ describe('the in-world turn', function () {
         expect(ConversationMessage::where('role', 'assistant')->sole()->content)->toBe('Voici les images.');
     });
 
-    test('when the model provider fails, the owner learns why, a visitor does not, and the log keeps its answer', function () {
+    test('when the model provider fails, the owner learns why in their language, a visitor does not, and the log keeps its answer', function () {
         [$avatar, $token] = connectedAvatar();
         config(['ai.providers.anthropic.key' => 'anthropic-key']);
         $avatar->assistant->update(['options' => ['ai' => [
@@ -227,7 +227,9 @@ describe('the in-world turn', function () {
             ->push(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'messages.3: the precise reason']], 400)]);
         Log::spy();
 
-        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['reply' => __('avatars.in_world.failed_insufficient_credits'), 'status' => 'failed']);
+        $avatar->assistant->owner->update(['locale' => 'fr']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['reply' => __('avatars.in_world.failed_insufficient_credits', locale: 'fr'), 'status' => 'failed']);
         postInWorld($avatar, $token, ['conversation' => 'im-other', 'sender' => ['name' => 'Bob Visitor', 'id' => '99999999-2222-3333-4444-555555555555']])
             ->assertJson(['reply' => __('avatars.in_world.failed'), 'status' => 'failed']);
 
