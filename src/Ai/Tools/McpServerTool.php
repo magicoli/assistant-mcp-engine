@@ -15,10 +15,14 @@ use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
  * model is told to answer now.
  *
  * An image in its result is kept and named by a marker, and reaches the model as an image (see
- * AssistantImages and ShowToolImages), not as base64 text.
+ * AssistantImages and ShowToolImages), not as base64 text. A result longer than MAX_RESULT_CHARACTERS
+ * is not passed on: the model is told so instead.
  */
 class McpServerTool extends McpTool
 {
+    /** The longest result passed on to the model: a file's whole content as base64 would fill its context. */
+    public const MAX_RESULT_CHARACTERS = 50_000;
+
     public function __construct(object $tool, protected string $prefix = '')
     {
         parent::__construct($tool);
@@ -39,6 +43,16 @@ class McpServerTool extends McpTool
     }
 
     protected function convertResult(object $result): string
+    {
+        $text = $this->convertResultContent($result);
+        $characters = mb_strlen($text);
+
+        return $characters > self::MAX_RESULT_CHARACTERS
+            ? strtr(config('prompts.tool_result_too_large'), [':characters' => $characters, ':max' => self::MAX_RESULT_CHARACTERS])
+            : $text;
+    }
+
+    private function convertResultContent(object $result): string
     {
         $images = collect($result->content ?? [])->filter(fn (array $item): bool => ($item['type'] ?? null) === 'image');
 

@@ -176,6 +176,9 @@ return [
 
     // Images a tool returned, shown to the model after its result (see ShowToolImages).
     'tool_images' => 'The images returned by the tool calls above:',
+    'tool_result_too_large' => 'This result is too large to read (:characters characters, at most :max), so it was not passed '
+        .'on. Ask for less, or for a file in your workspace instead of its content (an image as a file, then view it).',
+
     'tool_image_unreadable' => '(an image that could not be read: not JPEG, PNG, GIF or WebP, or too large)',
 
     // What a past turn did, added to its reply in the history (see RecordingConversationStore).

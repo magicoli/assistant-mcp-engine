@@ -7,6 +7,7 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
+use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTool;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 
 /** @return array<int, string> */
@@ -84,6 +85,20 @@ describe('connector tools', function () {
             ->first(fn (mixed $tool): bool => $tool instanceof AvatarTool && $tool->name() === 'chat');
 
         expect($chat->handle(new ToolRequest(['message' => 'Hello'])))->toBe('called chat {"message":"Hello"}');
+    });
+
+    test('a result too large for the model is not passed on, the model is told why', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        AssistantAvatar::factory()->for($assistant)->create(['connector_url' => 'http://connector.test/mcp']);
+        fakeConnector('http://connector.test/mcp', [['type' => 'text', 'text' => '{"base64":"'.str_repeat('A', McpServerTool::MAX_RESULT_CHARACTERS).'"}']]);
+
+        $chat = collect((new PersonalAssistant($owner, $assistant))->tools())
+            ->first(fn (mixed $tool): bool => $tool instanceof AvatarTool && $tool->name() === 'chat');
+
+        expect($chat->handle(new ToolRequest(['message' => 'Hello'])))->toBe(strtr(config('prompts.tool_result_too_large'), [
+            ':characters' => McpServerTool::MAX_RESULT_CHARACTERS + 13,
+            ':max' => McpServerTool::MAX_RESULT_CHARACTERS,
+        ]));
     });
 });
 
