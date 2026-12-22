@@ -212,41 +212,16 @@ describe('validation', function () {
         expect($assistant->avatars()->count())->toBe(2);
     });
 
-    test('the tools are a role plus extra tool names', function () {
-        $assistant = actingAsAvatarOwner();
+    test('takes its tools from the connector, with no list of its own', function () {
+        $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create();
 
-        Livewire::test(CreateAvatar::class)
-            ->fillForm(validAvatarForm(['extra_tools' => ['photo take']]))
-            ->call('create')
-            ->assertHasFormErrors(['extra_tools.0' => 'regex']);
+        Livewire::test(EditAvatar::class, ['record' => $avatar->getKey()])
+            ->assertFormFieldDoesNotExist('tool_role')
+            ->assertFormFieldDoesNotExist('extra_tools');
 
-        Livewire::test(CreateAvatar::class)
-            ->fillForm(validAvatarForm(['tool_role' => 'host', 'extra_tools' => ['photo_take']]))
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $avatar = $assistant->avatars()->sole();
-        expect($avatar->extra_tools)->toBe(['photo_take'])
-            ->and($avatar->toolNames())->toContain('get_status', 'chat', 'walk_to', 'photo_take');
-    });
-
-    test('a host finds things in its inventory and gives them', function () {
-        $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create(['tool_role' => 'host']);
-
-        expect($avatar->toolNames())->toContain('inventory_list', 'bot_task_get', 'inventory_list_retrieve', 'inventory_list_clear', 'inventory_search', 'inventory_give_item')
-            ->not->toContain('inventory_delete_item', 'inventory_move_item');
-    });
-
-    test('a host takes pictures with its viewer', function () {
-        $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create(['tool_role' => 'host']);
-
-        expect($avatar->toolNames())->toContain('eyes_look', 'set_camera_heading', 'avatar_appearance_list_worn', 'set_profile_picture');
-    });
-
-    test('a host touches objects, answers their menus and has a home', function () {
-        $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create(['tool_role' => 'host']);
-
-        expect($avatar->toolNames())->toContain('prim_touch', 'prim_touch_by_name', 'list_script_dialogs', 'script_dialog_choice', 'script_dialog_text_input', 'set_home', 'teleport_home');
+        expect(Schema::hasColumns('assistant_avatars', ['tool_role']))->toBeFalse()
+            ->and(Schema::hasColumns('assistant_avatars', ['extra_tools']))->toBeFalse()
+            ->and(config('assistant-mcp-engine.avatar_tools'))->toBeNull();
     });
 
     test('leaves the group and its title to the viewer', function () {

@@ -23,8 +23,8 @@ own `User` model instead of the engine shipping one.
 - **Filament UI**: Admin (Users/Assistants/AiModelOptions), App (Skills/Memories/MailAccounts,
   the reference Chat page, tenant registration/profile), Public (OAuth consent), Auth pages.
 - **Auth**: Passport/Sanctum wiring for MCP clients, OAuth routes.
-- **OpenSim avatars**: an assistant's avatars (App panel), their connector tools offered to the
-  agent by role, and the in-world messages route.
+- **OpenSim avatars**: an assistant's avatars (App panel), every tool of their connector offered
+  to the agent, and the in-world messages route.
 
 ## A host app's own tools
 
@@ -46,8 +46,8 @@ through a webhook bot that calls `POST /api/talk/{assistant}`. Answers run on th
 ## OpenSim avatars
 
 Each avatar runs in a connector (opensim-metaverse2mcp) that serves its tools over MCP. The agent
-gets the tools of the avatar's role (config `assistant-mcp-engine.avatar_tools`), and the connector
-forwards what the avatar hears to:
+gets every tool the connector offers (the connector's own deny list is the only filter), and the
+connector forwards what the avatar hears to:
 
 ```
 POST /api/assistants/{assistant}/avatars/{avatar}/messages

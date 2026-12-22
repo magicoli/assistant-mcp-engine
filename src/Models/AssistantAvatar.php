@@ -24,7 +24,7 @@ class AssistantAvatar extends Model
     use HasFactory;
 
     protected $fillable = ['assistant_id', 'login_uri', 'first_name', 'last_name', 'password', 'start_location',
-        'connector_url', 'connector_token', 'tool_role', 'extra_tools', 'hover_text',
+        'connector_url', 'connector_token', 'hover_text',
         'wake_on_first_name', 'follow_up_seconds', 'spending_cap', 'enabled'];
 
     protected $hidden = ['password', 'connector_token'];
@@ -42,7 +42,6 @@ class AssistantAvatar extends Model
         return [
             'password' => 'encrypted',
             'connector_token' => 'encrypted',
-            'extra_tools' => 'array',
             'wake_on_first_name' => 'boolean',
             'follow_up_seconds' => 'integer',
             'spending_cap' => 'decimal:2',
@@ -118,23 +117,6 @@ class AssistantAvatar extends Model
 
             return "{$this->full_name} @ {$grid}".($port ? ":{$port}" : '');
         });
-    }
-
-    /**
-     * The connector tool names this avatar offers the agent: the ones always offered, its role's,
-     * and its own extra tools.
-     *
-     * @return array<int, string>
-     */
-    public function toolNames(): array
-    {
-        return collect(config('assistant-mcp-engine.avatar_tools.always', []))
-            ->merge(config("assistant-mcp-engine.avatar_tools.roles.{$this->tool_role}", []))
-            ->merge($this->extra_tools ?? [])
-            ->filter(fn (mixed $name): bool => is_string($name) && filled($name))
-            ->unique()
-            ->values()
-            ->all();
     }
 
     /** Starts the avatar's tool names when its assistant has several avatars. */

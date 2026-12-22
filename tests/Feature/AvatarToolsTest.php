@@ -3,14 +3,11 @@
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
-use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
-use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
 /** @return array<int, string> */
 function avatarToolNames(PersonalAssistant $agent): array
@@ -23,7 +20,7 @@ function avatarToolNames(PersonalAssistant $agent): array
 }
 
 describe('connector tools', function () {
-    test('an enabled avatar brings its role tools, never the whole connector list', function () {
+    test('an enabled avatar brings every tool its connector offers', function () {
         [$owner, $assistant] = assistantWithOwner();
         AssistantAvatar::factory()->for($assistant)->create([
             'connector_url' => 'http://connector.test/mcp',
@@ -31,23 +28,9 @@ describe('connector tools', function () {
         ]);
         fakeConnector('http://connector.test/mcp');
 
-        expect(avatarToolNames(new PersonalAssistant($owner, $assistant)))
-            ->toBe(['get_status', 'avatars_nearby', 'chat', 'walk_to']);
+        expect(avatarToolNames(new PersonalAssistant($owner, $assistant)))->toBe(CONNECTOR_TOOLS);
 
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer connector-secret'));
-    });
-
-    test('extra tools are added to the role, and no role keeps the always-offered ones', function () {
-        [$owner, $assistant] = assistantWithOwner();
-        AssistantAvatar::factory()->for($assistant)->create([
-            'connector_url' => 'http://connector.test/mcp',
-            'tool_role' => null,
-            'extra_tools' => ['prim_delete', 'not_on_this_connector'],
-        ]);
-        fakeConnector('http://connector.test/mcp');
-
-        expect(avatarToolNames(new PersonalAssistant($owner, $assistant)))
-            ->toBe(['get_status', 'avatars_nearby', 'prim_delete']);
     });
 
     test('a disabled avatar brings nothing and its connector is not called', function () {
@@ -105,7 +88,7 @@ describe('connector tools', function () {
 });
 
 describe('model request', function () {
-    test('the provider gets its options and the avatar tools, never the others', function () {
+    test('the provider gets its options and the avatar tools', function () {
         config([
             'ai.providers.openai-compatible.url' => 'https://inference.test/v1',
             'ai.providers.openai-compatible.key' => 'inference-key',
@@ -137,8 +120,7 @@ describe('model request', function () {
             return $request['reasoning_effort'] === 'low'
                 && $request['model'] === 'z-ai/glm-5.3-flash'
                 && $names->contains('chat')
-                && ! $names->contains('prim_delete')
-                && ! $names->contains('terrain_terraform');
+                && $names->contains('terrain_terraform');
         });
     });
 

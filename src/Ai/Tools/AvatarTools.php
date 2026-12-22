@@ -9,8 +9,9 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Throwable;
 
 /**
- * The connector tools of an assistant's enabled avatars, limited to each avatar's toolNames(). A
- * connector that does not answer only takes its own avatar's tools away, never the conversation.
+ * Every tool the connectors of an assistant's enabled avatars offer: a connector's own deny list is the
+ * only filter. A connector that does not answer only takes its own avatar's tools away, never the
+ * conversation.
  */
 class AvatarTools
 {
@@ -36,8 +37,6 @@ class AvatarTools
      */
     public static function forAvatar(AssistantAvatar $avatar, bool $prefixed = false): array
     {
-        $names = $avatar->toolNames();
-
         try {
             $tools = $avatar->mcpClient()->tools();
         } catch (Throwable $exception) {
@@ -50,7 +49,6 @@ class AvatarTools
         }
 
         return $tools
-            ->filter(fn (Tool $tool): bool => in_array($tool->name, $names, true))
             ->map(fn (Tool $tool): AvatarTool => new AvatarTool(
                 $tool,
                 $prefixed ? $avatar->toolPrefix() : '',
