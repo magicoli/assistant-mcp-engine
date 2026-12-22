@@ -106,7 +106,7 @@ class AvatarViewer extends Page
                 Group::make([
                     Section::make(__('avatars.viewer.commands'))
                         ->compact()
-                        ->schema(collect($this->eyes()->commands())->map(fn (array $group, int $index): Actions => Actions::make(
+                        ->schema(collect($this->commands())->map(fn (array $group, int $index): Actions => Actions::make(
                             collect($group['buttons'] ?? [])->map(fn (array $button): Action => $this->commandAction($button))->all()
                         )->key("commands_{$index}")->label(filled($group['title'] ?? null) ? $this->label($group['title']) : null))->all()),
                     EmbeddedSchema::make('kioskForm'),
@@ -158,6 +158,25 @@ class AvatarViewer extends Page
             });
     }
 
+    /**
+     * The HUD's command groups. A viewer that is the avatar's own (self, no HUD) carries out only the
+     * buttons marked self; a group left empty is dropped.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function commands(): array
+    {
+        if (! ($this->viewer()['self'] ?? false)) {
+            return $this->eyes()->commands();
+        }
+
+        return collect($this->eyes()->commands())
+            ->map(fn (array $group): array => [...$group, 'buttons' => array_values(array_filter($group['buttons'] ?? [], fn (array $button): bool => (bool) ($button['self'] ?? false)))])
+            ->filter(fn (array $group): bool => $group['buttons'] !== [])
+            ->values()
+            ->all();
+    }
+
     private function notify(?string $error, string $done): void
     {
         $error === null
@@ -185,7 +204,7 @@ class AvatarViewer extends Page
         ]);
     }
 
-    /** @return array{id: string, name: string, who: string} */
+    /** @return array{id: string, name: string, who: string, self?: bool} */
     private function viewer(): array
     {
         return $this->eyes()->viewerFor($this->record);

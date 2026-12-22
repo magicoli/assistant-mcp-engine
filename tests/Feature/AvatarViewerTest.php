@@ -13,18 +13,21 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
-/** A fake eyes host with one viewer, Nelly's, one kiosk and a short command list. */
-function fakeEyes(): void
+/** A fake eyes host with one viewer, Nelly's ($self: her own camera, no HUD), one kiosk and a short command list. */
+function fakeEyes(bool $self = false): void
 {
     $file = tempnam(sys_get_temp_dir(), 'eyes');
     file_put_contents($file, "eyes-secret\n");
     config(['assistant-mcp-engine.eyes.url' => 'http://eyes.test', 'assistant-mcp-engine.eyes.token_file' => $file]);
 
     Http::fake([
-        'http://eyes.test/viewers.json' => Http::response(['viewers' => [['id' => 'nelly', 'name' => 'Nelly', 'who' => 'Nelly-Turing']], 'kiosks' => [['id' => 'sade', 'name' => 'Sade']]]),
+        'http://eyes.test/viewers.json' => Http::response(['viewers' => [['id' => 'nelly', 'name' => 'Nelly', 'who' => 'Nelly-Turing', 'self' => $self]], 'kiosks' => [['id' => 'sade', 'name' => 'Sade']]]),
         'http://eyes.test/commands.json' => Http::response(['groups' => [['title' => '', 'buttons' => [
             ['id' => 'mine', 'label' => ['en' => 'MY EYES', 'fr' => 'MES YEUX'], 'command' => 'eyes mine'],
             ['id' => 'walk', 'label' => ['en' => 'WALK', 'fr' => 'MARCHE'], 'toggle' => ['eyes walk on', 'eyes walk off']],
+            ['id' => 'face', 'label' => ['en' => 'FACE', 'fr' => 'VISAGE'], 'command' => 'eyes face', 'self' => true],
+        ]], ['title' => 'DISTANCE', 'buttons' => [
+            ['id' => 'closer', 'label' => ['en' => 'CLOSER', 'fr' => 'PLUS PRÈS'], 'command' => 'eyes closer'],
         ]]]]),
         'http://eyes.test/v/nelly/last/hud.json' => Http::response(['token' => 'hud-token']),
         'http://eyes.test/v/nelly/api/say' => Http::response([]),
@@ -93,6 +96,26 @@ describe('the viewer of an avatar', function () {
 
         expect($said->map(fn (Request $request): string => $request['text'])->values()->all())->toBe(['eyes mine', 'eyes walk on', 'eyes walk off'])
             ->and($said->every(fn (Request $request): bool => $request['token'] === 'hud-token' && $request->hasHeader('Authorization', 'Bearer eyes-secret')))->toBeTrue();
+    });
+
+    test('shows only the commands a viewer without the HUD carries out', function () {
+        fakeEyes(self: true);
+        $nelly = nellyOwner();
+
+        Livewire::test(AvatarViewer::class, ['record' => $nelly->getKey()])
+            ->assertSee('FACE')
+            ->assertDontSee('MY EYES')
+            ->assertDontSee('DISTANCE');
+    });
+
+    test('shows every command to a viewer that wears the HUD', function () {
+        fakeEyes();
+        $nelly = nellyOwner();
+
+        Livewire::test(AvatarViewer::class, ['record' => $nelly->getKey()])
+            ->assertSee('FACE')
+            ->assertSee('MY EYES')
+            ->assertSee('DISTANCE');
     });
 
     test('chooses what the kiosk screen shows, and switches it off', function () {
