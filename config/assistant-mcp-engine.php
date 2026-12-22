@@ -109,6 +109,9 @@ return [
                 'inventory_search', 'inventory_give_item',
                 // Its viewer: framed pictures, its heading, what others wear, its profile picture.
                 'eyes_look', 'set_camera_heading', 'avatar_appearance_list_worn', 'set_profile_picture',
+                // Touching an object, answering its menu, and a home to go back to.
+                'prim_touch', 'prim_touch_by_name', 'list_script_dialogs', 'script_dialog_choice',
+                'script_dialog_text_input', 'set_home', 'teleport_home',
             ],
         ],
     ],

@@ -243,6 +243,12 @@ describe('validation', function () {
         expect($avatar->toolNames())->toContain('eyes_look', 'set_camera_heading', 'avatar_appearance_list_worn', 'set_profile_picture');
     });
 
+    test('a host touches objects, answers their menus and has a home', function () {
+        $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create(['tool_role' => 'host']);
+
+        expect($avatar->toolNames())->toContain('prim_touch', 'prim_touch_by_name', 'list_script_dialogs', 'script_dialog_choice', 'script_dialog_text_input', 'set_home', 'teleport_home');
+    });
+
     test('leaves the group and its title to the viewer', function () {
         $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create();
 
