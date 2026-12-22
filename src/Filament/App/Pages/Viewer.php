@@ -7,6 +7,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Toggle;
 use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
@@ -22,7 +23,7 @@ use Livewire\Attributes\Url;
 use Magicoli\AssistantMcpEngine\Support\ViewerEyes;
 
 /**
- * The viewers of the user's bots, whatever the assistant: the list as sub-navigation, then the one
+ * The viewers of the user's bots, whatever the assistant: the list as tabs, then the one
  * chosen, live, with its HUD's commands and whether the kiosk screens show it.
  */
 class Viewer extends Page
@@ -32,6 +33,9 @@ class Viewer extends Page
     protected static ?int $navigationSort = 1;
 
     protected Width|string|null $maxContentWidth = Width::Full;
+
+    /** Tabs above, so the live view keeps the page's width. */
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
     /** The id of the viewer shown, from the eyes host's list. */
     #[Url]
