@@ -62,3 +62,9 @@ describe('a text kept elsewhere', function () {
         expect($instructions)->toContain('answer the question first', 'say where the text is', 'only when the person asks to see it', 'A mail about to be sent', 'its direct link, never a bare number');
     });
 });
+
+describe('an image seen in an earlier turn', function () {
+    test('is not shown again, and what was said of it stands', function () {
+        expect(InstructionsBuilder::build(null, User::factory()->create()))->toContain('no longer attached', 'what you said of it then stands');
+    });
+});

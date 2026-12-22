@@ -215,6 +215,15 @@ describe('the in-world turn', function () {
         expect(ConversationMessage::where('role', 'assistant')->sole()->content)->toBe('Voici les images.');
     });
 
+    test('a record of tools the model wrote itself is not stored with its reply', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(["Un mur de briques.\n\n⟦tools used: image_view(source: abc)⟧"]);
+
+        postInWorld($avatar, $token)->assertOk()->assertJson(['reply' => 'Un mur de briques.']);
+
+        expect(ConversationMessage::where('role', 'assistant')->sole()->content)->toBe('Un mur de briques.');
+    });
+
     test('a reply a tool already sent is not sent twice', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake([

@@ -13,7 +13,7 @@ use Laravel\Ai\Storage\DatabaseConversationStore;
  * laravel/ai's store, whose history keeps the text of a past turn but not the tools it used: here a
  * completed turn's reply ends with a short record of its tool calls and of the pages its provider read,
  * so the model knows what it really did and read. A turn that was not streamed keeps the reply it gave,
- * without the text of its earlier steps.
+ * without the text of its earlier steps, and a record the model wrote itself is never kept.
  */
 class RecordingConversationStore extends DatabaseConversationStore
 {
@@ -24,7 +24,10 @@ class RecordingConversationStore extends DatabaseConversationStore
 
     protected function contentFor(AgentResponse $response, Collection $steps): string
     {
-        return $response instanceof StreamedAgentResponse ? parent::contentFor($response, $steps) : $response->text;
+        $content = $response instanceof StreamedAgentResponse ? parent::contentFor($response, $steps) : $response->text;
+
+        // A record the model wrote itself, imitating its history: the real one is added when replayed.
+        return trim((string) preg_replace('/^\s*⟦tools used[^⟧]*⟧\s*$/mu', '', $content));
     }
 
     protected function assistantTurnFrom(object $record): array
