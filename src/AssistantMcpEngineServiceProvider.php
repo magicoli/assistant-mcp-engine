@@ -6,8 +6,10 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Contracts\ConversationStore;
+use Laravel\Ai\Events\AgentFailedOver;
 use Laravel\Ai\Events\AgentPrompted;
 use Laravel\Ai\Events\AgentStreamed;
+use Laravel\Ai\Events\ProviderFailedOver;
 use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
@@ -18,6 +20,7 @@ use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\MemoryClaims;
+use Magicoli\AssistantMcpEngine\Support\Ai\ProviderFailures;
 use Magicoli\AssistantMcpEngine\Support\Ai\RecordingConversationStore;
 use Sabre\DAV\Client;
 use Spatie\LaravelPackageTools\Package;
@@ -105,6 +108,10 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         $this->app->scoped(AssistantImages::class);
 
         Event::listen([AgentPrompted::class, AgentStreamed::class], [MemoryClaims::class, 'handle']);
+
+        $this->app->scoped(ProviderFailures::class);
+        // laravel/ai's agents fire the subclass, which listeners of the parent do not hear.
+        Event::listen([ProviderFailedOver::class, AgentFailedOver::class], [ProviderFailures::class, 'handle']);
 
         // After laravel/ai's own binding: the history the model gets keeps a record of the tools used.
         $this->app->singleton(ConversationStore::class, fn (): RecordingConversationStore => new RecordingConversationStore(

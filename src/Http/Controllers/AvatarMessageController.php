@@ -13,7 +13,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
  * POST /api/assistants/{assistant}/avatars/{avatar}/messages: a message the avatar received in-world.
  * Answers with the reply to send back to the same place (markers %not_for_me% and %quit% included)
  * and a status: ok, late (answered after the time for tools), busy (held for the conversation's next
- * turn), timeout or failed (reply is a short excuse).
+ * turn), timeout or failed (reply is a short excuse). kind "note" marks the connector's own note.
  */
 class AvatarMessageController
 {
@@ -28,6 +28,7 @@ class AvatarMessageController
             'sender.id' => ['nullable', 'string', 'max:64'],
             'sender.handler' => ['sometimes', 'boolean'],
             'text' => ['required', 'string', 'max:20000'],
+            'kind' => ['sometimes', 'in:message,note'],
         ]);
 
         return response()->json($turn->handle(new InWorldMessage(
@@ -38,6 +39,7 @@ class AvatarMessageController
             senderId: $data['sender']['id'] ?? null,
             text: $data['text'],
             fromHandler: (bool) ($data['sender']['handler'] ?? false),
+            note: ($data['kind'] ?? 'message') === 'note',
         )));
     }
 }

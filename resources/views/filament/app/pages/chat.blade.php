@@ -42,6 +42,12 @@
         @forelse ($transcript as $entry)
             @php $isUser = $entry['role'] === 'user'; @endphp
 
+            @if ($entry['role'] === 'note')
+                <p class="note">{{ $entry['content'] }}</p>
+
+                @continue
+            @endif
+
             <div @class(['message', 'message-own' => $isUser])>
                 <div class="identity">
                     <x-filament::avatar

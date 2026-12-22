@@ -6,10 +6,14 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 
 /**
  * A message an avatar received in-world, as its connector forwards it. $fromHandler is the
- * connector's word that the sender is the avatar's handler.
+ * connector's word that the sender is the avatar's handler. A $note is the connector's own word
+ * (presence, resume), which no one in-world said.
  */
 final class InWorldMessage
 {
+    /** The header of a stored connector note, which the web chat shows apart from the handler's words. */
+    public const NOTE_HEADER = '[note] connector:';
+
     public function __construct(
         public readonly AssistantAvatar $avatar,
         public readonly string $key,
@@ -18,11 +22,16 @@ final class InWorldMessage
         public readonly ?string $senderId,
         public readonly string $text,
         public readonly bool $fromHandler = false,
+        public readonly bool $note = false,
     ) {}
 
     /** The user message stored in the conversation: who said it (the handler marked as the owner), then what. */
     public function prompt(): string
     {
+        if ($this->note) {
+            return self::NOTE_HEADER."\n{$this->text}";
+        }
+
         $marks = implode(', ', array_filter([$this->senderId, $this->fromHandler ? 'owner' : null]));
         $sender = $marks !== '' ? "{$this->senderName} ({$marks})" : $this->senderName;
 

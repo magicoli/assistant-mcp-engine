@@ -236,6 +236,28 @@ describe('the in-world turn', function () {
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains(json_encode($context), 'the precise reason'));
     });
 
+    test('when the main provider fails and its fallback too, the owner learns the main reason and both answers are logged', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['ai.providers.anthropic.key' => 'anthropic-key', 'ai.providers.openrouter.key' => 'openrouter-key']);
+        $avatar->assistant->update(['options' => ['ai' => [
+            'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+            'failover_option_id' => AssistantAiModelOption::create(['provider' => 'openrouter', 'model' => 'openrouter/free', 'label' => 'Free'])->id,
+        ]]]);
+        Http::fake([
+            'https://api.anthropic.com/*' => Http::response(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'Your credit balance is too low to access the Anthropic API.']], 400),
+            'https://openrouter.ai/*' => Http::response(['error' => ['message' => 'Model call failed: upstream returned 503', 'code' => 503]], 503),
+        ]);
+        Log::spy();
+        $avatar->assistant->owner->update(['locale' => 'fr']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])
+            ->assertJson(['reply' => __('avatars.in_world.failed_insufficient_credits', locale: 'fr'), 'status' => 'failed']);
+
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => ($context['provider'] ?? null) === 'anthropic'
+            && str_contains($context['answer'], 'credit balance is too low'));
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains($context['answer'] ?? '', 'upstream returned 503'));
+    });
+
     test('a record of tools the model wrote itself is not stored with its reply', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake(["Un mur de briques.\n\n⟦tools used: image_view(source: abc)⟧"]);

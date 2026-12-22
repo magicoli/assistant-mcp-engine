@@ -17,6 +17,7 @@ use Filament\Support\Markdown;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Str;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Enums\MessageStatus;
 use Laravel\Ai\Files\StoredImage;
@@ -25,6 +26,7 @@ use Laravel\Ai\Responses\QueuedAgentResponse;
 use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Jobs\Ai\ClassifyingBroadcastAgent;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
@@ -53,7 +55,7 @@ class Chat extends Page
 
     public ?array $data = [];
 
-    /** @var array<int, array{role: string, content: string}> */
+    /** @var array<int, array{role: 'user'|'assistant'|'note', content: string}> */
     public array $transcript = [];
 
     public ?string $conversationId = null;
@@ -121,7 +123,7 @@ class Chat extends Page
      * agent->messages(), which splits a turn into one message per generation step. A failed turn
      * is left out, as it was when it failed live (see onStreamFailed()).
      *
-     * @return array<int, array{role: string, content: string}>
+     * @return array<int, array{role: 'user'|'assistant'|'note', content: string}>
      */
     private function storedTranscript(string $conversationId): array
     {
@@ -130,10 +132,9 @@ class Chat extends Page
             ->where('status', MessageStatus::Completed)
             ->orderBy('id')
             ->get(['role', 'content'])
-            ->map(fn (ConversationMessage $message): array => [
-                'role' => $message->role,
-                'content' => (string) $message->content,
-            ])
+            ->map(fn (ConversationMessage $message): array => str_starts_with((string) $message->content, InWorldMessage::NOTE_HEADER."\n")
+                ? ['role' => 'note', 'content' => Str::after((string) $message->content, "\n")]
+                : ['role' => $message->role, 'content' => (string) $message->content])
             ->all();
     }
 

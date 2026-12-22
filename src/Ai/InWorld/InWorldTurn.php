@@ -6,8 +6,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\Client\RequestException;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -20,6 +18,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
+use Magicoli\AssistantMcpEngine\Support\Ai\ProviderFailures;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Throwable;
@@ -106,6 +105,9 @@ class InWorldTurn
         $prompt = $this->promptText($held, $message);
         $startedAt = now()->startOfSecond();
 
+        $failures = app(ProviderFailures::class);
+        $mark = $failures->mark();
+
         try {
             $response = $agent->prompt(
                 $prompt,
@@ -118,10 +120,11 @@ class InWorldTurn
             return $this->result(__('avatars.in_world.out_of_time', locale: $locale), 'timeout', $conversation, $clock);
         } catch (Throwable $exception) {
             report($exception);
-            $this->logProviderAnswer($exception);
+            Log::error('The model provider refused an in-world turn.', ['answer' => ProviderFailures::answer($exception)]);
             $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
 
-            $reason = $message->fromHandler ? ClassifyAiException::reason($exception) : null;
+            // The main provider's reason is the one to act on, not its fallback's.
+            $reason = $message->fromHandler ? ClassifyAiException::reason($failures->firstSince($mark) ?? $exception) : null;
 
             return $this->result(__($reason ? "avatars.in_world.failed_{$reason}" : 'avatars.in_world.failed', locale: $locale), 'failed', $conversation, $clock);
         }
@@ -132,16 +135,6 @@ class InWorldTurn
         $reply = $this->alreadySent($response) ? '' : InWorldMessage::withoutHeader((string) $response->text);
 
         return $this->result($reply, $clock->toolsClosed() ? 'late' : 'ok', $conversation, $clock);
-    }
-
-    /** The model provider's own answer to a failed request, which the exception's message cuts short. */
-    private function logProviderAnswer(Throwable $exception): void
-    {
-        $response = $exception instanceof RequestException ? $exception->response : ($exception->response ?? null);
-
-        if ($response instanceof Response) {
-            Log::error('The model provider refused an in-world turn.', ['status' => $response->status(), 'answer' => Str::limit($response->body(), 2000)]);
-        }
     }
 
     private function lockSeconds(): int

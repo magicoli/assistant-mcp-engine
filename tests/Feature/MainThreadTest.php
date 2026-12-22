@@ -60,6 +60,21 @@ describe('the main thread', function () {
             ->and($chat->call('onStreamEnd', ['reason' => 'stop'])->call('openMainThread')->get('conversationId'))->toBe($main);
     });
 
+    test('a connector note joins the main thread as a note, not as the owner\'s words', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(fn (string $prompt): string => 'OK');
+        onTheWebChat($avatar);
+
+        Livewire::test(Chat::class)->fillForm(['message' => 'Salut'])->call('send');
+        $note = postInWorld($avatar, $token, ['sender' => ['handler' => true], 'kind' => 'note', 'text' => '[presence] Gudule is online.'])->assertOk();
+        $main = AssistantChat::between($avatar->assistant->owner, $avatar->assistant)->refresh()->main_conversation_id;
+
+        expect($note->json('conversation_id'))->toBe($main)
+            ->and(DB::table('agent_conversation_messages')->where('conversation_id', $main)->where('role', 'user')->pluck('content')->implode("\n"))
+            ->toContain("[note] connector:\n[presence] Gudule is online.")->not->toContain('owner)')
+            ->and(Livewire::test(Chat::class)->get('transcript'))->toContain(['role' => 'note', 'content' => '[presence] Gudule is online.']);
+    });
+
     test('in the main thread, the model knows each message\'s channel', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake(fn (string $prompt): string => 'OK');
