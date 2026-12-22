@@ -4,6 +4,7 @@ namespace Magicoli\AssistantMcpEngine\Filament\App\Pages\Tenancy;
 
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
@@ -72,6 +73,19 @@ class EditAssistantProfile extends EditTenantProfile
                             __('assistants.profile.ai_failover_helper'),
                             fn (): string => $this->inheritedModelLabel(fn () => ResolveAiModel::failover(auth()->user(), null)),
                         ),
+                        // A key is written, never read back: the form holds none of the stored ones.
+                        Select::make('provider_key.provider')
+                            ->label(__('assistants.profile.provider_key'))
+                            ->helperText(fn (): string => __('assistants.profile.provider_key_helper', [
+                                'providers' => collect(array_keys(array_filter($this->tenant->provider_keys ?? [])))
+                                    ->map(fn (string $provider): string => AiProviderOptions::labels()[$provider] ?? $provider)
+                                    ->implode(', ') ?: __('assistants.profile.provider_key_none'),
+                            ]))
+                            ->options(AiProviderOptions::labels()),
+                        TextInput::make('provider_key.key')
+                            ->label(__('assistants.profile.provider_key_value'))
+                            ->password()
+                            ->requiredWith('provider_key.provider'),
                         TagsInput::make('options.ai.web_fetch_domains')
                             ->label(__('assistants.profile.web_fetch_domains'))
                             ->helperText(__('assistants.profile.web_fetch_domains_helper'))
@@ -215,6 +229,13 @@ class EditAssistantProfile extends EditTenantProfile
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $this->slugBeforeSave = $this->tenant->slug;
+
+        ['provider' => $provider, 'key' => $key] = [...['provider' => null, 'key' => null], ...($data['provider_key'] ?? [])];
+        unset($data['provider_key']);
+
+        if (filled($provider) && filled($key)) {
+            $data['provider_keys'] = [...($this->tenant->provider_keys ?? []), $provider => $key];
+        }
 
         return $data;
     }

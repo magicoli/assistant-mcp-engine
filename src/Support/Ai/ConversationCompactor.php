@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Throwable;
 
 /**
@@ -17,9 +18,9 @@ class ConversationCompactor
 {
     /**
      * @param  Model  $holder  carries the conversation's summary and summarized_until
-     * @param  array<string, ?string>  $providers  provider => model, tried in order
+     * @param  array<string, ?string>  $providers  provider => model, tried in order, with the assistant's own keys
      */
-    public static function compact(Model $holder, ?string $conversationId, array $providers): void
+    public static function compact(Model $holder, ?string $conversationId, array $providers, ?Assistant $assistant = null): void
     {
         if (! $conversationId) {
             return;
@@ -65,7 +66,7 @@ class ConversationCompactor
             $summary = Str::summarize(
                 trim(($holder->summary ? "Earlier summary: {$holder->summary}\n\n" : '').$transcript),
                 sentences: 15,
-                provider: $providers,
+                provider: AssistantProviderKeys::apply($providers, $assistant),
                 timeout: (int) config('assistant-mcp-engine.in_world.model_timeout', 30),
             );
         } catch (Throwable $exception) {

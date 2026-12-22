@@ -387,7 +387,7 @@ class Chat extends Page
         $main = $chat->mainConversationId();
 
         if ($this->conversationId === $main) {
-            ConversationCompactor::compact($chat, $main, $providers);
+            ConversationCompactor::compact($chat, $main, $providers, $this->getAssistant());
             $configuredAgent->inMainThread($chat->summary, $chat->summarized_until);
         }
 

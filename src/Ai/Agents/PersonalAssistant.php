@@ -3,6 +3,7 @@
 namespace Magicoli\AssistantMcpEngine\Ai\Agents;
 
 use Filament\Facades\Filament;
+use Laravel\Ai\AiManager;
 use Laravel\Ai\Attributes\CacheInstructions;
 use Laravel\Ai\Attributes\CacheToolDefinitions;
 use Laravel\Ai\Attributes\WithoutBroadcasting;
@@ -29,6 +30,7 @@ use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantProviderKeys;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Stringable;
@@ -49,6 +51,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 {
     use Promptable, RemembersConversations {
         messages as storedMessages;
+        getProvidersAndModels as promptableProvidersAndModels;
     }
 
     /** One hour, not five minutes: a person often answers several minutes later. */
@@ -270,11 +273,25 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
      */
     public function providerOptions(Lab|string $provider): array
     {
-        $name = $provider instanceof Lab ? $provider->value : $provider;
+        $config = app(AiManager::class)->getInstanceConfig($provider instanceof Lab ? $provider->value : $provider);
 
         return [
-            ...($name === Lab::Anthropic->value ? ['cache_control' => ['type' => 'ephemeral', 'ttl' => self::CACHE_TTL]] : []),
-            ...config("ai.providers.{$name}.options", []),
+            ...($config['driver'] === Lab::Anthropic->value ? ['cache_control' => ['type' => 'ephemeral', 'ttl' => self::CACHE_TTL]] : []),
+            ...($config['options'] ?? []),
         ];
+    }
+
+    /**
+     * The providers laravel/ai tries, with the assistant's own keys in place of the server's (see
+     * AssistantProviderKeys), built here since a queued turn runs in another process.
+     *
+     * @return array<string, ?string>
+     */
+    protected function getProvidersAndModels(Lab|array|string|null $provider, ?string $model): array
+    {
+        return AssistantProviderKeys::apply(
+            $this->promptableProvidersAndModels($provider, $model),
+            $this->chatAssistant ?? Filament::getTenant(),
+        );
     }
 }

@@ -86,7 +86,7 @@ class InWorldTurn
         $held = $conversation->pending ?? [];
         $conversation->update(['pending' => null]);
 
-        ConversationCompactor::compact($holder, $conversationId, $providers);
+        ConversationCompactor::compact($holder, $conversationId, $providers, $assistant);
 
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);

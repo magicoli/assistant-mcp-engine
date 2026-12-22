@@ -362,6 +362,27 @@ describe('the in-world turn', function () {
         expect(AiProviderOptions::options())->toHaveKey('hetzner', 'Hetzner');
     });
 
+    test("an assistant's own provider key goes instead of the server's", function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['ai.providers.hetzner.key' => 'server-key', 'ai.providers.hetzner.options' => ['reasoning_effort' => 'none']]);
+        $avatar->assistant->update([
+            'provider_keys' => ['hetzner' => 'own-key'],
+            'options' => ['ai' => ['default_option_id' => AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash', 'label' => 'GLM 5.3 Flash'])->id]],
+        ]);
+        Http::fake(['https://inference.hetzner.com/v1/*' => Http::response([
+            'id' => 'chatcmpl-1', 'object' => 'chat.completion', 'model' => 'zai-org/GLM-5.3-Flash',
+            'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => 'Avec ma clé.']]],
+            'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 4, 'total_tokens' => 14],
+        ])]);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Avec ma clé.', 'status' => 'ok']);
+
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/chat/completions')
+            && $request->hasHeader('Authorization', 'Bearer own-key') && $request['reasoning_effort'] === 'none');
+        Http::assertNotSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer server-key'));
+        expect($avatar->assistant->fresh()->toArray())->not->toHaveKey('provider_keys');
+    });
+
     test('an in-world turn may fetch the assistant\'s always-allowed sites, not a link anyone writes', function () {
         [$avatar, $token] = connectedAvatar();
         $allowed = inWorldWebFetch($avatar, ['van-helden.net']);

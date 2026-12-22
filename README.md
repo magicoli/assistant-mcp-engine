@@ -43,6 +43,16 @@ write in the assistant's own folder only.
 `php artisan assistant:talk {assistant}` makes the assistant answer one person in Nextcloud Talk,
 through a webhook bot that calls `POST /api/talk/{assistant}`. Answers run on the queue.
 
+An external MCP server of an assistant (`assistant_mcp_servers`) with `nextcloud_account` set signs in
+with the assistant's Nextcloud login and app password (HTTP Basic), for servers such as
+nextcloud-mcp-server in `multi_user_basic` mode.
+
+## Own provider keys
+
+An assistant can have its own key for an AI provider of `config/ai.php`, used instead of the server's:
+set on its profile page (never shown again) or piped into
+`php artisan assistant:provider-key {assistant} {provider}` (`--forget` removes it).
+
 ## OpenSim avatars
 
 Each avatar runs in a connector (opensim-metaverse2mcp) that serves its tools over MCP. The agent

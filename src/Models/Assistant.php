@@ -23,9 +23,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
     /** @use HasFactory<AssistantFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'owner_id', 'options', 'nextcloud_login', 'nextcloud_password', 'talk_secret'];
+    protected $fillable = ['name', 'slug', 'owner_id', 'options', 'nextcloud_login', 'nextcloud_password', 'talk_secret', 'provider_keys'];
 
-    protected $hidden = ['nextcloud_password', 'talk_secret'];
+    protected $hidden = ['nextcloud_password', 'talk_secret', 'provider_keys'];
 
     protected static function newFactory(): AssistantFactory
     {
@@ -41,7 +41,14 @@ class Assistant extends Model implements HasAvatar, HasMedia
             'options' => 'array',
             'nextcloud_password' => 'encrypted',
             'talk_secret' => 'encrypted',
+            'provider_keys' => 'encrypted:array',
         ];
+    }
+
+    /** The assistant's own key for an AI provider of config('ai.providers'), if it has one. */
+    public function providerKey(string $provider): ?string
+    {
+        return $this->provider_keys[$provider] ?? null;
     }
 
     protected static function booted(): void

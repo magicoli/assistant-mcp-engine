@@ -14,6 +14,7 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
 use Magicoli\AssistantMcpEngine\Console\AssistantNextcloudCommand;
+use Magicoli\AssistantMcpEngine\Console\AssistantProviderKeyCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
@@ -91,12 +92,13 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_22_130000_drop_group_tag_from_assistant_avatars_table',
                 '2026_12_22_140000_drop_tool_lists_from_assistant_avatars_table',
                 '2026_12_22_150000_add_nextcloud_account_to_assistant_mcp_servers_table',
+                '2026_12_22_160000_add_provider_keys_to_assistants_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
             ->hasRoute('channels')
             ->hasRoute('web')
-            ->hasCommands([AvatarTokenCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class]);
+            ->hasCommands([AvatarTokenCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class]);
     }
 
     /**
