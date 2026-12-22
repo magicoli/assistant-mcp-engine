@@ -107,6 +107,8 @@ return [
                 // Finding a picture, a landmark or a notecard in its inventory, and giving it.
                 'inventory_list', 'bot_task_get', 'inventory_list_retrieve', 'inventory_list_clear',
                 'inventory_search', 'inventory_give_item',
+                // Its viewer: framed pictures, its heading, what others wear, its profile picture.
+                'eyes_look', 'set_camera_heading', 'avatar_appearance_list_worn', 'set_profile_picture',
             ],
         ],
     ],

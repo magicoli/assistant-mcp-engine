@@ -237,6 +237,12 @@ describe('validation', function () {
             ->not->toContain('inventory_delete_item', 'inventory_move_item');
     });
 
+    test('a host takes pictures with its viewer', function () {
+        $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create(['tool_role' => 'host']);
+
+        expect($avatar->toolNames())->toContain('eyes_look', 'set_camera_heading', 'avatar_appearance_list_worn', 'set_profile_picture');
+    });
+
     test('leaves the group and its title to the viewer', function () {
         $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create();
 
