@@ -6,15 +6,19 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
@@ -112,9 +116,12 @@ class InWorldTurn
             return $this->result(__('avatars.in_world.out_of_time'), 'timeout', $conversation, $clock);
         } catch (Throwable $exception) {
             report($exception);
+            $this->logProviderAnswer($exception);
             $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
 
-            return $this->result(__('avatars.in_world.failed'), 'failed', $conversation, $clock);
+            $reason = $message->fromHandler ? ClassifyAiException::reason($exception) : null;
+
+            return $this->result(__($reason ? "avatars.in_world.failed_{$reason}" : 'avatars.in_world.failed'), 'failed', $conversation, $clock);
         }
 
         $conversation->update(['conversation_id' => $agent->currentConversation()]);
@@ -123,6 +130,16 @@ class InWorldTurn
         $reply = $this->alreadySent($response) ? '' : InWorldMessage::withoutHeader((string) $response->text);
 
         return $this->result($reply, $clock->toolsClosed() ? 'late' : 'ok', $conversation, $clock);
+    }
+
+    /** The model provider's own answer to a failed request, which the exception's message cuts short. */
+    private function logProviderAnswer(Throwable $exception): void
+    {
+        $response = $exception instanceof RequestException ? $exception->response : ($exception->response ?? null);
+
+        if ($response instanceof Response) {
+            Log::error('The model provider refused an in-world turn.', ['status' => $response->status(), 'answer' => Str::limit($response->body(), 2000)]);
+        }
     }
 
     private function lockSeconds(): int

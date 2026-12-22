@@ -46,5 +46,9 @@ return [
     'in_world' => [
         'out_of_time' => 'Sorry, ik kreeg het niet op tijd af. Ik pak je bericht weer op bij je volgende.',
         'failed' => 'Sorry, er liep iets vast aan mijn kant. Ik pak je bericht weer op bij je volgende.',
+        'failed_insufficient_credits' => 'Sorry, mijn account bij de AI-aanbieder heeft geen tegoed meer: het moet worden opgewaardeerd voordat ik kan antwoorden.',
+        'failed_rate_limited' => 'Sorry, mijn AI-aanbieder beperkt mijn verzoeken nu. Ik neem je bericht terug bij je volgende woord.',
+        'failed_provider_overloaded' => 'Sorry, mijn AI-aanbieder is nu overbelast. Ik neem je bericht terug bij je volgende woord.',
+        'failed_auth_failed' => 'Sorry, mijn AI-aanbieder weigerde mijn sleutel: die moet in mijn instellingen worden nagekeken.',
     ],
 ];

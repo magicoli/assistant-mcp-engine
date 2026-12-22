@@ -46,5 +46,9 @@ return [
     'in_world' => [
         'out_of_time' => 'Pardon, je n\'ai pas eu le temps de finir. Je reprends ton message à ton prochain mot.',
         'failed' => 'Pardon, quelque chose a coincé de mon côté. Je reprends ton message à ton prochain mot.',
+        'failed_insufficient_credits' => 'Pardon, mon compte chez le fournisseur d\'IA n\'a plus de crédit : il faut le recharger avant que je puisse répondre.',
+        'failed_rate_limited' => 'Pardon, mon fournisseur d\'IA limite mes demandes en ce moment. Je reprends ton message à ton prochain mot.',
+        'failed_provider_overloaded' => 'Pardon, mon fournisseur d\'IA est surchargé en ce moment. Je reprends ton message à ton prochain mot.',
+        'failed_auth_failed' => 'Pardon, mon fournisseur d\'IA a refusé ma clé : il faut la vérifier dans mes réglages.',
     ],
 ];

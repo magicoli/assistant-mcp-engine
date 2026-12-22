@@ -46,5 +46,9 @@ return [
     'in_world' => [
         'out_of_time' => 'Sorry, I couldn\'t finish in time. I\'ll pick your message up again with your next one.',
         'failed' => 'Sorry, something got stuck on my side. I\'ll pick your message up again with your next one.',
+        'failed_insufficient_credits' => 'Sorry, my AI provider account has run out of credit: it needs topping up before I can answer.',
+        'failed_rate_limited' => 'Sorry, my AI provider is limiting my requests right now. I will take your message again at your next word.',
+        'failed_provider_overloaded' => 'Sorry, my AI provider is overloaded right now. I will take your message again at your next word.',
+        'failed_auth_failed' => 'Sorry, my AI provider refused my key: it needs checking in my settings.',
     ],
 ];

@@ -4,6 +4,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Agents\SummarizeAgent;
 use Laravel\Ai\Models\ConversationMessage;
@@ -213,6 +214,24 @@ describe('the in-world turn', function () {
         postInWorld($avatar, $token)->assertOk()->assertJson(['reply' => 'Voici les images.']);
 
         expect(ConversationMessage::where('role', 'assistant')->sole()->content)->toBe('Voici les images.');
+    });
+
+    test('when the model provider fails, the owner learns why, a visitor does not, and the log keeps its answer', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['ai.providers.anthropic.key' => 'anthropic-key']);
+        $avatar->assistant->update(['options' => ['ai' => [
+            'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+        ]]]);
+        Http::fake(['https://api.anthropic.com/*' => Http::sequence()
+            ->push(['type' => 'error', 'error' => ['type' => 'billing_error', 'message' => 'Your credit balance is too low.']], 402)
+            ->push(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'messages.3: the precise reason']], 400)]);
+        Log::spy();
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['reply' => __('avatars.in_world.failed_insufficient_credits'), 'status' => 'failed']);
+        postInWorld($avatar, $token, ['conversation' => 'im-other', 'sender' => ['name' => 'Bob Visitor', 'id' => '99999999-2222-3333-4444-555555555555']])
+            ->assertJson(['reply' => __('avatars.in_world.failed'), 'status' => 'failed']);
+
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains(json_encode($context), 'the precise reason'));
     });
 
     test('a record of tools the model wrote itself is not stored with its reply', function () {
