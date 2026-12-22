@@ -7,7 +7,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 /**
  * A message an avatar received in-world, as its connector forwards it. $fromHandler is the
  * connector's word that the sender is the avatar's handler. A $note is the connector's own word
- * (presence, resume), which no one in-world said.
+ * (presence, resume), which no one in-world said; $context is the connector's part around a message.
  */
 final class InWorldMessage
 {
@@ -23,6 +23,7 @@ final class InWorldMessage
         public readonly string $text,
         public readonly bool $fromHandler = false,
         public readonly bool $note = false,
+        public readonly ?string $context = null,
     ) {}
 
     /** The user message stored in the conversation: who said it (the handler marked as the owner), then what. */
@@ -35,7 +36,9 @@ final class InWorldMessage
         $marks = implode(', ', array_filter([$this->senderId, $this->fromHandler ? 'owner' : null]));
         $sender = $marks !== '' ? "{$this->senderName} ({$marks})" : $this->senderName;
 
-        return "[{$this->channel}] {$sender}:\n{$this->text}";
+        $words = "[{$this->channel}] {$sender}:\n{$this->text}";
+
+        return filled($this->context) ? $words."\n\n".self::NOTE_HEADER."\n{$this->context}" : $words;
     }
 
     /** A reply without the header of prompt() that a model may copy at its start ("[im] Name :"). */

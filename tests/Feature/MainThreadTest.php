@@ -75,6 +75,22 @@ describe('the main thread', function () {
             ->and(Livewire::test(Chat::class)->get('transcript'))->toContain(['role' => 'note', 'content' => '[presence] Gudule is online.']);
     });
 
+    test('the connector\'s context of a message is a note after the owner\'s words, shown apart', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(fn (string $prompt): string => 'OK');
+        onTheWebChat($avatar);
+
+        Livewire::test(Chat::class)->fillForm(['message' => 'Salut'])->call('send');
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Tu la vois ?', 'context' => '[inventory] Gudule just gave you a picture.'])->assertOk();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_ends_with($prompt->prompt, "Tu la vois ?\n\n[note] connector:\n[inventory] Gudule just gave you a picture."));
+        expect(collect(Livewire::test(Chat::class)->get('transcript'))->where('role', '!=', 'assistant')->values()->all())->toBe([
+            ['role' => 'user', 'content' => 'Salut'],
+            ['role' => 'user', 'content' => "[im] Gudule Lapointe (11111111-2222-3333-4444-555555555555, owner):\nTu la vois ?"],
+            ['role' => 'note', 'content' => '[inventory] Gudule just gave you a picture.'],
+        ]);
+    });
+
     test('in the main thread, the model knows each message\'s channel', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake(fn (string $prompt): string => 'OK');

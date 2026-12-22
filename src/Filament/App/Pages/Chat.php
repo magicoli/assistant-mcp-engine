@@ -132,10 +132,32 @@ class Chat extends Page
             ->where('status', MessageStatus::Completed)
             ->orderBy('id')
             ->get(['role', 'content'])
-            ->map(fn (ConversationMessage $message): array => str_starts_with((string) $message->content, InWorldMessage::NOTE_HEADER."\n")
-                ? ['role' => 'note', 'content' => Str::after((string) $message->content, "\n")]
-                : ['role' => $message->role, 'content' => (string) $message->content])
+            ->flatMap(fn (ConversationMessage $message): array => $this->entries($message->role, (string) $message->content))
             ->all();
+    }
+
+    /**
+     * A stored message as the transcript shows it: a connector note, its own or after someone's
+     * words, stands apart from them.
+     *
+     * @return array<int, array{role: string, content: string}>
+     */
+    private function entries(string $role, string $content): array
+    {
+        $header = InWorldMessage::NOTE_HEADER."\n";
+
+        if ($role === 'user' && str_starts_with($content, $header)) {
+            return [['role' => 'note', 'content' => Str::after($content, $header)]];
+        }
+
+        if ($role !== 'user' || ! str_contains($content, "\n\n".$header)) {
+            return [['role' => $role, 'content' => $content]];
+        }
+
+        return [
+            ['role' => 'user', 'content' => Str::beforeLast($content, "\n\n".$header)],
+            ['role' => 'note', 'content' => Str::afterLast($content, "\n\n".$header)],
+        ];
     }
 
     /**
