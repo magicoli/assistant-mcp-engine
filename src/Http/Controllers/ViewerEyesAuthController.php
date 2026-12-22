@@ -4,6 +4,7 @@ namespace Magicoli\AssistantMcpEngine\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Support\ViewerEyes;
 
@@ -20,15 +21,22 @@ class ViewerEyesAuthController
         $uri = (string) parse_url((string) $request->header('X-Forwarded-Uri'), PHP_URL_PATH);
         $user = $request->user();
 
-        if ($user === null || ! preg_match('#^'.preg_quote($path, '#').'/v/([A-Za-z0-9_-]+)/#', $uri, $match) || str_contains($uri, '..')) {
+        $reason = match (true) {
+            $user === null => 'signed out',
+            ! preg_match('#^'.preg_quote($path, '#').'/v/([A-Za-z0-9_-]+)/#', $uri, $match) || str_contains($uri, '..') => 'not a viewer path',
+            ! AssistantAvatar::query()
+                ->whereHas('assistant', fn ($query) => $query->administeredBy($user))
+                ->get()
+                ->contains(fn (AssistantAvatar $avatar): bool => ($eyes->viewerFor($avatar)['id'] ?? null) === $match[1]) => "not this user's viewer",
+            default => null,
+        };
+
+        if ($reason !== null) {
+            Log::error('The live view of a viewer was refused.', ['reason' => $reason, 'uri' => $uri, 'user' => $user?->getAuthIdentifier()]);
+
             return response('', 403);
         }
 
-        $allowed = AssistantAvatar::query()
-            ->whereHas('assistant', fn ($query) => $query->administeredBy($user))
-            ->get()
-            ->contains(fn (AssistantAvatar $avatar): bool => ($eyes->viewerFor($avatar)['id'] ?? null) === $match[1]);
-
-        return response('', $allowed ? 204 : 403);
+        return response('', 204);
     }
 }

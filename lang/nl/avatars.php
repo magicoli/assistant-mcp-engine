@@ -3,6 +3,9 @@
 return [
     'label' => 'OpenSim-avatar',
     'plural_label' => 'OpenSim-avatars',
+    'nav_group' => 'OpenSim',
+    'navigation' => 'Avatar',
+    'navigation_plural' => 'Avatars',
     'add_another' => 'Nog een avatar toevoegen',
     'name' => 'Naam',
     'enabled' => 'Ingeschakeld',
@@ -53,6 +56,7 @@ return [
     ],
     'viewer' => [
         'navigation' => 'Viewer',
+        'navigation_of' => 'Viewer van :name',
         'title' => 'Viewer van :name',
         'live' => 'Live beeld',
         'take_control' => 'Overnemen',

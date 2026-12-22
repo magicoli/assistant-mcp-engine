@@ -4,6 +4,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Livewire\Livewire;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\AvatarResource;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\AvatarViewer;
@@ -56,7 +57,7 @@ describe('the viewer of an avatar', function () {
             ->assertOk()
             ->assertSee('/eyes/v/nelly/vnc.html?path=eyes%2Fv%2Fnelly%2Fwebsockify', false)
             ->assertSee('view_only=1', false)
-            ->callAction(TestAction::make('control')->schemaComponent('live', schema: 'content'))
+            ->callAction('control')
             ->assertSee('view_only=0', false);
 
         expect(AvatarViewer::canAccess(['record' => $other]))->toBeFalse()
@@ -105,12 +106,26 @@ describe('the viewer of an avatar', function () {
         Http::assertSent(fn (Request $request): bool => $request->url() === 'http://eyes.test/kiosk/sade/power' && $request['on'] === false);
     });
 
-    test('is a sub-section of the avatar', function () {
+    test('is one click from the sidebar, in the OpenSim group beside the avatar', function () {
         fakeEyes();
         $nelly = nellyOwner();
+        $items = collect(AvatarResource::getNavigationItems());
 
-        Livewire::test(EditAvatar::class, ['record' => $nelly->getKey()])
-            ->assertSee(AvatarResource::getUrl('viewer', ['record' => $nelly]), false);
+        expect($items->map(fn ($item): array => [$item->getGroup(), $item->getLabel(), $item->getUrl()])->all())->toBe([
+            ['OpenSim', 'Avatar', AvatarResource::getUrl()],
+            ['OpenSim', 'Viewer', AvatarResource::getUrl('viewer', ['record' => $nelly])],
+        ])->and($items->map->isActive()->all())->toBe([false, false]);
+
+        Livewire::test(EditAvatar::class, ['record' => $nelly->getKey()])->assertDontSee('fi-page-sub-navigation', false);
+
+        return $nelly;
+    });
+
+    test('is not in the sidebar of an avatar without a viewer', function () {
+        fakeEyes();
+        nellyOwner('Gudz', 'Agent');
+
+        expect(collect(AvatarResource::getNavigationItems())->map->getLabel()->all())->toBe(['Avatar']);
     });
 });
 
@@ -128,5 +143,17 @@ describe('the live view in the browser', function () {
 
         test()->actingAs(User::factory()->create());
         $ask('/eyes/v/nelly/vnc.html')->assertForbidden();
+    });
+
+    test('logs why it refuses, so a refusal in the browser can be traced', function () {
+        fakeEyes();
+        Log::spy();
+
+        $this->get(route('assistant-mcp-engine.eyes.auth'), ['X-Forwarded-Uri' => '/eyes/v/nelly/vnc.html'])->assertForbidden();
+        nellyOwner();
+        $this->get(route('assistant-mcp-engine.eyes.auth'), ['X-Forwarded-Uri' => '/eyes/v/gudz/vnc.html'])->assertForbidden();
+
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => $context['reason'] === 'signed out' && $context['uri'] === '/eyes/v/nelly/vnc.html');
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => $context['reason'] === 'not this user\'s viewer' && $context['user'] !== null);
     });
 });

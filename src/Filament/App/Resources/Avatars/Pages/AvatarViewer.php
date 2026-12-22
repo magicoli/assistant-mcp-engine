@@ -10,9 +10,13 @@ use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Size;
+use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\AvatarResource;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
@@ -29,6 +33,8 @@ class AvatarViewer extends Page
     protected static string $resource = AvatarResource::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'ri-eye-line';
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     /** The live view takes the viewer's mouse and keyboard. */
     public bool $control = false;
@@ -71,23 +77,41 @@ class AvatarViewer extends Page
         return __('avatars.viewer.title', ['name' => $this->record->full_name]);
     }
 
+    /** @return array<string, string> */
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('control')
+                ->label(fn (): string => __($this->control ? 'avatars.viewer.give_control' : 'avatars.viewer.take_control'))
+                ->icon(fn (): string => $this->control ? 'ri-eye-line' : 'ri-cursor-line')
+                ->color(fn (): string => $this->control ? 'warning' : 'gray')
+                ->action(fn () => $this->control = ! $this->control),
+        ];
+    }
+
+    /** The live view as large as the screen allows, the commands in a narrow column beside it. */
     public function content(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make(__('avatars.viewer.live'))
-                ->key('live')
-                ->headerActions([
-                    Action::make('control')
-                        ->label(fn (): string => __($this->control ? 'avatars.viewer.give_control' : 'avatars.viewer.take_control'))
-                        ->color(fn (): string => $this->control ? 'warning' : 'gray')
-                        ->action(fn () => $this->control = ! $this->control),
-                ])
-                ->schema([View::make('filament.app.resources.avatars.viewer-live')->viewData(fn (): array => ['src' => $this->liveUrl()])]),
-            Section::make(__('avatars.viewer.commands'))
-                ->schema(collect($this->eyes()->commands())->map(fn (array $group, int $index): Actions => Actions::make(
-                    collect($group['buttons'] ?? [])->map(fn (array $button): Action => $this->commandAction($button))->all()
-                )->key("commands_{$index}")->label(filled($group['title'] ?? null) ? $this->label($group['title']) : null))->all()),
-            EmbeddedSchema::make('kioskForm'),
+            Flex::make([
+                View::make('filament.app.resources.avatars.viewer-live')
+                    ->key('live')
+                    ->viewData(fn (): array => ['src' => $this->liveUrl()])
+                    ->grow(),
+                Group::make([
+                    Section::make(__('avatars.viewer.commands'))
+                        ->compact()
+                        ->schema(collect($this->eyes()->commands())->map(fn (array $group, int $index): Actions => Actions::make(
+                            collect($group['buttons'] ?? [])->map(fn (array $button): Action => $this->commandAction($button))->all()
+                        )->key("commands_{$index}")->label(filled($group['title'] ?? null) ? $this->label($group['title']) : null))->all()),
+                    EmbeddedSchema::make('kioskForm'),
+                ])->grow(false)->extraAttributes(['class' => 'viewer-commands']),
+            ])->from('lg'),
         ]);
     }
 
@@ -98,7 +122,7 @@ class AvatarViewer extends Page
         return $schema
             ->statePath('kiosk')
             ->components(collect($this->eyes()->kiosks())->map(fn (array $kiosk): Section => Section::make(__('avatars.viewer.kiosk', ['name' => $kiosk['name']]))
-                ->columns(2)
+                ->compact()
                 ->schema([
                     Select::make("{$kiosk['id']}.viewer")
                         ->label(__('avatars.viewer.kiosk_shows'))
@@ -121,6 +145,7 @@ class AvatarViewer extends Page
 
         return Action::make("command_{$id}")
             ->label($this->label($button['label']))
+            ->size(Size::Small)
             ->color(fn (): string => $toggle && ($this->turns[$id] ?? 0) === 1 ? 'primary' : 'gray')
             ->action(function () use ($id, $toggle, $button): void {
                 $command = $toggle ? $toggle[$this->turns[$id] ?? 0] : $button['command'];
