@@ -254,7 +254,7 @@ describe('the in-world turn', function () {
         postInWorld($avatar, $token, ['sender' => ['handler' => true]])
             ->assertJson(['reply' => __('avatars.in_world.failed_insufficient_credits', locale: 'fr'), 'status' => 'failed']);
 
-        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => ($context['provider'] ?? null) === 'anthropic'
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => ($context['provider'] ?? null) === 'anthropic'
             && str_contains($context['answer'], 'credit balance is too low'));
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains($context['answer'] ?? '', 'upstream returned 503'));
     });

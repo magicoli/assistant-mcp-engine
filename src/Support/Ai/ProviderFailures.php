@@ -21,7 +21,7 @@ class ProviderFailures
     {
         $this->failures[] = $event->exception;
 
-        Log::warning('An AI provider failed, the next one is tried.', [
+        Log::error('An AI provider failed, the next one is tried.', [
             'provider' => $event->provider->name(),
             'model' => $event->model,
             'answer' => self::answer($event->exception),
