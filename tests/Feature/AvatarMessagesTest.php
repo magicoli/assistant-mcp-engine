@@ -258,6 +258,22 @@ describe('the in-world turn', function () {
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains($context['answer'] ?? '', 'upstream returned 503'));
     });
 
+    test('asks for a bounded answer, so a provider does not hold credit for its longest one', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['ai.providers.anthropic.key' => 'anthropic-key', 'assistant-mcp-engine.in_world.max_tokens' => 4096]);
+        $avatar->assistant->update(['options' => ['ai' => [
+            'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+        ]]]);
+        Http::fake(['https://api.anthropic.com/*' => Http::response([
+            'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
+            'content' => [['type' => 'text', 'text' => 'Bonjour.']], 'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 40, 'output_tokens' => 3],
+        ])]);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['status' => 'ok']);
+
+        Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://api.anthropic.com/') && $request['max_tokens'] === 4096);
+    });
+
     test('a record of tools the model wrote itself is not stored with its reply', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake(["Un mur de briques.\n\n⟦tools used: image_view(source: abc)⟧"]);

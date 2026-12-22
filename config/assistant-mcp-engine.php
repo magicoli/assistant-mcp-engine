@@ -131,6 +131,7 @@ return [
         'answer_by' => (int) env('IN_WORLD_ANSWER_BY', 145),
         'model_timeout' => (int) env('IN_WORLD_MODEL_TIMEOUT', 30),
         'max_steps' => (int) env('IN_WORLD_MAX_STEPS', 30),
+        'max_tokens' => (int) env('IN_WORLD_MAX_TOKENS', 4096),
         'compact_at' => (int) env('IN_WORLD_COMPACT_AT', 240000),
         'keep' => (int) env('IN_WORLD_KEEP', 60000),
     ],

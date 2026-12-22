@@ -250,6 +250,15 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     }
 
     /**
+     * In-world, a bounded answer: a provider that charges ahead (OpenRouter) holds credit for the
+     * longest answer it may give. Elsewhere laravel/ai's default.
+     */
+    public function maxTokens(): ?int
+    {
+        return $this->inWorld ? (int) config('assistant-mcp-engine.in_world.max_tokens', 4096) : null;
+    }
+
+    /**
      * Extra request fields of the provider, from its 'options' in config('ai.providers'), for example
      * a reasoning effort an OpenAI-compatible endpoint accepts.
      *
