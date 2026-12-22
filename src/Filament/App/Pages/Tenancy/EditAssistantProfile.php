@@ -230,6 +230,11 @@ class EditAssistantProfile extends EditTenantProfile
     {
         $this->slugBeforeSave = $this->tenant->slug;
 
+        // The form holds some options only: the others (Talk, say) stay as they are.
+        if (array_key_exists('options', $data)) {
+            $data['options'] = [...($this->tenant->options ?? []), ...($data['options'] ?? [])];
+        }
+
         ['provider' => $provider, 'key' => $key] = [...['provider' => null, 'key' => null], ...($data['provider_key'] ?? [])];
         unset($data['provider_key']);
 
