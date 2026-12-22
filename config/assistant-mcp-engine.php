@@ -104,6 +104,9 @@ return [
                 'prim_find_by_name', 'prim_create', 'prim_set_texture', 'prim_set_scale',
                 'prim_set_position', 'animation_start', 'animation_stop', 'estate_get_info',
                 'is_adult_interaction_allowed', 'landmark_list', 'teleport_to_landmark',
+                // Finding a picture, a landmark or a notecard in its inventory, and giving it.
+                'inventory_list', 'bot_task_get', 'inventory_list_retrieve', 'inventory_list_clear',
+                'inventory_search', 'inventory_give_item',
             ],
         ],
     ],

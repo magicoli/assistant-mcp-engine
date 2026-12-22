@@ -229,6 +229,13 @@ describe('validation', function () {
             ->and($avatar->toolNames())->toContain('get_status', 'chat', 'walk_to', 'photo_take');
     });
 
+    test('a host finds things in its inventory and gives them', function () {
+        $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create(['tool_role' => 'host']);
+
+        expect($avatar->toolNames())->toContain('inventory_list', 'bot_task_get', 'inventory_list_retrieve', 'inventory_list_clear', 'inventory_search', 'inventory_give_item')
+            ->not->toContain('inventory_delete_item', 'inventory_move_item');
+    });
+
     test('the password is optional on edit', function () {
         $assistant = actingAsAvatarOwner();
         $avatar = AssistantAvatar::factory()->for($assistant)->create();
