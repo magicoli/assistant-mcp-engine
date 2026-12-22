@@ -114,6 +114,13 @@ return [
             'key' => env('JINA_API_KEY'),
         ],
 
+        // Hetzner's inference API, OpenAI-compatible (GLM 5.3, GLM 5.3 Flash, which also reads images).
+        'hetzner' => [
+            'driver' => 'openai-compatible',
+            'url' => env('HETZNER_URL', 'https://inference.hetzner.com/v1'),
+            'key' => env('HETZNER_API_KEY'),
+        ],
+
         'mistral' => [
             'driver' => 'mistral',
             'key' => env('MISTRAL_API_KEY'),

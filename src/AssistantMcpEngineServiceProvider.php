@@ -106,6 +106,15 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang');
 
+        // laravel/ai's config sets 'ai.providers' first, so the package's own providers and options
+        // join it here: what the app or laravel/ai already sets wins.
+        if (! $this->app->configurationIsCached()) {
+            config(['ai.providers' => array_replace_recursive(
+                (require __DIR__.'/../config/ai.php')['providers'],
+                config('ai.providers', []),
+            )]);
+        }
+
         $this->app->scoped(AssistantImages::class);
 
         Event::listen([AgentPrompted::class, AgentStreamed::class], [MemoryClaims::class, 'handle']);

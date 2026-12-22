@@ -17,6 +17,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
+use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 
 /**
  * An enabled avatar on a fake connector, and the plain-text token of its connector.
@@ -341,6 +342,25 @@ describe('the in-world turn', function () {
         ]);
 
         postInWorld($avatar, $token)->assertJson(['reply' => 'From the failover.', 'status' => 'ok']);
+    });
+
+    test('Hetzner answers a turn, on its own endpoint and key', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['ai.providers.hetzner.key' => 'hetzner-key']);
+        $avatar->assistant->update(['options' => ['ai' => [
+            'default_option_id' => AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash', 'label' => 'GLM 5.3 Flash'])->id,
+        ]]]);
+        Http::fake(['https://inference.hetzner.com/v1/*' => Http::response([
+            'id' => 'chatcmpl-1', 'object' => 'chat.completion', 'model' => 'zai-org/GLM-5.3-Flash',
+            'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => 'Depuis Hetzner.']]],
+            'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 4, 'total_tokens' => 14],
+        ])]);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Depuis Hetzner.', 'status' => 'ok']);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://inference.hetzner.com/v1/chat/completions'
+            && $request->hasHeader('Authorization', 'Bearer hetzner-key') && $request['model'] === 'zai-org/GLM-5.3-Flash');
+        expect(AiProviderOptions::options())->toHaveKey('hetzner', 'Hetzner');
     });
 
     test('an in-world turn may fetch the assistant\'s always-allowed sites, not a link anyone writes', function () {

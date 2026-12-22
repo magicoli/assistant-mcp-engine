@@ -16,6 +16,7 @@ class AiProviderOptions
         'deepseek' => 'DeepSeek',
         'gemini' => 'Gemini',
         'groq' => 'Groq',
+        'hetzner' => 'Hetzner',
         'mistral' => 'Mistral',
         'ollama' => 'Ollama',
         'openai' => 'OpenAI',
