@@ -47,9 +47,13 @@ class McpServerTool extends McpTool
         $text = $this->convertResultContent($result);
         $characters = mb_strlen($text);
 
-        return $characters > self::MAX_RESULT_CHARACTERS
-            ? strtr(config('prompts.tool_result_too_large'), [':characters' => $characters, ':max' => self::MAX_RESULT_CHARACTERS])
-            : $text;
+        return $characters > self::MAX_RESULT_CHARACTERS ? self::tooLarge($characters) : $text;
+    }
+
+    /** What the model is told instead of a result of $characters characters. */
+    public static function tooLarge(int $characters): string
+    {
+        return strtr(config('prompts.tool_result_too_large'), [':characters' => $characters, ':max' => self::MAX_RESULT_CHARACTERS]);
     }
 
     private function convertResultContent(object $result): string
