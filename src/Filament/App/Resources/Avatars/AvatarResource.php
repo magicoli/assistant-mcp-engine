@@ -3,10 +3,12 @@
 namespace Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars;
 
 use BackedEnum;
+use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\AvatarViewer;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\CreateAvatar;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\EditAvatar;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\ListAvatars;
@@ -64,6 +66,12 @@ class AvatarResource extends Resource
             'index' => ListAvatars::route('/'),
             'create' => CreateAvatar::route('/create'),
             'edit' => EditAvatar::route('/{record}/edit'),
+            'viewer' => AvatarViewer::route('/{record}/viewer'),
         ];
+    }
+
+    public static function getRecordSubNavigation(Page $page): array
+    {
+        return $page->generateNavigationItems([EditAvatar::class, AvatarViewer::class]);
     }
 }

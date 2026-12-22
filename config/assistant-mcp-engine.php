@@ -137,6 +137,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Viewer eyes
+    |--------------------------------------------------------------------------
+    |
+    | The host of the viewers that show what an avatar sees, reached at 'url' with the token kept in
+    | 'token_file'. Without a readable token, no avatar shows a viewer. 'path' is where the web server
+    | serves the live view to the browser, once PamCP has allowed it (route assistant-mcp-engine.eyes.auth).
+    |
+    */
+
+    'eyes' => [
+        'url' => env('EYES_URL', 'http://127.0.0.1:9195'),
+        'token_file' => env('EYES_TOKEN_FILE'),
+        'path' => env('EYES_PATH', '/eyes'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Mail attachments
     |--------------------------------------------------------------------------
     |

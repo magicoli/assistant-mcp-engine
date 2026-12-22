@@ -92,6 +92,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
             ->hasRoute('ai')
             ->hasRoute('api')
             ->hasRoute('channels')
+            ->hasRoute('web')
             ->hasCommands([AvatarTokenCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class]);
     }
 
