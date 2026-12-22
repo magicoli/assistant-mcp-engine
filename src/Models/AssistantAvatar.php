@@ -24,7 +24,7 @@ class AssistantAvatar extends Model
     use HasFactory;
 
     protected $fillable = ['assistant_id', 'login_uri', 'first_name', 'last_name', 'password', 'start_location',
-        'connector_url', 'connector_token', 'tool_role', 'extra_tools', 'group_tag', 'hover_text',
+        'connector_url', 'connector_token', 'tool_role', 'extra_tools', 'hover_text',
         'wake_on_first_name', 'follow_up_seconds', 'spending_cap', 'enabled'];
 
     protected $hidden = ['password', 'connector_token'];
@@ -97,7 +97,6 @@ class AssistantAvatar extends Model
             'last_name' => $this->last_name,
             'password' => $this->password,
             'start_location' => $this->start_location,
-            'group_tag' => $this->group_tag,
             'hover_text' => $this->hover_text,
             'wake_on_first_name' => $this->wake_on_first_name,
             'follow_up_seconds' => $this->follow_up_seconds,

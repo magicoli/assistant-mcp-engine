@@ -33,8 +33,6 @@ return [
     'roles' => ['host' => 'Hôte ou hôtesse'],
     'identity' => 'Identité',
     'identity_description' => "Indique pour qui l'avatar travaille.",
-    'group_tag' => 'Tag de groupe',
-    'group_tag_helper' => "Le titre affiché au-dessus de l'avatar sur sa propre grille, par exemple « Gudule's Agent ».",
     'hover_text' => 'Texte flottant',
     'hover_text_helper' => 'La même ligne, affichée partout, même sur une autre grille.',
     'chat' => 'Chat',

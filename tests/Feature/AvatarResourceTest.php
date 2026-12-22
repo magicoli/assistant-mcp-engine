@@ -2,6 +2,7 @@
 
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\CreateAvatar;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\EditAvatar;
@@ -234,6 +235,14 @@ describe('validation', function () {
 
         expect($avatar->toolNames())->toContain('inventory_list', 'bot_task_get', 'inventory_list_retrieve', 'inventory_list_clear', 'inventory_search', 'inventory_give_item')
             ->not->toContain('inventory_delete_item', 'inventory_move_item');
+    });
+
+    test('leaves the group and its title to the viewer', function () {
+        $avatar = AssistantAvatar::factory()->for(actingAsAvatarOwner())->create();
+
+        Livewire::test(EditAvatar::class, ['record' => $avatar->getKey()])->assertFormFieldDoesNotExist('group_tag');
+
+        expect(Schema::hasColumn('assistant_avatars', 'group_tag'))->toBeFalse();
     });
 
     test('the password is optional on edit', function () {

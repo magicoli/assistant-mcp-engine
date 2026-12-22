@@ -151,7 +151,7 @@ describe('the messages route', function () {
 describe('the connection route', function () {
     test('the connector reads its login and in-world settings, nothing else gets them', function () {
         [$avatar, $token] = connectedAvatar();
-        $avatar->update(['password' => 'secret-pass', 'start_location' => 'Sandbox/128/128/25', 'group_tag' => "Gudule's Agent", 'wake_on_first_name' => true, 'follow_up_seconds' => 30]);
+        $avatar->update(['password' => 'secret-pass', 'start_location' => 'Sandbox/128/128/25', 'wake_on_first_name' => true, 'follow_up_seconds' => 30]);
         $url = "/api/assistants/{$avatar->assistant->slug}/avatars/{$avatar->id}/connection";
         $ownerToken = $avatar->assistant->owner->createToken('profile', ['view', 'create']);
 
@@ -161,7 +161,6 @@ describe('the connection route', function () {
             'last_name' => 'Visitor',
             'password' => 'secret-pass',
             'start_location' => 'Sandbox/128/128/25',
-            'group_tag' => "Gudule's Agent",
             'hover_text' => $avatar->hover_text,
             'wake_on_first_name' => true,
             'follow_up_seconds' => 30,

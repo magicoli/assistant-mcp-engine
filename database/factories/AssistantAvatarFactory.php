@@ -29,7 +29,6 @@ class AssistantAvatarFactory extends Factory
             'connector_token' => fake()->sha256(),
             'tool_role' => 'host',
             'extra_tools' => null,
-            'group_tag' => null,
             'hover_text' => null,
             'wake_on_first_name' => false,
             'follow_up_seconds' => 0,

@@ -89,10 +89,6 @@ class AvatarForm
                     ->description(__('avatars.identity_description'))
                     ->aside()
                     ->schema([
-                        TextInput::make('group_tag')
-                            ->label(__('avatars.group_tag'))
-                            ->helperText(__('avatars.group_tag_helper'))
-                            ->maxLength(255),
                         TextInput::make('hover_text')
                             ->label(__('avatars.hover_text'))
                             ->helperText(__('avatars.hover_text_helper'))

@@ -88,6 +88,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_21_120000_add_web_fetch_domains_to_assistant_avatar_conversations',
                 '2026_12_21_220000_create_assistant_mcp_servers_table',
                 '2026_12_22_120000_add_main_thread_to_assistant_chats',
+                '2026_12_22_130000_drop_group_tag_from_assistant_avatars_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')

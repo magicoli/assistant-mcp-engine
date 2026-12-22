@@ -33,8 +33,6 @@ return [
     'roles' => ['host' => 'Gastheer of gastvrouw'],
     'identity' => 'Identiteit',
     'identity_description' => 'Laat zien voor wie de avatar werkt.',
-    'group_tag' => 'Groepstag',
-    'group_tag_helper' => 'De titel boven de avatar op zijn eigen grid, bijvoorbeeld "Gudule\'s Agent".',
     'hover_text' => 'Zweeftekst',
     'hover_text_helper' => 'Dezelfde regel, overal getoond, ook op een ander grid.',
     'chat' => 'Chat',

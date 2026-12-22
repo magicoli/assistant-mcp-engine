@@ -33,8 +33,6 @@ return [
     'roles' => ['host' => 'Host or hostess'],
     'identity' => 'Identity',
     'identity_description' => 'Tells people who the avatar works for.',
-    'group_tag' => 'Group tag',
-    'group_tag_helper' => 'The title shown above the avatar on its own grid, for example "Gudule\'s Agent".',
     'hover_text' => 'Hover text',
     'hover_text_helper' => 'The same line, shown everywhere, even on another grid.',
     'chat' => 'Chat',
