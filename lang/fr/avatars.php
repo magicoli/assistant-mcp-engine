@@ -48,7 +48,6 @@ return [
     ],
     'viewer' => [
         'navigation' => 'Viewer',
-        'navigation_of' => 'Viewer de :name',
         'title' => 'Viewer de :name',
         'live' => 'Vue en direct',
         'take_control' => 'Prendre la main',
@@ -58,9 +57,8 @@ return [
         'failed' => 'Pas envoyé : :error',
         'no_hud' => "le viewer n'a pas de HUD pour recevoir les commandes",
         'unreachable' => 'le viewer ne répond pas',
-        'kiosk' => 'Écran du kiosque : :name',
-        'kiosk_shows' => 'Affiche',
-        'kiosk_on' => 'Écran allumé',
+        'kiosks' => 'Écrans kiosque',
+        'kiosk_shows' => 'Affiché sur :name',
         'kiosk_saved' => 'Écran du kiosque mis à jour',
     ],
 ];

@@ -48,7 +48,6 @@ return [
     ],
     'viewer' => [
         'navigation' => 'Viewer',
-        'navigation_of' => 'Viewer of :name',
         'title' => 'Viewer of :name',
         'live' => 'Live view',
         'take_control' => 'Take control',
@@ -58,9 +57,8 @@ return [
         'failed' => 'Not sent: :error',
         'no_hud' => 'the viewer has no HUD to receive commands',
         'unreachable' => 'the viewer cannot be reached',
-        'kiosk' => 'Kiosk screen: :name',
-        'kiosk_shows' => 'Shows',
-        'kiosk_on' => 'Screen on',
+        'kiosks' => 'Kiosk screens',
+        'kiosk_shows' => 'Shown on :name',
         'kiosk_saved' => 'Kiosk screen updated',
     ],
 ];

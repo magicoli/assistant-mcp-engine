@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Support;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Throwable;
 
@@ -30,6 +31,29 @@ class ViewerEyes
         $who = str_replace(' ', '-', $avatar->full_name);
 
         return collect($this->list()['viewers'] ?? [])->first(fn (array $viewer): bool => strcasecmp($viewer['who'] ?? '', $who) === 0);
+    }
+
+    /**
+     * The viewers this user may see and drive: every one for an app administrator, otherwise those of
+     * the avatars of the assistants they administer.
+     *
+     * @return list<array{id: string, name: string, who: string, self?: bool}>
+     */
+    public function viewersFor(AssistantUser $user): array
+    {
+        $viewers = $this->viewers();
+
+        if (! $user->isAdmin()) {
+            $ids = AssistantAvatar::query()
+                ->whereHas('assistant', fn ($query) => $query->administeredBy($user))
+                ->get()
+                ->map(fn (AssistantAvatar $avatar): ?string => $this->viewerFor($avatar)['id'] ?? null)
+                ->filter()
+                ->all();
+            $viewers = array_filter($viewers, fn (array $viewer): bool => in_array($viewer['id'] ?? null, $ids, true));
+        }
+
+        return array_values($viewers);
     }
 
     /** @return array<int, array{id: string, name: string, who: string}> */
@@ -84,6 +108,10 @@ class ViewerEyes
     /** @return array{viewers?: array<int, array<string, string>>, kiosks?: array<int, array<string, string>>} */
     private function list(): array
     {
+        if (! $this->enabled()) {
+            return [];
+        }
+
         return Cache::remember('assistant-mcp-engine.eyes.viewers', 60, fn (): array => $this->get('viewers.json'));
     }
 

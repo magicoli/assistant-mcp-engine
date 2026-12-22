@@ -5,7 +5,6 @@ namespace Magicoli\AssistantMcpEngine\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
-use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Support\ViewerEyes;
 
 /**
@@ -24,10 +23,7 @@ class ViewerEyesAuthController
         $reason = match (true) {
             $user === null => 'signed out',
             ! preg_match('#^'.preg_quote($path, '#').'/v/([A-Za-z0-9_-]+)/#', $uri, $match) || str_contains($uri, '..') => 'not a viewer path',
-            ! AssistantAvatar::query()
-                ->whereHas('assistant', fn ($query) => $query->administeredBy($user))
-                ->get()
-                ->contains(fn (AssistantAvatar $avatar): bool => ($eyes->viewerFor($avatar)['id'] ?? null) === $match[1]) => "not this user's viewer",
+            ! collect($eyes->viewersFor($user))->contains('id', $match[1]) => "not this user's viewer",
             default => null,
         };
 

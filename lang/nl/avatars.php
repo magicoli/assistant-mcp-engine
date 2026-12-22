@@ -48,7 +48,6 @@ return [
     ],
     'viewer' => [
         'navigation' => 'Viewer',
-        'navigation_of' => 'Viewer van :name',
         'title' => 'Viewer van :name',
         'live' => 'Live beeld',
         'take_control' => 'Overnemen',
@@ -58,9 +57,8 @@ return [
         'failed' => 'Niet verstuurd: :error',
         'no_hud' => 'de viewer heeft geen HUD om opdrachten te ontvangen',
         'unreachable' => 'de viewer antwoordt niet',
-        'kiosk' => 'Kioskscherm: :name',
-        'kiosk_shows' => 'Toont',
-        'kiosk_on' => 'Scherm aan',
+        'kiosks' => 'Kioskschermen',
+        'kiosk_shows' => 'Getoond op :name',
         'kiosk_saved' => 'Kioskscherm bijgewerkt',
     ],
 ];

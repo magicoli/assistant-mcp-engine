@@ -1,13 +1,13 @@
 <?php
 
-namespace Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages;
+namespace Magicoli\AssistantMcpEngine\Filament\App\Pages;
 
+use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
-use Filament\Resources\Pages\Concerns\InteractsWithRecord;
-use Filament\Resources\Pages\Page;
+use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Flex;
@@ -18,23 +18,24 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
-use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\AvatarResource;
-use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Livewire\Attributes\Url;
 use Magicoli\AssistantMcpEngine\Support\ViewerEyes;
 
 /**
- * The viewer of an avatar: what it sees, live, the HUD's commands and the kiosk screens. Only
- * for an avatar that has a viewer, and only for the assistant's administrator.
+ * The viewers of the user's bots, whatever the assistant: the list as sub-navigation, then the one
+ * chosen, live, with its HUD's commands and whether the kiosk screens show it.
  */
-class AvatarViewer extends Page
+class Viewer extends Page
 {
-    use InteractsWithRecord;
+    protected static string|BackedEnum|null $navigationIcon = 'ri-eye-line';
 
-    protected static string $resource = AvatarResource::class;
-
-    protected static string|\BackedEnum|null $navigationIcon = 'ri-eye-line';
+    protected static ?int $navigationSort = 1;
 
     protected Width|string|null $maxContentWidth = Width::Full;
+
+    /** The id of the viewer shown, from the eyes host's list. */
+    #[Url]
+    public ?string $viewer = null;
 
     /** The live view takes the viewer's mouse and keyboard. */
     public bool $control = false;
@@ -42,29 +43,29 @@ class AvatarViewer extends Page
     /** @var array<string, int> The next command of each toggle, by button id. */
     public array $turns = [];
 
-    /** @var array<string, array{viewer: ?string, on: bool}> */
+    /** @var array<string, bool> Whether each kiosk screen shows this viewer, by kiosk id. */
     public array $kiosk = [];
 
-    public function mount(int|string $record): void
+    public function mount(): void
     {
-        $this->record = $this->resolveRecord($record);
+        $this->viewer ??= static::viewers()[0]['id'] ?? null;
 
-        abort_unless(static::canAccess(['record' => $this->record]), 404);
+        abort_unless($this->current() !== null, 404);
 
         foreach ($this->eyes()->kiosks() as $kiosk) {
-            $this->kiosk[$kiosk['id']] = $this->eyes()->shown($kiosk['id']);
+            $shown = $this->eyes()->shown($kiosk['id']);
+            $this->kiosk[$kiosk['id']] = $shown['on'] && $shown['viewer'] === $this->viewer;
         }
     }
 
-    public static function canAccess(array $parameters = []): bool
+    public static function canAccess(): bool
     {
-        $record = $parameters['record'] ?? null;
-        $user = auth()->user();
+        return static::viewers() !== [];
+    }
 
-        return $record instanceof AssistantAvatar
-            && $user !== null
-            && $record->assistant?->isAdministeredBy($user)
-            && app(ViewerEyes::class)->viewerFor($record) !== null;
+    public static function getNavigationGroup(): string
+    {
+        return __('avatars.nav_group');
     }
 
     public static function getNavigationLabel(): string
@@ -74,13 +75,17 @@ class AvatarViewer extends Page
 
     public function getTitle(): string|Htmlable
     {
-        return __('avatars.viewer.title', ['name' => $this->record->full_name]);
+        return __('avatars.viewer.title', ['name' => $this->current()['name'] ?? '']);
     }
 
-    /** @return array<string, string> */
-    public function getBreadcrumbs(): array
+    /** @return array<NavigationItem> */
+    public function getSubNavigation(): array
     {
-        return [];
+        return collect(static::viewers())->map(fn (array $viewer, int $index): NavigationItem => NavigationItem::make($viewer['name'])
+            ->icon('ri-eye-line')
+            ->sort($index)
+            ->isActiveWhen(fn (): bool => $viewer['id'] === $this->viewer)
+            ->url(static::getUrl(['viewer' => $viewer['id']])))->all();
     }
 
     protected function getHeaderActions(): array
@@ -115,26 +120,22 @@ class AvatarViewer extends Page
         ]);
     }
 
+    /** One switch per kiosk screen: on, the screen shows this viewer; off, the screen goes off. */
     public function kioskForm(Schema $schema): Schema
     {
-        $viewers = collect($this->eyes()->viewers())->pluck('name', 'id')->all();
-
         return $schema
             ->statePath('kiosk')
-            ->components(collect($this->eyes()->kiosks())->map(fn (array $kiosk): Section => Section::make(__('avatars.viewer.kiosk', ['name' => $kiosk['name']]))
-                ->compact()
-                ->schema([
-                    Select::make("{$kiosk['id']}.viewer")
-                        ->label(__('avatars.viewer.kiosk_shows'))
-                        ->options($viewers)
-                        ->selectablePlaceholder(false)
+            ->components([
+                Section::make(__('avatars.viewer.kiosks'))
+                    ->compact()
+                    ->schema(collect($this->eyes()->kiosks())->map(fn (array $kiosk): Toggle => Toggle::make($kiosk['id'])
+                        ->label(__('avatars.viewer.kiosk_shows', ['name' => $kiosk['name']]))
                         ->live()
-                        ->afterStateUpdated(fn (?string $state) => $state && $this->notify($this->eyes()->show($kiosk['id'], $state), __('avatars.viewer.kiosk_saved'))),
-                    Toggle::make("{$kiosk['id']}.on")
-                        ->label(__('avatars.viewer.kiosk_on'))
-                        ->live()
-                        ->afterStateUpdated(fn (bool $state) => $this->notify($this->eyes()->power($kiosk['id'], $state), __('avatars.viewer.kiosk_saved'))),
-                ]))->all());
+                        ->afterStateUpdated(fn (bool $state) => $this->notify(
+                            ($state ? $this->eyes()->show($kiosk['id'], $this->viewer) : null) ?? $this->eyes()->power($kiosk['id'], $state),
+                            __('avatars.viewer.kiosk_saved'),
+                        )))->all()),
+            ]);
     }
 
     /** @param array<string, mixed> $button */
@@ -154,7 +155,7 @@ class AvatarViewer extends Page
                     $this->turns[$id] = (($this->turns[$id] ?? 0) + 1) % count($toggle);
                 }
 
-                $this->notify($this->eyes()->say($this->viewer()['id'], $command), __('avatars.viewer.sent', ['label' => $this->label($button['label'])]));
+                $this->notify($this->eyes()->say($this->viewer, $command), __('avatars.viewer.sent', ['label' => $this->label($button['label'])]));
             });
     }
 
@@ -166,7 +167,7 @@ class AvatarViewer extends Page
      */
     private function commands(): array
     {
-        if (! ($this->viewer()['self'] ?? false)) {
+        if (! ($this->current()['self'] ?? false)) {
             return $this->eyes()->commands();
         }
 
@@ -193,7 +194,7 @@ class AvatarViewer extends Page
     /** The noVNC page of the viewer, served to the browser by the web server once PamCP allows it. */
     private function liveUrl(): string
     {
-        $base = rtrim((string) config('assistant-mcp-engine.eyes.path'), '/').'/v/'.rawurlencode($this->viewer()['id']).'/';
+        $base = rtrim((string) config('assistant-mcp-engine.eyes.path'), '/').'/v/'.rawurlencode((string) $this->viewer).'/';
 
         return $base.'vnc.html?'.http_build_query([
             'path' => ltrim($base, '/').'websockify',
@@ -204,10 +205,18 @@ class AvatarViewer extends Page
         ]);
     }
 
-    /** @return array{id: string, name: string, who: string, self?: bool} */
-    private function viewer(): array
+    /** @return array{id: string, name: string, who: string, self?: bool}|null */
+    private function current(): ?array
     {
-        return $this->eyes()->viewerFor($this->record);
+        return collect(static::viewers())->firstWhere('id', $this->viewer);
+    }
+
+    /** @return list<array{id: string, name: string, who: string, self?: bool}> */
+    private static function viewers(): array
+    {
+        $user = auth()->user();
+
+        return $user ? app(ViewerEyes::class)->viewersFor($user) : [];
     }
 
     private function eyes(): ViewerEyes

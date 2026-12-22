@@ -3,12 +3,10 @@
 namespace Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars;
 
 use BackedEnum;
-use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\AvatarViewer;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\CreateAvatar;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\EditAvatar;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\ListAvatars;
@@ -17,8 +15,6 @@ use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Tables\AvatarsTab
 use Magicoli\AssistantMcpEngine\Filament\Concerns\HasCountAwareNavigationLabel;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
-
-use function Filament\Support\original_request;
 
 class AvatarResource extends Resource
 {
@@ -68,7 +64,6 @@ class AvatarResource extends Resource
             'index' => ListAvatars::route('/'),
             'create' => CreateAvatar::route('/create'),
             'edit' => EditAvatar::route('/{record}/edit'),
-            'viewer' => AvatarViewer::route('/{record}/viewer'),
         ];
     }
 
@@ -80,29 +75,5 @@ class AvatarResource extends Resource
     public static function getNavigationLabel(): string
     {
         return __(static::navigationRecordCount() <= 1 ? 'avatars.navigation' : 'avatars.navigation_plural');
-    }
-
-    /**
-     * The avatar, then the viewer of each avatar that has one: one click from the sidebar to what
-     * the avatar sees.
-     *
-     * @return array<NavigationItem>
-     */
-    public static function getNavigationItems(): array
-    {
-        $items = parent::getNavigationItems();
-        $viewerRoute = AvatarViewer::getRouteName();
-        $avatarRoutes = static::getNavigationItemActiveRoutePattern();
-        $items[0]?->activeWhen(fn (): bool => original_request()->routeIs($avatarRoutes) && ! original_request()->routeIs($viewerRoute));
-
-        $avatars = static::getEloquentQuery()->get()->filter(fn (AssistantAvatar $avatar): bool => AvatarViewer::canAccess(['record' => $avatar]));
-
-        return [...$items, ...$avatars->map(fn (AssistantAvatar $avatar): NavigationItem => NavigationItem::make($avatars->count() > 1 ? __('avatars.viewer.navigation_of', ['name' => $avatar->full_name]) : __('avatars.viewer.navigation'))
-            ->key(AvatarViewer::class.'.'.$avatar->getKey())
-            ->group(static::getNavigationGroup())
-            ->icon('ri-eye-line')
-            ->sort(static::getNavigationSort())
-            ->activeWhen(fn (): bool => original_request()->routeIs($viewerRoute) && (string) original_request()->route('record') === (string) $avatar->getKey())
-            ->url(static::getUrl('viewer', ['record' => $avatar])))->values()->all()];
     }
 }

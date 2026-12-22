@@ -6,14 +6,13 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Livewire\Livewire;
+use Magicoli\AssistantMcpEngine\Filament\App\Pages\Viewer;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\AvatarResource;
-use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\AvatarViewer;
-use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\Pages\EditAvatar;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
-/** A fake eyes host with one viewer, Nelly's ($self: her own camera, no HUD), one kiosk and a short command list. */
+/** A fake eyes host with Gudz's viewer and Nelly's ($self: her own camera, no HUD), one kiosk showing Nelly, and a short command list. */
 function fakeEyes(bool $self = false): void
 {
     $file = tempnam(sys_get_temp_dir(), 'eyes');
@@ -21,7 +20,7 @@ function fakeEyes(bool $self = false): void
     config(['assistant-mcp-engine.eyes.url' => 'http://eyes.test', 'assistant-mcp-engine.eyes.token_file' => $file]);
 
     Http::fake([
-        'http://eyes.test/viewers.json' => Http::response(['viewers' => [['id' => 'nelly', 'name' => 'Nelly', 'who' => 'Nelly-Turing', 'self' => $self]], 'kiosks' => [['id' => 'sade', 'name' => 'Sade']]]),
+        'http://eyes.test/viewers.json' => Http::response(['viewers' => [['id' => 'gudz', 'name' => 'Gudz Eyes', 'who' => 'Gudz-Turing'], ['id' => 'nelly', 'name' => 'Nelly', 'who' => 'Nelly-Turing', 'self' => $self]], 'kiosks' => [['id' => 'sade', 'name' => 'Sade']]]),
         'http://eyes.test/commands.json' => Http::response(['groups' => [['title' => '', 'buttons' => [
             ['id' => 'mine', 'label' => ['en' => 'MY EYES', 'fr' => 'MES YEUX'], 'command' => 'eyes mine'],
             ['id' => 'walk', 'label' => ['en' => 'WALK', 'fr' => 'MARCHE'], 'toggle' => ['eyes walk on', 'eyes walk off']],
@@ -29,8 +28,8 @@ function fakeEyes(bool $self = false): void
         ]], ['title' => 'DISTANCE', 'buttons' => [
             ['id' => 'closer', 'label' => ['en' => 'CLOSER', 'fr' => 'PLUS PRÈS'], 'command' => 'eyes closer'],
         ]]]]),
-        'http://eyes.test/v/nelly/last/hud.json' => Http::response(['token' => 'hud-token']),
-        'http://eyes.test/v/nelly/api/say' => Http::response([]),
+        'http://eyes.test/v/*/last/hud.json' => Http::response(['token' => 'hud-token']),
+        'http://eyes.test/v/*/api/say' => Http::response([]),
         'http://eyes.test/kiosk/sade/shown' => Http::response(['viewer' => 'nelly', 'on' => true]),
         'http://eyes.test/kiosk/sade/*' => Http::response([]),
     ]);
@@ -50,42 +49,68 @@ function nellyOwner(string $first = 'Nelly', string $last = 'Turing'): Assistant
     return $avatar;
 }
 
-describe('the viewer of an avatar', function () {
-    test('opens for the avatar that has one, with its live view, and not for another', function () {
-        fakeEyes();
-        $nelly = nellyOwner();
-        $other = AssistantAvatar::factory()->for($nelly->assistant)->create(['first_name' => 'Gudz', 'last_name' => 'Agent']);
+/** Signs in an app administrator, on the panel of an assistant that has no avatar. */
+function appAdmin(): User
+{
+    $admin = User::factory()->create();
+    $admin->forceFill(['is_admin' => true])->save();
 
-        Livewire::test(AvatarViewer::class, ['record' => $nelly->getKey()])
+    test()->actingAs($admin);
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+    Filament::setTenant(Assistant::factory()->create(['owner_id' => $admin->id]));
+
+    return $admin;
+}
+
+describe('the viewer page', function () {
+    test('lists the viewers of the user\'s bots and opens one, with its live view', function () {
+        fakeEyes();
+        nellyOwner();
+
+        expect(Viewer::canAccess())->toBeTrue();
+
+        Livewire::test(Viewer::class)
             ->assertOk()
+            ->assertSet('viewer', 'nelly')
             ->assertSee('/eyes/v/nelly/vnc.html?path=eyes%2Fv%2Fnelly%2Fwebsockify', false)
             ->assertSee('view_only=1', false)
+            ->assertDontSee('Gudz Eyes')
             ->callAction('control')
             ->assertSee('view_only=0', false);
-
-        expect(AvatarViewer::canAccess(['record' => $other]))->toBeFalse()
-            ->and(AvatarViewer::canAccess(['record' => $nelly]))->toBeTrue();
     });
 
-    test('is closed without the token, and to anyone but the administrator', function () {
-        $nelly = nellyOwner();
+    test('shows every viewer to an app administrator, one per sub-navigation item', function () {
         fakeEyes();
+        appAdmin();
+
+        $page = Livewire::withQueryParams(['viewer' => 'gudz'])->test(Viewer::class)
+            ->assertOk()
+            ->assertSee('/eyes/v/gudz/vnc.html', false);
+
+        expect(collect($page->instance()->getSubNavigation())->map(fn ($item): array => [$item->getLabel(), $item->isActive()])->all())
+            ->toBe([['Gudz Eyes', true], ['Nelly', false]]);
+    });
+
+    test('is closed without the token, to a user without a bot that has one, and on a viewer not theirs', function () {
+        fakeEyes();
+        nellyOwner();
+
+        Livewire::withQueryParams(['viewer' => 'gudz'])->test(Viewer::class)->assertNotFound();
+
         config(['assistant-mcp-engine.eyes.token_file' => null]);
-
-        expect(AvatarViewer::canAccess(['record' => $nelly]))->toBeFalse();
+        expect(Viewer::canAccess())->toBeFalse();
 
         fakeEyes();
-        test()->actingAs(User::factory()->create());
-
-        expect(AvatarViewer::canAccess(['record' => $nelly]))->toBeFalse();
+        nellyOwner('Gudule', 'Lapointe');
+        expect(Viewer::canAccess())->toBeFalse();
     });
 
     test('sends the HUD commands, a toggle in turn, with the HUD token', function () {
         fakeEyes();
-        $nelly = nellyOwner();
+        nellyOwner();
         $command = fn (string $id): TestAction => TestAction::make("command_{$id}")->schemaComponent('commands_0', schema: 'content');
 
-        Livewire::test(AvatarViewer::class, ['record' => $nelly->getKey()])
+        Livewire::test(Viewer::class)
             ->callAction($command('mine'))
             ->callAction($command('walk'))
             ->callAction($command('walk'))
@@ -95,14 +120,15 @@ describe('the viewer of an avatar', function () {
             ->filter(fn (Request $request): bool => str_ends_with($request->url(), '/api/say'));
 
         expect($said->map(fn (Request $request): string => $request['text'])->values()->all())->toBe(['eyes mine', 'eyes walk on', 'eyes walk off'])
-            ->and($said->every(fn (Request $request): bool => $request['token'] === 'hud-token' && $request->hasHeader('Authorization', 'Bearer eyes-secret')))->toBeTrue();
+            ->and($said->every(fn (Request $request): bool => str_starts_with($request->url(), 'http://eyes.test/v/nelly/')
+                && $request['token'] === 'hud-token' && $request->hasHeader('Authorization', 'Bearer eyes-secret')))->toBeTrue();
     });
 
     test('shows only the commands a viewer without the HUD carries out', function () {
         fakeEyes(self: true);
-        $nelly = nellyOwner();
+        nellyOwner();
 
-        Livewire::test(AvatarViewer::class, ['record' => $nelly->getKey()])
+        Livewire::test(Viewer::class)
             ->assertSee('FACE')
             ->assertDontSee('MY EYES')
             ->assertDontSee('DISTANCE');
@@ -110,50 +136,50 @@ describe('the viewer of an avatar', function () {
 
     test('shows every command to a viewer that wears the HUD', function () {
         fakeEyes();
-        $nelly = nellyOwner();
+        nellyOwner();
 
-        Livewire::test(AvatarViewer::class, ['record' => $nelly->getKey()])
+        Livewire::test(Viewer::class)
             ->assertSee('FACE')
             ->assertSee('MY EYES')
             ->assertSee('DISTANCE');
     });
 
-    test('chooses what the kiosk screen shows, and switches it off', function () {
+    test('takes the viewer it shows off the kiosk screen', function () {
         fakeEyes();
-        $nelly = nellyOwner();
+        nellyOwner();
 
-        Livewire::test(AvatarViewer::class, ['record' => $nelly->getKey()])
-            ->assertSet('kiosk.sade', ['viewer' => 'nelly', 'on' => true])
-            ->set('kiosk.sade.on', false);
+        Livewire::test(Viewer::class)
+            ->assertSet('kiosk.sade', true)
+            ->set('kiosk.sade', false);
 
         Http::assertSent(fn (Request $request): bool => $request->url() === 'http://eyes.test/kiosk/sade/power' && $request['on'] === false);
+        Http::assertNotSent(fn (Request $request): bool => $request->url() === 'http://eyes.test/kiosk/sade/show');
+    });
+
+    test('sends another viewer to the kiosk screen and switches it on', function () {
+        fakeEyes();
+        appAdmin();
+
+        Livewire::withQueryParams(['viewer' => 'gudz'])->test(Viewer::class)
+            ->assertSet('kiosk.sade', false)
+            ->set('kiosk.sade', true);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'http://eyes.test/kiosk/sade/show' && $request['viewer'] === 'gudz');
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'http://eyes.test/kiosk/sade/power' && $request['on'] === true);
     });
 
     test('is one click from the sidebar, in the OpenSim group beside the avatar', function () {
         fakeEyes();
-        $nelly = nellyOwner();
-        $items = collect(AvatarResource::getNavigationItems());
+        nellyOwner();
 
-        expect($items->map(fn ($item): array => [$item->getGroup(), $item->getLabel(), $item->getUrl()])->all())->toBe([
-            ['OpenSim', 'Avatar', AvatarResource::getUrl()],
-            ['OpenSim', 'Viewer', AvatarResource::getUrl('viewer', ['record' => $nelly])],
-        ])->and($items->map->isActive()->all())->toBe([false, false]);
-
-        Livewire::test(EditAvatar::class, ['record' => $nelly->getKey()])->assertDontSee('fi-page-sub-navigation', false);
-
-        return $nelly;
-    });
-
-    test('is not in the sidebar of an avatar without a viewer', function () {
-        fakeEyes();
-        nellyOwner('Gudz', 'Agent');
-
-        expect(collect(AvatarResource::getNavigationItems())->map->getLabel()->all())->toBe(['Avatar']);
+        expect(Viewer::getNavigationGroup())->toBe('OpenSim')
+            ->and(Viewer::getNavigationLabel())->toBe('Viewer')
+            ->and(collect(AvatarResource::getNavigationItems())->map->getLabel()->all())->toBe(['Avatar']);
     });
 });
 
 describe('the live view in the browser', function () {
-    test('is allowed to the administrator of the avatar with that viewer only', function () {
+    test('is allowed on the user\'s own viewers only', function () {
         fakeEyes();
         nellyOwner();
         $ask = fn (string $uri) => $this->get(route('assistant-mcp-engine.eyes.auth'), ['X-Forwarded-Uri' => $uri]);
@@ -166,6 +192,9 @@ describe('the live view in the browser', function () {
 
         test()->actingAs(User::factory()->create());
         $ask('/eyes/v/nelly/vnc.html')->assertForbidden();
+
+        appAdmin();
+        $ask('/eyes/v/gudz/vnc.html')->assertNoContent();
     });
 
     test('logs why it refuses, so a refusal in the browser can be traced', function () {
