@@ -33,6 +33,22 @@ describe('an external MCP server of an assistant', function () {
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer server-secret'));
     });
 
+    test("signs in with the assistant's Nextcloud account when set to, and stays out without one", function () {
+        [$owner, $assistant] = assistantWithOwner();
+        AssistantMcpServer::create([
+            'assistant_id' => $assistant->id, 'name' => 'nextcloud', 'url' => 'http://deck.test/mcp', 'nextcloud_account' => true,
+        ]);
+        fakeConnector('http://deck.test/mcp');
+
+        expect(mcpServerToolNames(new PersonalAssistant($owner, $assistant)))->toBe([]);
+        Http::assertNothingSent();
+
+        $assistant->update(['nextcloud_login' => 'nelly.turing', 'nextcloud_password' => 'app-password']);
+
+        expect(mcpServerToolNames(new PersonalAssistant($owner, $assistant->fresh())))->toContain('nextcloud_chat');
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Basic '.base64_encode('nelly.turing:app-password')));
+    });
+
     test('brings nothing when disabled, nor when it does not answer, and the conversation goes on', function () {
         [$owner, $assistant] = assistantWithOwner();
         AssistantMcpServer::create(['assistant_id' => $assistant->id, 'name' => 'off', 'url' => 'http://off.test/mcp', 'enabled' => false]);

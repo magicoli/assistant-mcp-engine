@@ -9,8 +9,8 @@ use Magicoli\AssistantMcpEngine\Models\AssistantMcpServer;
 use Throwable;
 
 /**
- * The tools of an assistant's enabled external MCP servers. A server that does not answer only takes
- * its own tools away, never the conversation.
+ * The tools of an assistant's enabled external MCP servers. A server that does not answer, or has
+ * nothing to sign in with, only takes its own tools away, never the conversation.
  */
 class McpServerTools
 {
@@ -33,6 +33,10 @@ class McpServerTools
      */
     public static function forServer(AssistantMcpServer $server): array
     {
+        if (! $server->canSignIn()) {
+            return [];
+        }
+
         try {
             $tools = $server->mcpClient()->tools();
         } catch (Throwable $exception) {
