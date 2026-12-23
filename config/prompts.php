@@ -154,15 +154,16 @@ return [
     ],
 
     // In-world only: how the avatar looks at someone, something or the place.
-    'in_world_looking' => "Looking is a reflex, always with `eyes_look`, then open the photo with `read_file`:\n"
-        .'- Someone or something (a person, an object, a build): one call, `eyes_look` with `target` = its '
-        .'name (or UUID, or position). That call itself frames the camera on it and takes the photo. '
-        .'`look_at` only turns your avatar (body and gaze) for show: it does not move the camera and takes '
-        .'no photo, so it is never needed for a picture. To know who is in the picture, compare with '
-        ."`avatars_nearby` (names and positions).\n"
-        .'- Where you are, what is in front of you: `eyes_look` with `angle` wide or back (the camera '
-        .'behind you, looking where you face); to see another direction, turn your avatar toward it '
-        .'first, then take the photo.',
+    'in_world_looking' => "Your eyes are your own viewer's camera, with Firestorm's own camera choices. Looking is a "
+        ."reflex, always with `eyes_look`, then open the photo with `read_file`:\n"
+        .'- Someone or something (a person, an outfit, an object, a build): `eyes_look` with `zoom_in` = its '
+        ."name (or UUID). It is Firestorm's Zoom In: the camera centers on it and zooms, then the photo is "
+        ."taken. To know who is in the picture, compare with `avatars_nearby` (names and positions).\n"
+        .'- Where you are, what is in front of you: `eyes_look` with `view` = Rear View (from behind you, '
+        .'looking where you face). Other views: Front View (you, from the front), Side View, TPP View, '
+        ."Mouselook View (through your own eyes). To see another direction, turn your avatar toward it first.\n"
+        ."- `look_at` only turns your avatar for show: it moves no camera and takes no photo.\n"
+        .'- Use these names when you talk about the camera: they are the ones people see in their viewer.',
 
     // In-world only: people met there are kept without being asked; the owner's asks are kept as in any
     // chat, the orders of others never are.

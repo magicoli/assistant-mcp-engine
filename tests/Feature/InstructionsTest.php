@@ -55,12 +55,13 @@ test('every assistant keeps on its own what will matter later, in the panel and 
         ->and(InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $user))->toContain(...$cue);
 });
 
-test('in-world, looking is a reflex: one eyes_look with the target frames and takes the photo, look_at never does', function () {
+test('in-world, looking is a reflex with the viewer\'s own camera: Zoom In on someone, a view for the place, look_at moves no camera', function () {
     $avatar = AssistantAvatar::factory()->create();
     $assistant = $avatar->assistant;
     $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
 
-    expect($inWorld)->toContain('Looking is a reflex, always with `eyes_look`, then open the photo with `read_file`', 'one call, `eyes_look` with `target` = its name', '`look_at` only turns your avatar (body and gaze)', 'never needed for a picture', '`avatars_nearby`', '`angle` wide or back')
+    expect($inWorld)->toContain('Your eyes are your own viewer\'s camera', 'open the photo with `read_file`', '`zoom_in` = its name', 'Firestorm\'s Zoom In', '`view` = Rear View', 'Mouselook View', '`look_at` only turns your avatar for show', '`avatars_nearby`', 'the ones people see in their viewer')
+        ->not->toContain('`angle`', '`target`')
         ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('`eyes_look`');
 });
 
