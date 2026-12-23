@@ -332,6 +332,16 @@ describe('a turn', function () {
         Http::assertSent(fn (HttpRequest $request): bool => str_contains($request['message'] ?? '', 'photo6.jpg') && str_contains($request['message'] ?? '', 'photo7.jpg'));
     });
 
+    test('each model call may take the Talk time, longer than laravel/ai\'s 60 seconds, still within the job\'s own limit', function () {
+        (new TalkTurn($this->pam->id, 'room1', 'Écris un article', 1))->handle();
+        config(['assistant-mcp-engine.talk.model_timeout' => 45]);
+        (new TalkTurn($this->pam->id, 'room1', 'Encore un', 2))->handle();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Écris un article') && $prompt->timeout === 180);
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Encore un') && $prompt->timeout === 45);
+        expect(config('assistant-mcp-engine.talk.model_timeout'))->toBeLessThan((new TalkTurn($this->pam->id, 'room1', '', 3))->timeout);
+    });
+
     test('a turn that fails tells the person in Talk instead of staying silent', function () {
         PersonalAssistant::fake(fn () => throw new RuntimeException('provider down'));
 
@@ -381,5 +391,3 @@ describe('assistant:talk command', function () {
         putenv('TALK_BOT_SECRET');
     });
 });
-
-

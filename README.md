@@ -80,6 +80,8 @@ Environment:
   the web server's request limit.
 - `IN_WORLD_COMPACT_AT` (240000), `IN_WORLD_KEEP` (60000): past this many characters a conversation's
   older messages are summarised, the last ones kept verbatim.
+- `TALK_MODEL_TIMEOUT` (180): how long each model call of a Talk turn may take, in seconds, under
+  the job's own limit (280).
 
 See the consuming app's own `dev/project_assistant_mcp_engine_split.md` for the extraction
 rationale and sequence this package is step 2 of.

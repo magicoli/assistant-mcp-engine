@@ -90,7 +90,7 @@ class TalkTurn implements ShouldQueue
             ->inMainThread($chat->summary, $chat->summarized_until)
             ->allowWebFetch($prompt, array_keys($providers))
             ->viaTalk()
-            ->prompt($prompt, $images, provider: $providers);
+            ->prompt($prompt, $images, provider: $providers, timeout: (int) config('assistant-mcp-engine.talk.model_timeout', 180));
 
         $chat->adopt($response->conversationId);
 

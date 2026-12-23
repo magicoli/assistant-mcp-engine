@@ -39,7 +39,10 @@ class ProviderFailures
         return $this->failures[$mark] ?? null;
     }
 
-    /** The provider's own answer, which the exception's message cuts short or wraps. */
+    /**
+     * The provider's own answer, which the exception's message cuts short or wraps; with none, the
+     * message and its first cause (a timeout, a refused connection).
+     */
     public static function answer(Throwable $exception): string
     {
         for ($cause = $exception; $cause; $cause = $cause->getPrevious()) {
@@ -48,6 +51,8 @@ class ProviderFailures
             }
         }
 
-        return Str::limit($exception->getMessage(), 2000);
+        $cause = $exception->getPrevious()?->getMessage();
+
+        return Str::limit($exception->getMessage().(filled($cause) ? " ({$cause})" : ''), 2000);
     }
 }

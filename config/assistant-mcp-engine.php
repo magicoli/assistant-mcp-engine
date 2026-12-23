@@ -110,6 +110,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Talk
+    |--------------------------------------------------------------------------
+    |
+    | A Talk turn runs on the queue: each model call may take 'model_timeout' seconds (laravel/ai
+    | stops at 60 by default, too short for a long answer), under the job's own limit (280 s).
+    |
+    */
+
+    'talk' => [
+        'model_timeout' => (int) env('TALK_MODEL_TIMEOUT', 180),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Viewer eyes
     |--------------------------------------------------------------------------
     |
