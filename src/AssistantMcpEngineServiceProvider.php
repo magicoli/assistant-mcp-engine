@@ -93,6 +93,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_22_140000_drop_tool_lists_from_assistant_avatars_table',
                 '2026_12_22_150000_add_nextcloud_account_to_assistant_mcp_servers_table',
                 '2026_12_22_160000_add_provider_keys_to_assistants_table',
+                '2026_12_23_100000_add_token_type_to_assistant_mcp_servers_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')

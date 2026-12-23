@@ -9,11 +9,12 @@ use Laravel\Mcp\Facades\Mcp;
 
 /**
  * An external MCP server whose tools an assistant uses, each named after the server. It signs in with
- * its token, or with the assistant's Nextcloud account when set to.
+ * its token (a bearer token, or "login:password" sent as HTTP Basic when token_type is 'basic'), or
+ * with the assistant's Nextcloud account when set to.
  */
 class AssistantMcpServer extends Model
 {
-    protected $fillable = ['assistant_id', 'name', 'url', 'token', 'nextcloud_account', 'enabled'];
+    protected $fillable = ['assistant_id', 'name', 'url', 'token', 'token_type', 'nextcloud_account', 'enabled'];
 
     protected $hidden = ['token'];
 
@@ -53,9 +54,11 @@ class AssistantMcpServer extends Model
         $name = "assistant-mcp-server-{$this->getKey()}";
         $url = $this->url;
         $token = $this->token;
-        $account = $this->nextcloud_account
-            ? base64_encode("{$this->assistant?->nextcloud_login}:{$this->assistant?->nextcloud_password}")
-            : null;
+        $account = match (true) {
+            (bool) $this->nextcloud_account => base64_encode("{$this->assistant?->nextcloud_login}:{$this->assistant?->nextcloud_password}"),
+            $this->token_type === 'basic' && filled($token) => base64_encode($token),
+            default => null,
+        };
 
         Mcp::registerClient($name, function () use ($url, $token, $account): Client {
             $client = Client::web($url)->withTimeout(60);

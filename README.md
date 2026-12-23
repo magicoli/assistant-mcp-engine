@@ -45,7 +45,9 @@ through a webhook bot that calls `POST /api/talk/{assistant}`. Answers run on th
 
 An external MCP server of an assistant (`assistant_mcp_servers`) with `nextcloud_account` set signs in
 with the assistant's Nextcloud login and app password (HTTP Basic), for servers such as
-nextcloud-mcp-server in `multi_user_basic` mode.
+nextcloud-mcp-server in `multi_user_basic` mode. Otherwise it sends its `token` as a bearer token,
+or, with `token_type` set to `basic`, a `login:password` token as HTTP Basic (WordPress application
+passwords, for example).
 
 ## Own provider keys
 

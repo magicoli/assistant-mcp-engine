@@ -49,6 +49,18 @@ describe('an external MCP server of an assistant', function () {
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Basic '.base64_encode('nelly.turing:app-password')));
     });
 
+    test('signs in with HTTP Basic when its token is a login and password', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        $server = AssistantMcpServer::create([
+            'assistant_id' => $assistant->id, 'name' => 'wordpress', 'url' => 'http://wp.test/mcp', 'token_type' => 'basic', 'token' => 'nelly.turing:app pass word',
+        ]);
+        fakeConnector('http://wp.test/mcp');
+
+        expect(mcpServerToolNames(new PersonalAssistant($owner, $assistant)))->toContain('wordpress_chat')
+            ->and($server->toArray())->not->toHaveKey('token');
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Basic '.base64_encode('nelly.turing:app pass word')));
+    });
+
     test('brings nothing when disabled, nor when it does not answer, and the conversation goes on', function () {
         [$owner, $assistant] = assistantWithOwner();
         AssistantMcpServer::create(['assistant_id' => $assistant->id, 'name' => 'off', 'url' => 'http://off.test/mcp', 'enabled' => false]);
