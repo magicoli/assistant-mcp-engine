@@ -10,9 +10,10 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Throwable;
 
 /**
- * The viewers that show what an avatar sees, served by their host behind one token (config
- * assistant-mcp-engine.eyes): which avatars have one, the shared HUD command list, the commands
- * themselves and the kiosk screens.
+ * The viewers that show what an avatar sees: those announced by their avatar's connector, wherever they
+ * run, and those of the eyes host behind one token (config assistant-mcp-engine.eyes), which an
+ * announced viewer of the same avatar replaces. Which avatars have one, their HUD commands, the commands
+ * themselves and the eyes host's kiosk screens.
  */
 class ViewerEyes
 {
@@ -20,6 +21,9 @@ class ViewerEyes
     {
         return $this->token() !== null;
     }
+
+    /** The prefix of an announced viewer's id, followed by its avatar's id. */
+    public const ANNOUNCED = 'avatar-';
 
     /**
      * The viewer of this avatar, matched by its in-world name.
@@ -30,7 +34,7 @@ class ViewerEyes
     {
         $who = str_replace(' ', '-', $avatar->full_name);
 
-        return collect($this->list()['viewers'] ?? [])->first(fn (array $viewer): bool => strcasecmp($viewer['who'] ?? '', $who) === 0);
+        return collect($this->viewers())->first(fn (array $viewer): bool => strcasecmp($viewer['who'] ?? '', $who) === 0);
     }
 
     /**
@@ -56,10 +60,35 @@ class ViewerEyes
         return array_values($viewers);
     }
 
-    /** @return array<int, array{id: string, name: string, who: string}> */
+    /**
+     * Every viewer: the announced ones first, then the eyes host's for the other avatars.
+     *
+     * @return array<int, array{id: string, name: string, who: string, self?: bool}>
+     */
     public function viewers(): array
     {
-        return $this->list()['viewers'] ?? [];
+        $announced = $this->announced();
+        $taken = array_map(fn (array $viewer): string => strtolower($viewer['who']), $announced);
+
+        return [...$announced, ...array_values(array_filter($this->list()['viewers'] ?? [], fn (array $viewer): bool => ! in_array(strtolower($viewer['who'] ?? ''), $taken, true)))];
+    }
+
+    /** The host:port of an announced viewer's live view, for the web server; null for the eyes host's. */
+    public function upstream(string $viewer): ?string
+    {
+        return $this->announcedAvatar($viewer)?->viewer['live'] ?? null;
+    }
+
+    /**
+     * The HUD command groups of a viewer: its own when announced, the eyes host's list otherwise.
+     *
+     * @return array<int, array{title: string|array<string, string>, buttons: array<int, array<string, mixed>>}>
+     */
+    public function commandsFor(string $viewer): array
+    {
+        $avatar = $this->announcedAvatar($viewer);
+
+        return $avatar ? array_values((array) ($avatar->viewer['commands'] ?? [])) : $this->commands();
     }
 
     /** @return array<int, array{id: string, name: string}> */
@@ -77,6 +106,10 @@ class ViewerEyes
     /** Sends a command to the viewer's HUD; returns the error, or null once sent. */
     public function say(string $viewer, string $command): ?string
     {
+        if ($avatar = $this->announcedAvatar($viewer)) {
+            return $this->sayAt((array) $avatar->viewer, $command);
+        }
+
         $base = 'v/'.rawurlencode($viewer).'/';
         $hud = $this->get($base.'last/hud.json')['token'] ?? null;
 
@@ -103,6 +136,60 @@ class ViewerEyes
     public function power(string $kiosk, bool $on): ?string
     {
         return $this->post('kiosk/'.rawurlencode($kiosk).'/power', ['on' => $on]);
+    }
+
+    /**
+     * The viewers announced lately, as the eyes host lists its own.
+     *
+     * @return list<array{id: string, name: string, who: string, self: bool}>
+     */
+    private function announced(): array
+    {
+        return AssistantAvatar::query()
+            ->where('enabled', true)
+            ->where('viewer_seen_at', '>=', now()->subSeconds((int) config('assistant-mcp-engine.eyes.announce_ttl')))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (AssistantAvatar $avatar): array => [
+                'id' => self::ANNOUNCED.$avatar->getKey(),
+                'name' => $avatar->viewer['name'] ?? $avatar->full_name,
+                'who' => str_replace(' ', '-', $avatar->full_name),
+                'self' => (bool) ($avatar->viewer['self'] ?? false),
+            ])
+            ->all();
+    }
+
+    private function announcedAvatar(string $viewer): ?AssistantAvatar
+    {
+        if (! str_starts_with($viewer, self::ANNOUNCED) || ! ctype_digit($id = substr($viewer, strlen(self::ANNOUNCED)))) {
+            return null;
+        }
+
+        $avatar = AssistantAvatar::query()->find((int) $id);
+
+        return $avatar && $avatar->enabled && $avatar->viewer_seen_at?->gte(now()->subSeconds((int) config('assistant-mcp-engine.eyes.announce_ttl'))) ? $avatar : null;
+    }
+
+    /**
+     * Sends a command to an announced viewer's HUD door, with the HUD token of its live view.
+     *
+     * @param  array<string, mixed>  $viewer
+     */
+    private function sayAt(array $viewer, string $command): ?string
+    {
+        try {
+            $hud = Http::timeout(10)->get('http://'.$viewer['live'].'/last/hud.json')->json('token');
+
+            if (! is_string($hud) || blank($viewer['door'] ?? null)) {
+                return __('avatars.viewer.no_hud');
+            }
+
+            $response = Http::timeout(10)->acceptJson()->post('http://'.$viewer['door'].'/say', ['token' => $hud, 'text' => $command]);
+        } catch (Throwable) {
+            return __('avatars.viewer.unreachable');
+        }
+
+        return $response->successful() ? null : (string) ($response->json('error') ?? $response->status());
     }
 
     /** @return array{viewers?: array<int, array<string, string>>, kiosks?: array<int, array<string, string>>} */

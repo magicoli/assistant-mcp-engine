@@ -209,3 +209,104 @@ describe('the live view in the browser', function () {
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => $context['reason'] === 'not this user\'s viewer' && $context['user'] !== null);
     });
 });
+
+/** Nelly's owner signed in, her viewer announced by her connector ($viewer overrides the announcement). */
+function announcedNelly(array $viewer = []): AssistantAvatar
+{
+    $avatar = nellyOwner();
+    $token = $avatar->assistant->owner->createToken('connector', [AssistantAvatar::CONNECTOR_ABILITY, $avatar->connectorAbility()]);
+
+    app('auth')->forgetGuards();
+    test()->withToken($token->plainTextToken)
+        ->putJson("/api/assistants/{$avatar->assistant->slug}/avatars/{$avatar->id}/viewer", [...[
+            'self' => true,
+            'live' => '127.0.0.1:6380',
+            'door' => '127.0.0.1:9381',
+            'commands' => [['title' => '', 'buttons' => [['id' => 'face', 'label' => ['en' => 'FACE'], 'command' => 'eyes face', 'self' => true]]]],
+        ], ...$viewer])
+        ->assertNoContent();
+
+    app('auth')->forgetGuards();
+    app('auth')->shouldUse('web');
+    test()->flushHeaders()->actingAs($avatar->assistant->owner, 'web');
+
+    return $avatar->fresh();
+}
+
+describe('a viewer that announces itself', function () {
+    test('its connector announces it; another token, a disabled avatar or an address elsewhere is refused', function () {
+        $avatar = announcedNelly();
+        $url = "/api/assistants/{$avatar->assistant->slug}/avatars/{$avatar->id}/viewer";
+
+        expect($avatar->viewer)->toMatchArray(['self' => true, 'live' => '127.0.0.1:6380', 'door' => '127.0.0.1:9381'])
+            ->and($avatar->viewer_seen_at)->not->toBeNull();
+
+        $token = $avatar->assistant->owner->createToken('connector', [AssistantAvatar::CONNECTOR_ABILITY, $avatar->connectorAbility()])->plainTextToken;
+        app('auth')->forgetGuards();
+        $this->withToken($token)->putJson($url, ['live' => '10.0.0.5:6380'])->assertUnprocessable();
+        app('auth')->forgetGuards();
+        $this->withToken($token)->putJson($url, ['live' => 'http://127.0.0.1:6380'])->assertUnprocessable();
+
+        app('auth')->forgetGuards();
+        $this->withToken($avatar->assistant->owner->createToken('profile', ['view'])->plainTextToken)->putJson($url, ['live' => '127.0.0.1:6380'])->assertForbidden();
+
+        $avatar->update(['enabled' => false]);
+        app('auth')->forgetGuards();
+        $this->withToken($token)->putJson($url, ['live' => '127.0.0.1:6380'])->assertForbidden();
+    });
+
+    test('shows on the viewer page without any eyes host, with its own commands', function () {
+        $avatar = announcedNelly();
+
+        expect(Viewer::canAccess())->toBeTrue();
+
+        Livewire::test(Viewer::class)
+            ->assertOk()
+            ->assertSet('viewer', "avatar-{$avatar->id}")
+            ->assertSee("/eyes/v/avatar-{$avatar->id}/vnc.html?path=eyes%2Fv%2Favatar-{$avatar->id}%2Fwebsockify", false)
+            ->assertSee('FACE');
+    });
+
+    test('goes off the page once it stops announcing', function () {
+        announcedNelly();
+
+        $this->travel(11)->minutes();
+
+        expect(Viewer::canAccess())->toBeFalse();
+    });
+
+    test('takes the place of the eyes host\'s entry for the same avatar', function () {
+        fakeEyes();
+        $avatar = announcedNelly();
+        appAdmin();
+
+        $page = Livewire::test(Viewer::class);
+
+        expect(collect($page->instance()->getSubNavigation())->map->getLabel()->all())->toBe(['Nelly Turing', 'Gudz Eyes'])
+            ->and($page->get('viewer'))->toBe("avatar-{$avatar->id}");
+    });
+
+    test('gets its commands at its own door, with its HUD token', function () {
+        $avatar = announcedNelly();
+        Http::fake([
+            'http://127.0.0.1:6380/last/hud.json' => Http::response(['token' => 'hud-token']),
+            'http://127.0.0.1:9381/say' => Http::response([]),
+        ]);
+
+        Livewire::test(Viewer::class)
+            ->callAction(TestAction::make('command_face')->schemaComponent('commands_0', schema: 'content'))
+            ->assertNotified();
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'http://127.0.0.1:9381/say' && $request['text'] === 'eyes face' && $request['token'] === 'hud-token');
+    });
+
+    test('sends the browser\'s live view to its own address, for its users only', function () {
+        $avatar = announcedNelly();
+        $ask = fn (string $uri) => $this->get(route('assistant-mcp-engine.eyes.auth'), ['X-Forwarded-Uri' => $uri]);
+
+        $ask("/eyes/v/avatar-{$avatar->id}/vnc.html")->assertNoContent()->assertHeader('X-Eyes-Upstream', '127.0.0.1:6380');
+
+        test()->actingAs(User::factory()->create());
+        $ask("/eyes/v/avatar-{$avatar->id}/vnc.html")->assertForbidden();
+    });
+});

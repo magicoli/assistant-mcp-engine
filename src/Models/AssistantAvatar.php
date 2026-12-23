@@ -25,7 +25,7 @@ class AssistantAvatar extends Model
 
     protected $fillable = ['assistant_id', 'login_uri', 'first_name', 'last_name', 'password', 'start_location',
         'connector_url', 'connector_token', 'hover_text',
-        'wake_on_first_name', 'follow_up_seconds', 'spending_cap', 'enabled'];
+        'wake_on_first_name', 'follow_up_seconds', 'spending_cap', 'enabled', 'viewer', 'viewer_seen_at'];
 
     protected $hidden = ['password', 'connector_token'];
 
@@ -46,6 +46,8 @@ class AssistantAvatar extends Model
             'follow_up_seconds' => 'integer',
             'spending_cap' => 'decimal:2',
             'enabled' => 'boolean',
+            'viewer' => 'array',
+            'viewer_seen_at' => 'datetime',
         ];
     }
 

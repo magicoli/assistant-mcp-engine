@@ -57,6 +57,7 @@ return [
         'failed' => 'Niet verstuurd: :error',
         'no_hud' => 'de viewer heeft geen HUD om opdrachten te ontvangen',
         'unreachable' => 'de viewer antwoordt niet',
+        'address' => 'een adres is host:poort, op :hosts',
         'kiosks' => 'Kioskschermen',
         'kiosk_shows' => 'Getoond op :name',
         'kiosk_saved' => 'Kioskscherm bijgewerkt',

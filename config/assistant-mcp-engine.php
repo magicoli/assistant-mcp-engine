@@ -131,12 +131,17 @@ return [
     | 'token_file'. Without a readable token, no avatar shows a viewer. 'path' is where the web server
     | serves the live view to the browser, once PamCP has allowed it (route assistant-mcp-engine.eyes.auth).
     |
+    | A viewer may also announce itself through its avatar's connector token: its addresses must be on one
+    | of 'hosts', and it is shown while its last announcement is newer than 'announce_ttl' seconds.
+    |
     */
 
     'eyes' => [
         'url' => env('EYES_URL', 'http://127.0.0.1:9195'),
         'token_file' => env('EYES_TOKEN_FILE'),
         'path' => env('EYES_PATH', '/eyes'),
+        'hosts' => array_filter(explode(',', (string) env('EYES_HOSTS', '127.0.0.1'))),
+        'announce_ttl' => (int) env('EYES_ANNOUNCE_TTL', 600),
     ],
 
     /*

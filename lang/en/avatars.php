@@ -57,6 +57,7 @@ return [
         'failed' => 'Not sent: :error',
         'no_hud' => 'the viewer has no HUD to receive commands',
         'unreachable' => 'the viewer cannot be reached',
+        'address' => 'an address is host:port, on :hosts',
         'kiosks' => 'Kiosk screens',
         'kiosk_shows' => 'Shown on :name',
         'kiosk_saved' => 'Kiosk screen updated',

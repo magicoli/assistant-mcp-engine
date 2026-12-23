@@ -10,7 +10,8 @@ use Magicoli\AssistantMcpEngine\Support\ViewerEyes;
 /**
  * GET /eyes-auth: the web server's forward_auth for the browser's part of a viewer (live view,
  * pictures) under config('assistant-mcp-engine.eyes.path'). Allowed only to the administrator of an
- * assistant whose avatar has the viewer named in the forwarded path.
+ * assistant whose avatar has the viewer named in the forwarded path. For an announced viewer, the
+ * X-Eyes-Upstream header gives the web server the host:port to proxy to.
  */
 class ViewerEyesAuthController
 {
@@ -33,6 +34,8 @@ class ViewerEyesAuthController
             return response('', 403);
         }
 
-        return response('', 204);
+        $upstream = $eyes->upstream($match[1]);
+
+        return $upstream === null ? response('', 204) : response('', 204, ['X-Eyes-Upstream' => $upstream]);
     }
 }

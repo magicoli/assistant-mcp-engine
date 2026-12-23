@@ -132,6 +132,7 @@ class Viewer extends Page
             ->components([
                 Section::make(__('avatars.viewer.kiosks'))
                     ->compact()
+                    ->visible(fn (): bool => $this->eyes()->upstream((string) $this->viewer) === null && $this->eyes()->kiosks() !== [])
                     ->schema(collect($this->eyes()->kiosks())->map(fn (array $kiosk): Toggle => Toggle::make($kiosk['id'])
                         ->label(__('avatars.viewer.kiosk_shows', ['name' => $kiosk['name']]))
                         ->live()
@@ -171,11 +172,13 @@ class Viewer extends Page
      */
     private function commands(): array
     {
+        $commands = $this->eyes()->commandsFor((string) $this->viewer);
+
         if (! ($this->current()['self'] ?? false)) {
-            return $this->eyes()->commands();
+            return $commands;
         }
 
-        return collect($this->eyes()->commands())
+        return collect($commands)
             ->map(fn (array $group): array => [...$group, 'buttons' => array_values(array_filter($group['buttons'] ?? [], fn (array $button): bool => (bool) ($button['self'] ?? false)))])
             ->filter(fn (array $group): bool => $group['buttons'] !== [])
             ->values()
