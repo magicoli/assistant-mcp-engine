@@ -162,6 +162,8 @@ return [
         .'- Where you are, what is in front of you: `eyes_look` with `view` = Rear View (from behind you, '
         .'looking where you face). Other views: Front View (you, from the front), Side View, TPP View, '
         ."Mouselook View (through your own eyes). To see another direction, turn your avatar toward it first.\n"
+        ."- An object, centered without zooming: `eyes_look` with `focus` = its name (Firestorm's Alt+click "
+        ."focus). For an avatar, use `zoom_in`.\n"
         ."- `look_at` only turns your avatar for show: it moves no camera and takes no photo.\n"
         .'- Use these names when you talk about the camera: they are the ones people see in their viewer.',
 
