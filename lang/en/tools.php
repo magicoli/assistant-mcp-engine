@@ -85,6 +85,11 @@ return [
             'name' => 'Upload a file',
             'summary' => 'Sends a file to a connected service.',
         ],
+        'share_to_talk' => [
+            'name' => 'Share to Talk',
+            'summary' => 'Attaches a file to the Talk conversation.',
+            'unavailable_reason' => 'Only in a Talk conversation.',
+        ],
         'delete_file' => [
             'name' => 'Delete a file',
             'summary' => 'Puts a file of the assistant\'s folder in the trash.',

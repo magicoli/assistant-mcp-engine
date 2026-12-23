@@ -16,6 +16,7 @@ use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
 use Magicoli\AssistantMcpEngine\Support\Talk\TalkBot;
+use Magicoli\AssistantMcpEngine\Support\Talk\TalkRoom;
 use Throwable;
 
 /**
@@ -88,6 +89,7 @@ class TalkTurn implements ShouldQueue
         $main ? $agent->continue($main, as: $chat) : $agent->forParticipant($chat);
 
         $since = $agent->lastMessageId();
+        app()->instance(TalkRoom::class, new TalkRoom($this->token));
 
         try {
             $response = $agent
@@ -99,6 +101,8 @@ class TalkTurn implements ShouldQueue
             $agent->keepUnanswered($prompt, $images, $since);
 
             throw $exception;
+        } finally {
+            app()->forgetInstance(TalkRoom::class);
         }
 
         $chat->adopt($response->conversationId);

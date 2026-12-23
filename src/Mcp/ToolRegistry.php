@@ -22,6 +22,7 @@ use Magicoli\AssistantMcpEngine\Mcp\Tools\RequestMailAttachmentUploadTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SaveMailDraftTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\SendMailMessageTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ServerInfoTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ShareToTalkTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\UpdateMemoryTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\UploadFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\WriteFileTool;
@@ -88,6 +89,7 @@ class ToolRegistry
             WriteFileTool::class,
             DeleteFileTool::class,
             UploadFileTool::class,
+            ShareToTalkTool::class,
 
             // The host app's own
             ...config('assistant-mcp-engine.tools', []),

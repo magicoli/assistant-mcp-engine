@@ -17,6 +17,7 @@ use Magicoli\AssistantMcpEngine\Jobs\TalkTurn;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
+use Magicoli\AssistantMcpEngine\Support\Talk\TalkRoom;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
 const TALK_SECRET = 'a-shared-secret-of-at-least-forty-characters-0123456789';
@@ -373,6 +374,18 @@ describe('a turn', function () {
         rescue(fn () => Livewire::test(Chat::class)->fillForm(['message' => 'Tu es là ?'])->call('send'), report: false);
 
         expect(DB::table('agent_conversation_messages')->where('role', 'user')->orderBy('id')->pluck('content')->all())->toBe(['Salut Pam', 'Tu es là ?']);
+    });
+
+    test('during a Talk turn its conversation is known, so a file can be attached there; never after', function () {
+        PersonalAssistant::fake(function () use (&$room) {
+            $room = app()->bound(TalkRoom::class) ? app(TalkRoom::class)->token : null;
+
+            return 'Voilà.';
+        });
+
+        (new TalkTurn($this->pam->id, 'room1', 'Montre-moi la photo', 1))->handle();
+
+        expect($room)->toBe('room1')->and(app()->bound(TalkRoom::class))->toBeFalse();
     });
 
     test('the model is told earlier tool results are not repeated, so it reads again only what it needs', function () {

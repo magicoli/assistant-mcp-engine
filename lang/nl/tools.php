@@ -85,6 +85,11 @@ return [
             'name' => 'Bestand uploaden',
             'summary' => 'Stuurt een bestand naar een gekoppelde dienst.',
         ],
+        'share_to_talk' => [
+            'name' => 'Delen in Talk',
+            'summary' => 'Voegt een bestand toe aan het Talk-gesprek.',
+            'unavailable_reason' => 'Alleen in een Talk-gesprek.',
+        ],
         'delete_file' => [
             'name' => 'Bestand verwijderen',
             'summary' => 'Zet een bestand uit de map van de assistent in de prullenbak.',

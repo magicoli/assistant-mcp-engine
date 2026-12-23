@@ -41,7 +41,10 @@ or with `php artisan assistant:nextcloud {assistant}`: the file tools read what 
 write in the assistant's own folder only.
 
 `php artisan assistant:talk {assistant}` makes the assistant answer one person in Nextcloud Talk,
-through a webhook bot that calls `POST /api/talk/{assistant}`. Answers run on the queue.
+through a webhook bot that calls `POST /api/talk/{assistant}`. Answers run on the queue. During a
+Talk turn, the `share_to_talk` tool attaches a file of the file space to the conversation, shared by
+the assistant's own Nextcloud account as Talk's attach button does; that account must be a
+participant of the conversation.
 
 An external MCP server of an assistant (`assistant_mcp_servers`) with `nextcloud_account` set signs in
 with the assistant's Nextcloud login and app password (HTTP Basic), for servers such as

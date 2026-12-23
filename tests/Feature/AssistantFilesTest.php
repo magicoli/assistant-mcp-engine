@@ -13,11 +13,13 @@ use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\DeleteFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListFilesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadFileTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\ShareToTalkTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\UploadFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\WriteFileTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantMcpServer;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
+use Magicoli\AssistantMcpEngine\Support\Talk\TalkRoom;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
 /**
@@ -63,6 +65,15 @@ describe('availability', function () {
         expect((new $tool(null, $none))->isActive())->toBeFalse()
             ->and((new $tool(null, $this->pam))->isActive())->toBeTrue();
     })->with([ListFilesTool::class, ReadFileTool::class, WriteFileTool::class, DeleteFileTool::class, UploadFileTool::class]);
+
+    test('attaching a file in Talk is only there during a Talk turn', function () {
+        expect((new ShareToTalkTool(null, $this->pam))->isActive())->toBeFalse();
+
+        app()->instance(TalkRoom::class, new TalkRoom('room-token'));
+
+        expect((new ShareToTalkTool(null, $this->pam))->isActive())->toBeTrue()
+            ->and((new ShareToTalkTool(null, Assistant::factory()->create()))->isActive())->toBeFalse();
+    });
 
     test('the file tools link to the profile page, where the Nextcloud account is set', function () {
         $this->actingAs(User::factory()->create());
@@ -261,5 +272,64 @@ describe('sending a file to a service', function () {
         $result = callFileTool(UploadFileTool::class, $this->pam, ['path' => 'pam/cover.png', 'server' => 'wordup', 'endpoint' => '/api/x']);
 
         expect($result['error'])->toBeTrue()->and($result['text'])->toContain('422', 'Only jpg, png, webp or gif.');
+    });
+});
+
+describe('attaching a file in Talk', function () {
+    beforeEach(function () {
+        config(['assistant-mcp-engine.files.url' => 'https://cloud.test']);
+        app()->instance(TalkRoom::class, new TalkRoom('room-token'));
+        Http::preventStrayRequests();
+        $this->room = Http::response(['ocs' => ['meta' => ['status' => 'ok'], 'data' => ['token' => 'room-token']]]);
+        $this->share = Http::response(['ocs' => ['meta' => ['status' => 'ok', 'statuscode' => 200], 'data' => ['id' => '41']]]);
+        Http::fake([
+            'cloud.test/ocs/v2.php/apps/spreed/*' => fn () => $this->room,
+            'cloud.test/ocs/v2.php/apps/files_sharing/*' => fn () => $this->share,
+        ]);
+    });
+
+    test('shares the file into the conversation as her own Nextcloud user, with its caption', function () {
+        $result = callFileTool(ShareToTalkTool::class, $this->pam, ['path' => 'pam/cover.png', 'caption' => 'La couverture']);
+
+        expect($result['error'])->toBeFalse()->and($result['text'])->toContain('pam/cover.png');
+
+        Http::assertSent(fn (HttpRequest $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://cloud.test/ocs/v2.php/apps/files_sharing/api/v1/shares'
+            && $request->hasHeader('Authorization', 'Basic '.base64_encode('pam.molly:app-password-pam'))
+            && $request->hasHeader('OCS-APIRequest', 'true')
+            && $request['shareType'] === 10
+            && $request['shareWith'] === 'room-token'
+            && $request['path'] === '/pam/cover.png'
+            && json_decode($request['talkMetaData'], true) === ['caption' => 'La couverture']);
+    });
+
+    test('a shared file goes too, and no caption sends no meta data', function () {
+        expect(callFileTool(ShareToTalkTool::class, $this->pam, ['path' => 'Gîtes photos/salon.txt'])['error'])->toBeFalse();
+
+        Http::assertSent(fn (HttpRequest $request): bool => $request->method() === 'POST' && $request['path'] === '/Gîtes photos/salon.txt' && ! isset($request['talkMetaData']));
+    });
+
+    test('her account outside the conversation is said plainly, and nothing is shared', function () {
+        $this->room = Http::response(['ocs' => ['meta' => ['status' => 'failure', 'statuscode' => 404], 'data' => []]], 404);
+
+        $result = callFileTool(ShareToTalkTool::class, $this->pam, ['path' => 'pam/cover.png']);
+
+        expect($result['error'])->toBeTrue()->and($result['text'])->toContain('pam.molly')->toContain('not a participant');
+
+        Http::assertNotSent(fn (HttpRequest $request): bool => str_contains($request->url(), 'files_sharing'));
+    });
+
+    test('Nextcloud\'s refusal is passed on', function () {
+        $this->share = Http::response(['ocs' => ['meta' => ['status' => 'failure', 'statuscode' => 404, 'message' => 'Wrong path, file/folder does not exist'], 'data' => []]], 404);
+
+        $result = callFileTool(ShareToTalkTool::class, $this->pam, ['path' => 'pam/none.png']);
+
+        expect($result['error'])->toBeTrue()->and($result['text'])->toContain('Wrong path, file/folder does not exist');
+    });
+
+    test('a path outside its files is refused before anything is sent', function () {
+        expect(callFileTool(ShareToTalkTool::class, $this->pam, ['path' => '../gudz.agent/gudz-agent/secret.md'])['error'])->toBeTrue();
+
+        Http::assertNothingSent();
     });
 });

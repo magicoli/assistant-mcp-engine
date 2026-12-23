@@ -85,6 +85,11 @@ return [
             'name' => 'Envoyer un fichier',
             'summary' => 'Envoie un fichier à un service connecté.',
         ],
+        'share_to_talk' => [
+            'name' => 'Partager dans Talk',
+            'summary' => 'Joint un fichier à la conversation Talk.',
+            'unavailable_reason' => 'Seulement dans une conversation Talk.',
+        ],
         'delete_file' => [
             'name' => 'Supprimer un fichier',
             'summary' => 'Met à la corbeille un fichier du dossier de l\'assistant.',
