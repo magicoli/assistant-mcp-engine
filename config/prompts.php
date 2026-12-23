@@ -183,7 +183,8 @@ return [
 
     // What a past turn did, added to its reply in the history (see RecordingConversationStore).
     'tool_record' => 'A line starting with ⟦tools used⟧ at the end of one of your earlier replies records '
-        .'what that turn really did and read; never write one yourself. An image a tool showed you in an earlier '
+        .'what that turn really did and read; never write one yourself. Earlier tool results are not repeated, '
+        .'and nothing is lost: read again only what this reply needs. An image a tool showed you in an earlier '
         .'turn is no longer attached: what you said of it then stands, unless you look at it again.',
 
     'in_world_summary_intro' => 'Summary of the earlier part of this conversation:',

@@ -87,11 +87,19 @@ class TalkTurn implements ShouldQueue
         $agent = new PersonalAssistant($user, $assistant);
         $main ? $agent->continue($main, as: $chat) : $agent->forParticipant($chat);
 
-        $response = $agent
-            ->inMainThread($chat->summary, $chat->summarized_until)
-            ->allowWebFetch($prompt, array_keys($providers))
-            ->viaTalk()
-            ->prompt($prompt, $images, provider: $providers, timeout: (int) config('assistant-mcp-engine.talk.model_timeout', 180));
+        $since = $agent->lastMessageId();
+
+        try {
+            $response = $agent
+                ->inMainThread($chat->summary, $chat->summarized_until)
+                ->allowWebFetch($prompt, array_keys($providers))
+                ->viaTalk()
+                ->prompt($prompt, $images, provider: $providers, timeout: (int) config('assistant-mcp-engine.talk.model_timeout', 180));
+        } catch (Throwable $exception) {
+            $agent->keepUnanswered($prompt, $images, $since);
+
+            throw $exception;
+        }
 
         $chat->adopt($response->conversationId);
 

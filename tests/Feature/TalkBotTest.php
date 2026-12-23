@@ -350,6 +350,38 @@ describe('a turn', function () {
         Http::assertSent(fn (HttpRequest $request): bool => ($request['message'] ?? null) === "Voilà l'article.");
     });
 
+    test('a turn that fails before its first step keeps the person\'s message in the thread, once', function () {
+        (new TalkTurn($this->pam->id, 'room1', 'Écris un article', 1))->handle();
+        PersonalAssistant::fake(fn () => throw new RuntimeException('provider down'));
+
+        expect(fn () => (new TalkTurn($this->pam->id, 'room1', 'Tu en es où ?', 2))->handle())->toThrow(RuntimeException::class);
+
+        $users = DB::table('agent_conversation_messages')->where('role', 'user')->orderBy('id')->get(['conversation_id', 'content']);
+
+        expect($users->pluck('content')->all())->toBe(['[talk] Écris un article', '[talk] Tu en es où ?'])
+            ->and($users->pluck('conversation_id')->unique())->toHaveCount(1);
+    });
+
+    test('a web turn that fails before its first step keeps the person\'s message in the thread too', function () {
+        config(['queue.default' => 'sync']);
+        $this->actingAs($this->owner);
+        Filament::setCurrentPanel(Filament::getPanel('app'));
+        Filament::setTenant($this->pam);
+
+        Livewire::test(Chat::class)->fillForm(['message' => 'Salut Pam'])->call('send');
+        PersonalAssistant::fake(fn () => throw new RuntimeException('provider down'));
+        rescue(fn () => Livewire::test(Chat::class)->fillForm(['message' => 'Tu es là ?'])->call('send'), report: false);
+
+        expect(DB::table('agent_conversation_messages')->where('role', 'user')->orderBy('id')->pluck('content')->all())->toBe(['Salut Pam', 'Tu es là ?']);
+    });
+
+    test('the model is told earlier tool results are not repeated, so it reads again only what it needs', function () {
+        (new TalkTurn($this->pam->id, 'room1', 'Bonjour', 1))->handle();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->agent->instructions(), 'results are not repeated')
+            && str_contains((string) $prompt->agent->instructions(), 'only what this reply needs'));
+    });
+
     test('a turn that fails tells the person in Talk instead of staying silent', function () {
         PersonalAssistant::fake(fn () => throw new RuntimeException('provider down'));
 

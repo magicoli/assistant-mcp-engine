@@ -2,9 +2,10 @@
 
 namespace Magicoli\AssistantMcpEngine\Jobs\Ai;
 
-use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Laravel\Ai\Jobs\BroadcastAgent;
 use Laravel\Ai\Streaming\Events\Error;
+use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Throwable;
 
 use function Laravel\Ai\ulid;
@@ -33,10 +34,17 @@ class ClassifyingBroadcastAgent extends BroadcastAgent
 
     public function handle(): void
     {
+        $since = $this->agent instanceof PersonalAssistant ? $this->agent->lastMessageId() : null;
+
         try {
             parent::handle();
         } catch (Throwable $exception) {
             $isFailoverable = in_array(ClassifyAiException::reason($exception), ['rate_limited', 'provider_overloaded'], true);
+            $isLastTry = ! $isFailoverable || ! $this->hasMultipleProviders() || $this->attempts() >= $this->tries;
+
+            if ($isLastTry && $this->agent instanceof PersonalAssistant && is_string($this->prompt)) {
+                $this->agent->keepUnanswered($this->prompt, $this->attachments, $since);
+            }
 
             if (! $isFailoverable || ! $this->hasMultipleProviders()) {
                 // $this->fail() handles the exception here and never propagates it to Worker::runJob(), the only

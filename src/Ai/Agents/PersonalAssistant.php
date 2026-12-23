@@ -10,12 +10,15 @@ use Laravel\Ai\Attributes\WithoutBroadcasting;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
+use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Contracts\HasMiddleware;
 use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\MessageRole;
+use Laravel\Ai\Messages\UserMessage;
+use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Providers\Tools\WebFetch;
@@ -100,6 +103,40 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         $this->summarizedUntil = $summarizedUntil ?? $this->summarizedUntil;
 
         return $this;
+    }
+
+    /**
+     * Keeps the person's message of a turn that failed before its first step, which laravel/ai does not
+     * record, so the conversation still shows what went unanswered. Only in a conversation that exists.
+     *
+     * @param  array<int, mixed>  $attachments
+     * @param  string|null  $after  lastMessageId() before the turn
+     */
+    public function keepUnanswered(string $prompt, array $attachments, ?string $after): void
+    {
+        $conversation = $this->currentConversation();
+
+        if ($conversation === null || $this->lastMessageId() !== $after) {
+            return;
+        }
+
+        $participant = $this->conversationParticipant();
+
+        resolve(ConversationStore::class)->storeUserMessage(
+            $conversation,
+            $participant ? Conversation::participantType($participant) : null,
+            $participant ? Conversation::participantKey($participant) : null,
+            static::class,
+            new UserMessage($prompt, $attachments),
+        );
+    }
+
+    /** The id of the current conversation's latest message, ordered as stored (uuid7). */
+    public function lastMessageId(): ?string
+    {
+        $conversation = $this->currentConversation();
+
+        return $conversation === null ? null : ConversationMessage::query()->where('conversation_id', $conversation)->max('id');
     }
 
     /** @return list<object> */
