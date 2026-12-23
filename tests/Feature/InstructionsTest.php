@@ -60,8 +60,8 @@ test('in-world, looking is a reflex: one eyes_look with the target frames and ta
     $assistant = $avatar->assistant;
     $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
 
-    expect($inWorld)->toContain('Looking is a reflex, always with eyes_look', 'one call, eyes_look with target = its name', 'look_at only turns', 'never needed for a picture', 'avatars_nearby', 'angle wide or back')
-        ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('eyes_look');
+    expect($inWorld)->toContain('Looking is a reflex, always with `eyes_look`, then open the photo with `read_file`', 'one call, `eyes_look` with `target` = its name', '`look_at` only turns your avatar (body and gaze)', 'never needed for a picture', '`avatars_nearby`', '`angle` wide or back')
+        ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('`eyes_look`');
 });
 
 describe('a text kept elsewhere', function () {
