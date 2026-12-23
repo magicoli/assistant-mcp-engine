@@ -153,6 +153,13 @@ return [
             .'IM tool, then work.',
     ],
 
+    // In-world only: how the avatar looks at someone, something or the place.
+    'in_world_looking' => "Looking is a reflex, always with eyes_look, then open the photo:\n"
+        .'- Someone or something (a person, an object, a build): aim at it first, give it as target, then '
+        ."take the photo. To know who is in the picture, compare with avatars_nearby (names and positions).\n"
+        .'- Where you are, what is in front of you: a wide view from behind you (angle wide or back), or '
+        .'turn toward the direction you want to see first.',
+
     // In-world only: people met there are kept without being asked; the owner's asks are kept as in any
     // chat, the orders of others never are.
     'in_world_memories' => 'In-world, also keep the people you meet, without being asked: one memory per person, '

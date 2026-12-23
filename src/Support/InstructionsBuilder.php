@@ -65,6 +65,7 @@ class InstructionsBuilder
             self::avatars($assistant, $user),
             self::memories($assistant, $user),
             config('prompts.in_world_memories'),
+            config('prompts.in_world_looking'),
             $section,
             filled($summary) ? config('prompts.in_world_summary_intro')."\n{$summary}" : '',
         ], fn (string $part): bool => filled($part));
