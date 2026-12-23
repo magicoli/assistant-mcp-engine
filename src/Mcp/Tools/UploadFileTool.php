@@ -18,6 +18,7 @@ use League\Flysystem\FilesystemException;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\UsesAssistantFiles;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantMcpServer;
 
 /**
  * Sends a file of the assistant's file space to one of its MCP servers' own web address, as a
@@ -50,10 +51,12 @@ class UploadFileTool extends Tool
         }
 
         $name = $request->string('server')->toString();
-        $service = $this->assistant->mcpServers()->where('enabled', true)->where('name', $name)->first();
+        $services = $this->assistant->mcpServers()->where('enabled', true)->get();
+        $service = $services->firstWhere('name', $name)
+            ?? $services->first(fn (AssistantMcpServer $server): bool => str_starts_with($name, $server->toolPrefix()));
 
         if ($service === null) {
-            $known = $this->assistant->mcpServers()->where('enabled', true)->pluck('name')->implode(', ');
+            $known = $services->pluck('name')->implode(', ');
 
             return Response::error("No service \"{$name}\" among yours".($known !== '' ? " ({$known})." : '.'));
         }
@@ -115,7 +118,7 @@ class UploadFileTool extends Tool
                 ->description('Path of the file, as list_files gives it')
                 ->required(),
             'server' => $schema->string()
-                ->description('The service, by the name that starts its tools, e.g. "wordup" for wordup_get_publication')
+                ->description('The service, by the name that starts its tools ("wordup" for wordup_add_image), or one of its tool names')
                 ->required(),
             'endpoint' => $schema->string()
                 ->description('The path the service documents for uploads, e.g. "/api/publications/12/images"')

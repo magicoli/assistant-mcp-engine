@@ -233,6 +233,12 @@ describe('sending a file to a service', function () {
             && collect($request->data())->where('name', 'networks[]')->pluck('contents')->all() === ['facebook', 'instagram']);
     });
 
+    test('the service may be named by one of its tools, as its documentation says "this same server"', function () {
+        expect(callFileTool(UploadFileTool::class, $this->pam, ['path' => 'pam/cover.png', 'server' => 'wordup_add_image', 'endpoint' => '/api/publications/12/images'])['error'])->toBeFalse();
+
+        Http::assertSent(fn (HttpRequest $request): bool => $request->url() === 'https://wup.test/api/publications/12/images');
+    });
+
     test('a shared file can be sent too, read only does not matter', function () {
         expect(callFileTool(UploadFileTool::class, $this->pam, ['path' => 'Gîtes photos/salon.txt', 'server' => 'wordup', 'endpoint' => '/api/x'])['error'])->toBeFalse();
     });
