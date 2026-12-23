@@ -55,12 +55,12 @@ test('every assistant keeps on its own what will matter later, in the panel and 
         ->and(InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $user))->toContain(...$cue);
 });
 
-test('in-world, looking is a reflex: aim at someone or something first, or a wide view for the place', function () {
+test('in-world, looking is a reflex: one eyes_look with the target frames and takes the photo, look_at never does', function () {
     $avatar = AssistantAvatar::factory()->create();
     $assistant = $avatar->assistant;
     $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
 
-    expect($inWorld)->toContain('Looking is a reflex, always with eyes_look', 'give it as target', 'avatars_nearby', 'angle wide or back')
+    expect($inWorld)->toContain('Looking is a reflex, always with eyes_look', 'one call, eyes_look with target = its name', 'look_at only turns', 'never needed for a picture', 'avatars_nearby', 'angle wide or back')
         ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('eyes_look');
 });
 
