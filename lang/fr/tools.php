@@ -81,6 +81,10 @@ return [
             'name' => 'Écrire un fichier',
             'summary' => 'Écrit un fichier texte dans le dossier de l\'assistant.',
         ],
+        'upload_file' => [
+            'name' => 'Envoyer un fichier',
+            'summary' => 'Envoie un fichier à un service connecté.',
+        ],
         'delete_file' => [
             'name' => 'Supprimer un fichier',
             'summary' => 'Met à la corbeille un fichier du dossier de l\'assistant.',

@@ -81,6 +81,10 @@ return [
             'name' => 'Bestand schrijven',
             'summary' => 'Schrijft een tekstbestand in de eigen map van de assistent.',
         ],
+        'upload_file' => [
+            'name' => 'Bestand uploaden',
+            'summary' => 'Stuurt een bestand naar een gekoppelde dienst.',
+        ],
         'delete_file' => [
             'name' => 'Bestand verwijderen',
             'summary' => 'Zet een bestand uit de map van de assistent in de prullenbak.',

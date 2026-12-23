@@ -81,6 +81,10 @@ return [
             'name' => 'Write a file',
             'summary' => 'Writes a text file in the assistant\'s own folder.',
         ],
+        'upload_file' => [
+            'name' => 'Upload a file',
+            'summary' => 'Sends a file to a connected service.',
+        ],
         'delete_file' => [
             'name' => 'Delete a file',
             'summary' => 'Puts a file of the assistant\'s folder in the trash.',

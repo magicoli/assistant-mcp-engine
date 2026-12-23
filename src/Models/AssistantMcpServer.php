@@ -53,23 +53,35 @@ class AssistantMcpServer extends Model
     {
         $name = "assistant-mcp-server-{$this->getKey()}";
         $url = $this->url;
-        $token = $this->token;
-        $account = match (true) {
-            (bool) $this->nextcloud_account => base64_encode("{$this->assistant?->nextcloud_login}:{$this->assistant?->nextcloud_password}"),
-            $this->token_type === 'basic' && filled($token) => base64_encode($token),
-            default => null,
-        };
+        $authorization = $this->authorization();
 
-        Mcp::registerClient($name, function () use ($url, $token, $account): Client {
+        Mcp::registerClient($name, function () use ($url, $authorization): Client {
             $client = Client::web($url)->withTimeout(60);
 
-            return match (true) {
-                filled($account) => $client->withHeaders(['Authorization' => "Basic {$account}"]),
-                filled($token) => $client->withToken($token),
-                default => $client,
-            };
+            return $authorization === null ? $client : $client->withHeaders(['Authorization' => $authorization]);
         });
 
         return Mcp::client($name);
+    }
+
+    /** The Authorization header the server signs in with, or null when it needs none. */
+    public function authorization(): ?string
+    {
+        $token = $this->token;
+
+        return match (true) {
+            (bool) $this->nextcloud_account => 'Basic '.base64_encode("{$this->assistant?->nextcloud_login}:{$this->assistant?->nextcloud_password}"),
+            $this->token_type === 'basic' && filled($token) => 'Basic '.base64_encode($token),
+            filled($token) => "Bearer {$token}",
+            default => null,
+        };
+    }
+
+    /** The scheme, host and port of the server's address, e.g. "https://wup.re". */
+    public function origin(): string
+    {
+        $parts = parse_url((string) $this->url);
+
+        return ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '').(isset($parts['port']) ? ":{$parts['port']}" : '');
     }
 }

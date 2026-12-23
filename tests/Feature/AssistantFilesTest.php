@@ -1,6 +1,8 @@
 <?php
 
 use Filament\Facades\Filament;
+use GuzzleHttp\Psr7\Utils;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -11,8 +13,10 @@ use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\DeleteFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListFilesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadFileTool;
+use Magicoli\AssistantMcpEngine\Mcp\Tools\UploadFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\WriteFileTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantMcpServer;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
@@ -58,7 +62,7 @@ describe('availability', function () {
 
         expect((new $tool(null, $none))->isActive())->toBeFalse()
             ->and((new $tool(null, $this->pam))->isActive())->toBeTrue();
-    })->with([ListFilesTool::class, ReadFileTool::class, WriteFileTool::class, DeleteFileTool::class]);
+    })->with([ListFilesTool::class, ReadFileTool::class, WriteFileTool::class, DeleteFileTool::class, UploadFileTool::class]);
 
     test('the file tools link to the profile page, where the Nextcloud account is set', function () {
         $this->actingAs(User::factory()->create());
@@ -202,5 +206,54 @@ describe('a file link', function () {
     test('is left out when the file space is not on Nextcloud', function () {
         expect(callFileTool(WriteFileTool::class, $this->pam, ['path' => 'pam/drafts/post.md', 'content' => 'Texte'])['json'])->not->toHaveKey('link')
             ->and(AssistantFiles::for($this->pam)->link('pam/drafts/post.md'))->toBeNull();
+    });
+});
+
+describe('sending a file to a service', function () {
+    beforeEach(function () {
+        File::put(filesRoot().'/pam.molly/pam/cover.png', 'PNG-BYTES');
+        AssistantMcpServer::create(['assistant_id' => $this->pam->id, 'name' => 'wordup', 'url' => 'https://wup.test/mcp', 'token' => 'wup-token', 'enabled' => true]);
+        AssistantMcpServer::create(['assistant_id' => $this->gudz->id, 'name' => 'gudzonly', 'url' => 'https://gudz.test/mcp', 'token' => 'gudz-token', 'enabled' => true]);
+        Http::preventStrayRequests();
+        $this->answer = Http::response(['id' => 12, 'images' => [['id' => 5]]], 201);
+        Http::fake(['wup.test/*' => fn () => $this->answer]);
+    });
+
+    test('posts the file itself, never through the model, to its server\'s host with that server\'s token', function () {
+        $result = callFileTool(UploadFileTool::class, $this->pam, [
+            'path' => 'pam/cover.png', 'server' => 'wordup', 'endpoint' => '/api/publications/12/images', 'field' => 'image', 'fields' => ['networks' => ['facebook', 'instagram']],
+        ]);
+
+        expect($result['error'])->toBeFalse()->and($result['json'])->toBe(['id' => 12, 'images' => [['id' => 5]]]);
+
+        Http::assertSent(fn (HttpRequest $request): bool => $request->url() === 'https://wup.test/api/publications/12/images'
+            && $request->hasHeader('Authorization', 'Bearer wup-token')
+            && $request->isMultipart()
+            && collect($request->data())->contains(fn (array $part): bool => $part['name'] === 'image' && (string) Utils::streamFor($part['contents']) === 'PNG-BYTES' && $part['filename'] === 'cover.png')
+            && collect($request->data())->where('name', 'networks[]')->pluck('contents')->all() === ['facebook', 'instagram']);
+    });
+
+    test('a shared file can be sent too, read only does not matter', function () {
+        expect(callFileTool(UploadFileTool::class, $this->pam, ['path' => 'Gîtes photos/salon.txt', 'server' => 'wordup', 'endpoint' => '/api/x'])['error'])->toBeFalse();
+    });
+
+    test('refused: another assistant\'s server, another host, a missing file, a path outside its files; nothing sent', function (array $arguments) {
+        expect(callFileTool(UploadFileTool::class, $this->pam, [...['path' => 'pam/cover.png', 'server' => 'wordup', 'endpoint' => '/api/x'], ...$arguments])['error'])->toBeTrue();
+
+        Http::assertNothingSent();
+    })->with([
+        'another assistant\'s server' => [['server' => 'gudzonly']],
+        'a full address' => [['endpoint' => 'https://evil.test/api/x']],
+        'a protocol-relative address' => [['endpoint' => '//evil.test/api/x']],
+        'a missing file' => [['path' => 'pam/none.png']],
+        'outside its files' => [['path' => '../gudz.agent/gudz-agent/secret.md']],
+    ]);
+
+    test('the service\'s refusal comes back as an error with its answer', function () {
+        $this->answer = Http::response(['message' => 'Only jpg, png, webp or gif.'], 422);
+
+        $result = callFileTool(UploadFileTool::class, $this->pam, ['path' => 'pam/cover.png', 'server' => 'wordup', 'endpoint' => '/api/x']);
+
+        expect($result['error'])->toBeTrue()->and($result['text'])->toContain('422', 'Only jpg, png, webp or gif.');
     });
 });

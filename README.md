@@ -49,6 +49,10 @@ nextcloud-mcp-server in `multi_user_basic` mode. Otherwise it sends its `token` 
 or, with `token_type` set to `basic`, a `login:password` token as HTTP Basic (WordPress application
 passwords, for example).
 
+The `upload_file` tool sends a file of the assistant's file space to one of its servers, as a multipart
+POST to a path on that server's host (scheme, host and port of its `url`), signed the same way: the
+file goes from storage to the service, never through the model.
+
 ## Own provider keys
 
 An assistant can have its own key for an AI provider of `config/ai.php`, used instead of the server's:
