@@ -13,6 +13,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
+use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
 use Magicoli\AssistantMcpEngine\Support\Talk\TalkBot;
 use Throwable;
@@ -97,7 +98,7 @@ class TalkTurn implements ShouldQueue
         // Where this Talk conversation last wrote, for the record; the thread itself is the main one.
         $link->update(['conversation_id' => $response->conversationId ?? $link->conversation_id]);
 
-        $bot->send($this->token, trim((string) $response->text) ?: __('talk.empty_answer', locale: $user->locale), $this->quoteIfOvertaken($bot));
+        $bot->send($this->token, ToolRecord::strip((string) $response->text) ?: __('talk.empty_answer', locale: $user->locale), $this->quoteIfOvertaken($bot));
     }
 
     /** The user the assistant's Talk bot speaks for, the host app's own model. */

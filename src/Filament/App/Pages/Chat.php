@@ -34,6 +34,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
+use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 use Throwable;
 
@@ -509,7 +510,7 @@ class Chat extends Page
 
         // ->toHtml(), not the Markdown instance: Livewire's stream() does not cast its content to a string,
         // and json_encode() would serialize the object to "{}", rendered as "[object Object]".
-        $this->stream(to: 'assistant-message', content: Markdown::block($this->pendingText)->toHtml(), replace: true);
+        $this->stream(to: 'assistant-message', content: Markdown::block(ToolRecord::strip($this->pendingText))->toHtml(), replace: true);
     }
 
     /**
@@ -546,7 +547,7 @@ class Chat extends Page
      */
     public function onStreamEnd(array $event): void
     {
-        $this->transcript[] = ['role' => 'assistant', 'content' => $this->pendingText];
+        $this->transcript[] = ['role' => 'assistant', 'content' => ToolRecord::strip($this->pendingText)];
         $this->pendingText = '';
         $this->activeToolCalls = [];
         $this->streaming = false;

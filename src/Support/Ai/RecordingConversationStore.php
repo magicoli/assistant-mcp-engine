@@ -32,7 +32,7 @@ class RecordingConversationStore extends DatabaseConversationStore
         $content = $response instanceof StreamedAgentResponse ? parent::contentFor($response, $steps) : $response->text;
 
         // A record the model wrote itself, imitating its history: the real one is added when replayed.
-        return trim((string) preg_replace('/^\s*⟦tools used[^⟧]*⟧\s*$/mu', '', $content));
+        return ToolRecord::strip($content);
     }
 
     protected function assistantTurnFrom(object $record): array

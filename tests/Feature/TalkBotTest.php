@@ -342,6 +342,14 @@ describe('a turn', function () {
         expect(config('assistant-mcp-engine.talk.model_timeout'))->toBeLessThan((new TalkTurn($this->pam->id, 'room1', '', 3))->timeout);
     });
 
+    test('a record of tools the model copied into its reply is never posted', function () {
+        PersonalAssistant::fake(["Voilà l'article.\n\n⟦tools used: get_skill(skill_id: 10); get_memory(memory_id: 51)⟧"]);
+
+        (new TalkTurn($this->pam->id, 'room1', 'Écris un article', 1))->handle();
+
+        Http::assertSent(fn (HttpRequest $request): bool => ($request['message'] ?? null) === "Voilà l'article.");
+    });
+
     test('a turn that fails tells the person in Talk instead of staying silent', function () {
         PersonalAssistant::fake(fn () => throw new RuntimeException('provider down'));
 

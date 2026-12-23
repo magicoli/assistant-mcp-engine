@@ -3,6 +3,7 @@
 namespace Magicoli\AssistantMcpEngine\Ai\InWorld;
 
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 
 /**
  * A message an avatar received in-world, as its connector forwards it. $fromHandler is the
@@ -46,6 +47,6 @@ final class InWorldMessage
     {
         $reply = preg_replace('/^\s*\[(?:local|im|group)\][^\n:]{0,200}:[ \t]*\n?/u', '', $reply, 1) ?? $reply;
 
-        return trim(preg_replace('/\s*⟦tools used[^⟧]*⟧\s*/u', ' ', $reply) ?? $reply);
+        return ToolRecord::strip($reply);
     }
 }
