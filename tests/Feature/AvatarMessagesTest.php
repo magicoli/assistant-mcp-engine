@@ -58,6 +58,30 @@ function postInWorld(AssistantAvatar $avatar, string $token, array $message = []
 }
 
 /**
+ * Posts an in-world message as a connector that reads the answer line by line, and returns its lines.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function streamInWorld(AssistantAvatar $avatar, string $token, array $message = []): array
+{
+    app('auth')->forgetGuards();
+
+    $response = test()->withToken($token)->withHeaders(['Accept' => 'application/json, application/x-ndjson'])->post(
+        "/api/assistants/{$avatar->assistant->slug}/avatars/{$avatar->id}/messages",
+        array_replace_recursive([
+            'conversation' => 'im-11111111-2222-3333-4444-555555555555',
+            'channel' => 'im',
+            'sender' => ['name' => 'Gudule Lapointe', 'id' => '11111111-2222-3333-4444-555555555555'],
+            'text' => 'Hello Test!',
+        ], $message),
+    );
+
+    $response->assertOk()->assertHeader('Content-Type', 'application/x-ndjson');
+
+    return array_map(fn (string $line): array => json_decode($line, true), array_values(array_filter(explode("\n", $response->streamedContent()))));
+}
+
+/**
  * Puts the avatar's assistant on a fake Anthropic that allows these sites, and returns the domains
  * each recorded turn allowed web fetch on (null for a turn without web fetch).
  *
@@ -497,5 +521,54 @@ describe('the in-world turn', function () {
 
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Message 4')
             && str_contains((string) $prompt->agent->instructions(), 'They talked about the weather.'));
+    });
+});
+
+describe('the first line', function () {
+    test('a connector reading lines gets what the model wrote before its tools at once, then the reply', function () {
+        [$avatar, $token] = connectedAvatar();
+        twoStepAnthropic($avatar->assistant, 'get_status', before: "[im] Gudule Lapointe :\nJe regarde ça, un instant.");
+
+        $lines = streamInWorld($avatar, $token);
+
+        expect($lines)->toHaveCount(2)
+            ->and($lines[0])->toBe(['type' => 'text', 'text' => 'Je regarde ça, un instant.'])
+            ->and($lines[1])->toMatchArray(['type' => 'reply', 'reply' => 'Voici les images.', 'status' => 'ok'])
+            ->and($lines[1])->toHaveKeys(['conversation_id', 'elapsed_ms']);
+    });
+
+    test('no first line when nothing was written before the tools, or a tool already said it', function (string $before, array $input) {
+        [$avatar, $token] = connectedAvatar();
+        twoStepAnthropic($avatar->assistant, 'chat', $input, $before);
+
+        $lines = streamInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local']);
+
+        expect($lines)->toHaveCount(1)
+            ->and($lines[0])->toMatchArray(['type' => 'reply', 'reply' => 'Voici les images.']);
+    })->with([
+        'nothing written' => ['', ['message' => 'On my way!']],
+        'said by chat' => ['On my way!', ['message' => 'on my  way!']],
+        'only markers' => ['%not_for_me%', []],
+    ]);
+
+    test('a connector reading lines is asked to write that line, another to announce with a tool', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['Oui.', 'Oui.']);
+
+        streamInWorld($avatar, $token, ['text' => 'Lines?']);
+        postInWorld($avatar, $token, ['text' => 'JSON?'])->assertOk();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_ends_with($prompt->prompt, 'Lines?')
+            && str_contains((string) $prompt->agent->instructions(), 'first write one short line saying what you are about to do'));
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_ends_with($prompt->prompt, 'JSON?')
+            && str_contains((string) $prompt->agent->instructions(), 'tell the person first with the chat or IM tool'));
+    });
+
+    test('a connector that does not ask for lines gets one JSON answer', function () {
+        [$avatar, $token] = connectedAvatar();
+        twoStepAnthropic($avatar->assistant, 'get_status');
+
+        postInWorld($avatar, $token)->assertOk()->assertHeader('Content-Type', 'application/json')
+            ->assertExactJsonStructure(['reply', 'status', 'conversation_id', 'elapsed_ms']);
     });
 });

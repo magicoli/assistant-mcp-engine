@@ -115,7 +115,7 @@ function callMailTool(string $tool, AssistantMailAccount $account, array $argume
  * Puts the assistant on a fake Anthropic whose first step says something, then calls this tool, and
  * whose second step gives the answer.
  */
-function twoStepAnthropic(Assistant $assistant, string $tool): void
+function twoStepAnthropic(Assistant $assistant, string $tool, array $input = [], string $before = 'The page is scanned. Let me see its images.'): void
 {
     config(['ai.providers.anthropic.key' => 'anthropic-key']);
     $assistant->update(['options' => array_replace_recursive($assistant->options ?? [], ['ai' => [
@@ -126,6 +126,6 @@ function twoStepAnthropic(Assistant $assistant, string $tool): void
         'content' => $content, 'stop_reason' => $stop, 'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
     ];
     Http::fake(['https://api.anthropic.com/*' => Http::sequence()
-        ->push($message([['type' => 'text', 'text' => 'The page is scanned. Let me see its images.'], ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => $tool, 'input' => (object) []]], 'tool_use'))
+        ->push($message([...($before !== '' ? [['type' => 'text', 'text' => $before]] : []), ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => $tool, 'input' => (object) $input]], 'tool_use'))
         ->push($message([['type' => 'text', 'text' => 'Voici les images.']], 'end_turn'))]);
 }

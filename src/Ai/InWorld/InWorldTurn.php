@@ -3,6 +3,7 @@
 namespace Magicoli\AssistantMcpEngine\Ai\InWorld;
 
 use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
@@ -29,16 +29,14 @@ use Throwable;
  */
 class InWorldTurn
 {
-    /** Connector tools that send text in-world: a reply they already sent is not sent twice. */
-    private const SENDING_TOOLS = ['chat', 'chat_whisper', 'chat_shout', 'send_instant_message', 'group_chat_send'];
-
     /** The HTTP factory the cutoff is registered on: a new application has a new factory. */
     private static ?int $cutoffFactory = null;
 
     /**
+     * @param  (Closure(string): void)|null  $firstLine  gets the text the model writes before its tools, at once
      * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
      */
-    public function handle(InWorldMessage $message): array
+    public function handle(InWorldMessage $message, ?Closure $firstLine = null): array
     {
         $clock = TurnClock::start();
         app()->instance(TurnClock::class, $clock);
@@ -56,19 +54,20 @@ class InWorldTurn
             }
 
             try {
-                return $this->run($conversation->refresh(), $message, $clock);
+                return $this->run($conversation->refresh(), $message, $clock, $firstLine);
             } finally {
                 $lock->release();
             }
         } finally {
             app()->forgetInstance(TurnClock::class);
+            app()->forgetInstance(FirstLine::class);
         }
     }
 
     /**
      * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
      */
-    private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock): array
+    private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock, ?Closure $firstLine): array
     {
         $avatar = $message->avatar;
         $assistant = $avatar->assistant;
@@ -96,6 +95,10 @@ class InWorldTurn
 
         if ($thread) {
             $agent->inMainThread();
+        }
+
+        if ($firstLine) {
+            app()->instance(FirstLine::class, new FirstLine($agent, $firstLine));
         }
 
         $conversationId
@@ -229,23 +232,9 @@ class InWorldTurn
     /** The reply was already sent in-world, word for word, by one of the turn's own tool calls. */
     private function alreadySent(AgentResponse $response): bool
     {
-        $reply = $this->normalize(InWorldMessage::withoutHeader((string) $response->text));
+        $reply = InWorldMessage::withoutHeader((string) $response->text);
 
-        if ($reply === '') {
-            return false;
-        }
-
-        return $response->toolCalls->contains(function ($call) use ($reply): bool {
-            $name = preg_replace('/^avatar\d+_/', '', (string) $call->name);
-
-            return in_array($name, self::SENDING_TOOLS, true)
-                && collect($call->arguments)->contains(fn (mixed $value): bool => is_string($value) && $this->normalize($value) === $reply);
-        });
-    }
-
-    private function normalize(string $text): string
-    {
-        return Str::lower(trim(preg_replace('/\s+/u', ' ', str_replace(['%not_for_me%', '%quit%'], '', $text))));
+        return trim(str_replace(['%not_for_me%', '%quit%'], '', $reply)) !== '' && FirstLine::saidBy($response->toolCalls, $reply);
     }
 
     /**

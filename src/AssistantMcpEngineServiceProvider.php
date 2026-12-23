@@ -10,9 +10,11 @@ use Laravel\Ai\Events\AgentFailedOver;
 use Laravel\Ai\Events\AgentPrompted;
 use Laravel\Ai\Events\AgentStreamed;
 use Laravel\Ai\Events\ProviderFailedOver;
+use Laravel\Ai\Events\StepCompleted;
 use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\FirstLine;
 use Magicoli\AssistantMcpEngine\Console\AssistantNextcloudCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantProviderKeyCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
@@ -124,6 +126,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         $this->app->scoped(AssistantImages::class);
 
         Event::listen([AgentPrompted::class, AgentStreamed::class], [MemoryClaims::class, 'handle']);
+        Event::listen(StepCompleted::class, fn (StepCompleted $event) => FirstLine::listen($event));
 
         $this->app->scoped(ProviderFailures::class);
         // laravel/ai's agents fire the subclass, which listeners of the parent do not hear.

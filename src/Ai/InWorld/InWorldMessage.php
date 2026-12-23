@@ -9,6 +9,7 @@ use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
  * A message an avatar received in-world, as its connector forwards it. $fromHandler is the
  * connector's word that the sender is the avatar's handler. A $note is the connector's own word
  * (presence, resume), which no one in-world said; $context is the connector's part around a message.
+ * $announces: the connector sends at once what the model writes before its tools.
  */
 final class InWorldMessage
 {
@@ -25,6 +26,7 @@ final class InWorldMessage
         public readonly bool $fromHandler = false,
         public readonly bool $note = false,
         public readonly ?string $context = null,
+        public readonly bool $announces = false,
     ) {}
 
     /** The user message stored in the conversation: who said it (the handler marked as the owner), then what. */

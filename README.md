@@ -75,6 +75,11 @@ The connector's token comes from `php artisan assistant:avatar-token {avatar}` (
 reaches this route for that avatar only. The reply may carry the connector's markers `%not_for_me%`
 and `%quit%`.
 
+A connector that sends `Accept: application/x-ndjson` reads the answer line by line: at most one
+`{"type": "text", "text": "…"}`, what the model wrote before its tools, as soon as it is written,
+so the person hears from the avatar before a long task; then `{"type": "reply", …}` with the
+fields above. The model is asked to write that line instead of announcing the task with a chat tool.
+
 Environment:
 
 - `OPENAI_COMPATIBLE_URL`, `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_REASONING_EFFORT`: an
