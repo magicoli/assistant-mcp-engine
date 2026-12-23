@@ -12,6 +12,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
+use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
@@ -80,10 +81,10 @@ class TalkTurn implements ShouldQueue
 
         $chat = AssistantChat::between($user, $assistant);
         $link = AssistantTalkConversation::firstOrCreate(['assistant_id' => $assistant->id, 'token' => $this->token]);
-        $providers = ResolveAiModel::chain($user, $assistant);
+        $providers = ResolveAiModel::chain($user, $assistant, scope: ModelScope::Talk);
         $prompt = '[talk] '.($this->message !== '' ? $this->message : __('talk.photos_only', locale: $user->locale));
         $main = $chat->mainConversationId();
-        ConversationCompactor::compact($chat, $main, $providers, $assistant);
+        ConversationCompactor::compact($chat, $main, ResolveAiModel::summary($providers, $user, $assistant, ModelScope::Talk), $assistant);
 
         $agent = new PersonalAssistant($user, $assistant);
         $main ? $agent->continue($main, as: $chat) : $agent->forParticipant($chat);

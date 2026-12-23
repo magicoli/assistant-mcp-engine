@@ -33,6 +33,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
+use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
@@ -273,7 +274,7 @@ class Chat extends Page
             return [$option->provider, $option->model];
         }
 
-        return ResolveAiModel::default(auth()->user(), $this->getAssistant());
+        return ResolveAiModel::default(auth()->user(), $this->getAssistant(), ModelScope::Chat);
     }
 
     /**
@@ -388,7 +389,7 @@ class Chat extends Page
         $main = $chat->mainConversationId();
 
         if ($this->conversationId === $main) {
-            ConversationCompactor::compact($chat, $main, $providers, $this->getAssistant());
+            ConversationCompactor::compact($chat, $main, ResolveAiModel::summary($providers, auth()->user(), $this->getAssistant(), ModelScope::Chat), $this->getAssistant());
             $configuredAgent->inMainThread($chat->summary, $chat->summarized_until);
         }
 
@@ -440,7 +441,7 @@ class Chat extends Page
      */
     private function providersWithFailover(): array
     {
-        return ResolveAiModel::chain(auth()->user(), $this->getAssistant(), $this->resolvedProviderAndModel());
+        return ResolveAiModel::chain(auth()->user(), $this->getAssistant(), $this->resolvedProviderAndModel(), ModelScope::Chat);
     }
 
     /**

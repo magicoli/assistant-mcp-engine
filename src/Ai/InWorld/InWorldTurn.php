@@ -18,6 +18,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
+use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
 use Magicoli\AssistantMcpEngine\Support\Ai\ProviderFailures;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
@@ -74,7 +75,7 @@ class InWorldTurn
         $owner = $assistant->owner;
         // The owner's language for the owner; a visitor's is not known.
         $locale = $message->fromHandler ? $owner?->locale : null;
-        $providers = ResolveAiModel::chain($owner, $assistant);
+        $providers = ResolveAiModel::chain($owner, $assistant, scope: ModelScope::InWorld);
 
         // The handler's IMs continue the owner's main thread; anyone else's, and local chat, their own conversation.
         $thread = $message->fromHandler && $message->channel === 'im' ? AssistantChat::between($owner, $assistant) : null;
@@ -85,7 +86,7 @@ class InWorldTurn
         $held = $conversation->pending ?? [];
         $conversation->update(['pending' => null]);
 
-        ConversationCompactor::compact($holder, $conversationId, $providers, $assistant);
+        ConversationCompactor::compact($holder, $conversationId, ResolveAiModel::summary($providers, $owner, $assistant, ModelScope::InWorld), $assistant);
 
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);

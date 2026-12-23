@@ -91,7 +91,7 @@ function inWorldWebFetch(AssistantAvatar $avatar, array $sites): Closure
 {
     config(['ai.providers.anthropic.key' => 'anthropic-key']);
     $avatar->assistant->update(['options' => ['ai' => [
-        'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+        'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id)],
         'web_fetch_domains' => $sites,
     ]]]);
     Http::fake(['https://api.anthropic.com/*' => Http::response([
@@ -244,7 +244,7 @@ describe('the in-world turn', function () {
         [$avatar, $token] = connectedAvatar();
         config(['ai.providers.anthropic.key' => 'anthropic-key']);
         $avatar->assistant->update(['options' => ['ai' => [
-            'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+            'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id)],
         ]]]);
         Http::fake(['https://api.anthropic.com/*' => Http::sequence()
             ->push(['type' => 'error', 'error' => ['type' => 'billing_error', 'message' => 'Your credit balance is too low.']], 402)
@@ -264,8 +264,8 @@ describe('the in-world turn', function () {
         [$avatar, $token] = connectedAvatar();
         config(['ai.providers.anthropic.key' => 'anthropic-key', 'ai.providers.openrouter.key' => 'openrouter-key']);
         $avatar->assistant->update(['options' => ['ai' => [
-            'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
-            'failover_option_id' => AssistantAiModelOption::create(['provider' => 'openrouter', 'model' => 'openrouter/free', 'label' => 'Free'])->id,
+            'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id),
+                modelRow('failover', AssistantAiModelOption::create(['provider' => 'openrouter', 'model' => 'openrouter/free', 'label' => 'Free'])->id)],
         ]]]);
         Http::fake([
             'https://api.anthropic.com/*' => Http::response(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'Your credit balance is too low to access the Anthropic API.']], 400),
@@ -286,7 +286,7 @@ describe('the in-world turn', function () {
         [$avatar, $token] = connectedAvatar();
         config(['ai.providers.anthropic.key' => 'anthropic-key', 'assistant-mcp-engine.in_world.max_tokens' => 4096]);
         $avatar->assistant->update(['options' => ['ai' => [
-            'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+            'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id)],
         ]]]);
         Http::fake(['https://api.anthropic.com/*' => Http::response([
             'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
@@ -350,8 +350,8 @@ describe('the in-world turn', function () {
             'ai.providers.openai-compatible.key' => 'inference-key',
         ]);
         $avatar->assistant->update(['options' => ['ai' => [
-            'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
-            'failover_option_id' => AssistantAiModelOption::create(['provider' => 'openai-compatible', 'model' => 'z-ai/glm-5.3-flash', 'label' => 'GLM'])->id,
+            'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id),
+                modelRow('failover', AssistantAiModelOption::create(['provider' => 'openai-compatible', 'model' => 'z-ai/glm-5.3-flash', 'label' => 'GLM'])->id)],
         ]]]);
         Http::fake([
             'https://api.anthropic.com/*' => Http::response(['type' => 'error', 'error' => ['type' => 'rate_limit_error', 'message' => 'Slow down.']], 429),
@@ -371,7 +371,7 @@ describe('the in-world turn', function () {
         [$avatar, $token] = connectedAvatar();
         config(['ai.providers.hetzner.key' => 'hetzner-key']);
         $avatar->assistant->update(['options' => ['ai' => [
-            'default_option_id' => AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash', 'label' => 'GLM 5.3 Flash'])->id,
+            'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash', 'label' => 'GLM 5.3 Flash'])->id)],
         ]]]);
         Http::fake(['https://inference.hetzner.com/v1/*' => Http::response([
             'id' => 'chatcmpl-1', 'object' => 'chat.completion', 'model' => 'zai-org/GLM-5.3-Flash',
@@ -391,7 +391,7 @@ describe('the in-world turn', function () {
         config(['ai.providers.hetzner.key' => 'server-key', 'ai.providers.hetzner.options' => ['reasoning_effort' => 'none']]);
         $avatar->assistant->update([
             'provider_keys' => ['hetzner' => 'own-key'],
-            'options' => ['ai' => ['default_option_id' => AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash', 'label' => 'GLM 5.3 Flash'])->id]],
+            'options' => ['ai' => ['models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash', 'label' => 'GLM 5.3 Flash'])->id)]]],
         ]);
         Http::fake(['https://inference.hetzner.com/v1/*' => Http::response([
             'id' => 'chatcmpl-1', 'object' => 'chat.completion', 'model' => 'zai-org/GLM-5.3-Flash',
@@ -438,9 +438,9 @@ describe('the in-world turn', function () {
             'ai.providers.openai-compatible.url' => 'https://inference.test/v1',
             'ai.providers.openai-compatible.key' => 'inference-key',
         ]);
-        $avatar->assistant->update(['options' => ['ai' => ['default_option_id' => AssistantAiModelOption::create([
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [modelRow('conversation', AssistantAiModelOption::create([
             'provider' => 'openai-compatible', 'model' => 'z-ai/glm-5.3-flash', 'label' => 'GLM',
-        ])->id]]]);
+        ])->id)]]]]);
         Http::fake(['https://inference.test/v1/*' => Http::response(['choices' => [['message' => ['content' => 'never']]]])]);
 
         postInWorld($avatar, $token)->assertJson([
@@ -458,9 +458,9 @@ describe('the in-world turn', function () {
             'ai.providers.openai-compatible.url' => 'https://inference.test/v1',
             'ai.providers.openai-compatible.key' => 'inference-key',
         ]);
-        $avatar->assistant->update(['options' => ['ai' => ['default_option_id' => AssistantAiModelOption::create([
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [modelRow('conversation', AssistantAiModelOption::create([
             'provider' => 'openai-compatible', 'model' => 'z-ai/glm-5.3-flash', 'label' => 'GLM',
-        ])->id]]]);
+        ])->id)]]]]);
         $requests = 0;
         Http::fake(['https://inference.test/v1/*' => function () use (&$requests) {
             throw_if(++$requests > 1, new OutOfTime('The in-world turn is out of time.'));

@@ -48,7 +48,7 @@ describe('an image a tool returns', function () {
         [$owner, $assistant] = assistantWithImageTool();
         config(['ai.providers.openrouter.key' => 'or-key']);
         $assistant->update(['options' => ['ai' => [
-            'default_option_id' => AssistantAiModelOption::create(['provider' => 'openrouter', 'model' => 'anthropic/claude-sonnet-5.5', 'label' => 'S'])->id,
+            'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'openrouter', 'model' => 'anthropic/claude-sonnet-5.5', 'label' => 'S'])->id)],
         ]]]);
         $answer = fn (array $message, string $finish): array => ['id' => 'gen', 'model' => 'anthropic/claude-sonnet-5.5', 'choices' => [['index' => 0, 'message' => $message, 'finish_reason' => $finish]], 'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2]];
         Http::fake(['https://openrouter.ai/*' => Http::sequence()

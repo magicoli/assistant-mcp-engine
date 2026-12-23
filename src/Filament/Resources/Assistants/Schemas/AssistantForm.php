@@ -2,16 +2,15 @@
 
 namespace Magicoli\AssistantMcpEngine\Filament\Resources\Assistants\Schemas;
 
-use Magicoli\AssistantMcpEngine\Filament\Concerns\AiProviderModelFields;
-use Magicoli\AssistantMcpEngine\Filament\Concerns\AssistantContextFields;
-use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Magicoli\AssistantMcpEngine\Filament\Concerns\AssistantContextFields;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 class AssistantForm
 {
@@ -34,13 +33,6 @@ class AssistantForm
                     ->relationship('owner', 'name')
                     ->searchable()
                     ->preload(),
-                ...AiProviderModelFields::make(
-                    'options.ai.default',
-                    'options.ai.model',
-                    'options.ai.models',
-                    __('assistants.profile.ai_provider_helper'),
-                    'user',
-                ),
                 AssistantContextFields::timezone('options.timezone', 'user'),
                 AssistantContextFields::notes('options.ai.notes'),
                 CheckboxList::make('enabledSkills')

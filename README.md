@@ -56,11 +56,18 @@ The `upload_file` tool sends a file of the assistant's file space to one of its 
 POST to a path on that server's host (scheme, host and port of its `url`), signed the same way: the
 file goes from storage to the service, never through the model.
 
-## Own provider keys
+## Models and keys
 
-An assistant can have its own key for an AI provider of `config/ai.php`, used instead of the server's:
-set on its profile page (never shown again) or piped into
-`php artisan assistant:provider-key {assistant} {provider}` (`--forget` removes it).
+An assistant's profile page has a **Models** table: one row per use (conversation, failover, summary)
+and place (everywhere, web chat, Talk, in-world), with a provider and one of the admin's curated
+models. A row for one place wins there over the row for everywhere; a use without a row falls back
+to the owner's own choice, then the app's. A summary without a row uses the conversation's models.
+Only providers with a key, the server's or the assistant's own, can be picked.
+
+Its **Keys** table has one row per provider: the key in use (the assistant's own, the server's, or
+none) and the assistant's own key, masked with a button to show it; an emptied field removes it. A
+key can also be piped into `php artisan assistant:provider-key {assistant} {provider}` (`--forget`
+removes it).
 
 ## OpenSim avatars
 

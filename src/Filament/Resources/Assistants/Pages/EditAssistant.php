@@ -2,11 +2,11 @@
 
 namespace Magicoli\AssistantMcpEngine\Filament\Resources\Assistants\Pages;
 
-use Magicoli\AssistantMcpEngine\Filament\Resources\Assistants\AssistantResource;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
+use Magicoli\AssistantMcpEngine\Filament\Resources\Assistants\AssistantResource;
 
 class EditAssistant extends EditRecord
 {
@@ -30,5 +30,20 @@ class EditAssistant extends EditRecord
     protected function getFormActions(): array
     {
         return [];
+    }
+
+    /**
+     * The form holds some options only: the others (Talk, the Models table) stay as they are.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (array_key_exists('options', $data)) {
+            $data['options'] = array_replace_recursive($this->record->options ?? [], $data['options'] ?? []);
+        }
+
+        return $data;
     }
 }

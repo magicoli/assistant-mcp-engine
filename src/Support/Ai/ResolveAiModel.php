@@ -9,11 +9,11 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Throwable;
 
 /**
- * The AI model of an assistant or user: the Assistant override, else the User override, else the app's
- * designated AssistantAiModelOption::default()/failoverOption(). It replaces
- * settings('ai.default')/settings('ai.model'), whose fallback is the static config('ai.default'). An
- * override is a single AssistantAiModelOption id ('ai.default_option_id'/'ai.failover_option_id'), the
- * shape Chat's per-conversation picker uses.
+ * The AI model of an assistant or user for a use (conversation, failover, summary) on a channel: the
+ * assistant's Models table row for that use and channel, else its row for every channel, else the
+ * User override, else the app's designated AssistantAiModelOption::default()/failoverOption(). A row
+ * and a user override hold a single AssistantAiModelOption id: the assistant's rows live in its
+ * 'ai.models' option, the user's in 'ai.default_option_id'/'ai.failover_option_id'.
  *
  * $user and $assistant are optional explicit overrides: a queued chat turn passes them, since neither
  * auth() nor Filament::getTenant() resolve in a queue worker; elsewhere, omitting them reads the
@@ -21,12 +21,18 @@ use Throwable;
  */
 class ResolveAiModel
 {
+    /** The user-level option of each use; a summary has none. */
+    private const USER_OPTIONS = [
+        'conversation' => 'ai.default_option_id',
+        'failover' => 'ai.failover_option_id',
+    ];
+
     /**
      * @return array{0: ?string, 1: ?string} [provider, model]
      */
-    public static function default(?AssistantUser $user = null, ?Assistant $assistant = null): array
+    public static function default(?AssistantUser $user = null, ?Assistant $assistant = null, ModelScope $scope = ModelScope::All): array
     {
-        [$provider, $model] = self::resolve('ai.default_option_id', AssistantAiModelOption::default(), $user, $assistant);
+        [$provider, $model] = self::resolve(ModelUse::Conversation, $scope, AssistantAiModelOption::default(), $user, $assistant);
 
         // A safety net for "nothing configured yet" (a fresh install, before an admin has
         // curated the list at all) — never for a genuinely missing failover, see below.
@@ -40,11 +46,11 @@ class ResolveAiModel
      * @param  array{0: ?string, 1: ?string}|null  $primary
      * @return array<string, ?string> provider => model
      */
-    public static function chain(?AssistantUser $user = null, ?Assistant $assistant = null, ?array $primary = null): array
+    public static function chain(?AssistantUser $user = null, ?Assistant $assistant = null, ?array $primary = null, ModelScope $scope = ModelScope::All): array
     {
-        [$primaryProvider, $primaryModel] = $primary ?? self::default($user, $assistant);
+        [$primaryProvider, $primaryModel] = $primary ?? self::default($user, $assistant, $scope);
         $providers = [$primaryProvider => $primaryModel];
-        $failover = self::failover($user, $assistant);
+        $failover = self::failover($user, $assistant, $scope);
 
         if ($failover && $failover[0] !== $primaryProvider) {
             $providers[$failover[0]] = $failover[1];
@@ -54,12 +60,26 @@ class ResolveAiModel
     }
 
     /**
+     * The providers that summarise a long conversation: its Summary row, then the failover, else the
+     * conversation's own chain $conversation.
+     *
+     * @param  array<string, ?string>  $conversation  provider => model
+     * @return array<string, ?string> provider => model
+     */
+    public static function summary(array $conversation, ?AssistantUser $user = null, ?Assistant $assistant = null, ModelScope $scope = ModelScope::All): array
+    {
+        [$provider, $model] = self::resolve(ModelUse::Summary, $scope, null, $user, $assistant);
+
+        return $provider !== null ? self::chain($user, $assistant, [$provider, $model], $scope) : $conversation;
+    }
+
+    /**
      * @return array{0: string, 1: ?string}|null [provider, model], or null when nothing is
      *                                           configured anywhere in the cascade — a genuinely optional failover.
      */
-    public static function failover(?AssistantUser $user = null, ?Assistant $assistant = null): ?array
+    public static function failover(?AssistantUser $user = null, ?Assistant $assistant = null, ModelScope $scope = ModelScope::All): ?array
     {
-        [$provider, $model] = self::resolve('ai.failover_option_id', AssistantAiModelOption::failoverOption(), $user, $assistant);
+        [$provider, $model] = self::resolve(ModelUse::Failover, $scope, AssistantAiModelOption::failoverOption(), $user, $assistant);
 
         return $provider !== null ? [$provider, $model] : null;
     }
@@ -67,16 +87,19 @@ class ResolveAiModel
     /**
      * @return array{0: ?string, 1: ?string}
      */
-    private static function resolve(string $optionIdKey, ?AssistantAiModelOption $fallback, ?AssistantUser $user, ?Assistant $assistant): array
+    private static function resolve(ModelUse $use, ModelScope $scope, ?AssistantAiModelOption $fallback, ?AssistantUser $user, ?Assistant $assistant): array
     {
         $assistant ??= self::currentTenant();
         $user ??= auth()->user();
+        $rows = collect($assistant?->option('ai.models', []) ?? [])->where('use', $use->value);
 
-        foreach ([$assistant, $user] as $scope) {
-            if (! $scope || blank($id = $scope->option($optionIdKey))) {
-                continue;
-            }
+        $ids = [
+            $rows->firstWhere('scope', $scope->value)['option_id'] ?? null,
+            $rows->firstWhere('scope', ModelScope::All->value)['option_id'] ?? null,
+            isset(self::USER_OPTIONS[$use->value]) ? $user?->option(self::USER_OPTIONS[$use->value]) : null,
+        ];
 
+        foreach (array_filter($ids, 'filled') as $id) {
             if ($option = AssistantAiModelOption::find($id)) {
                 return [$option->provider, $option->model];
             }

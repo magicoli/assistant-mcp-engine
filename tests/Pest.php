@@ -119,7 +119,7 @@ function twoStepAnthropic(Assistant $assistant, string $tool, array $input = [],
 {
     config(['ai.providers.anthropic.key' => 'anthropic-key']);
     $assistant->update(['options' => array_replace_recursive($assistant->options ?? [], ['ai' => [
-        'default_option_id' => AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id,
+        'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id)],
     ]])]);
     $message = fn (array $content, string $stop): array => [
         'id' => 'msg_'.$stop, 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
@@ -128,4 +128,14 @@ function twoStepAnthropic(Assistant $assistant, string $tool, array $input = [],
     Http::fake(['https://api.anthropic.com/*' => Http::sequence()
         ->push($message([...($before !== '' ? [['type' => 'text', 'text' => $before]] : []), ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => $tool, 'input' => (object) $input]], 'tool_use'))
         ->push($message([['type' => 'text', 'text' => 'Voici les images.']], 'end_turn'))]);
+}
+
+/**
+ * One row of an assistant's Models table ('ai.models').
+ *
+ * @return array{use: string, scope: string, option_id: int}
+ */
+function modelRow(string $use, int $optionId, string $scope = 'all'): array
+{
+    return ['use' => $use, 'scope' => $scope, 'option_id' => $optionId];
 }
