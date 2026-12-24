@@ -4,6 +4,7 @@ namespace Magicoli\AssistantMcpEngine\Models;
 
 use DirectoryTree\ImapEngine\FolderInterface;
 use DirectoryTree\ImapEngine\Laravel\ImapManager;
+use DirectoryTree\ImapEngine\Mailbox;
 use DirectoryTree\ImapEngine\MailboxInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,7 @@ use InvalidArgumentException;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMailAccountFactory;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\MailAccounts\Schemas\MailAccountForm;
+use Throwable;
 
 class AssistantMailAccount extends Model
 {
@@ -90,17 +92,39 @@ class AssistantMailAccount extends Model
     /**
      * mailbox($name) first, not register(): register() rebuilds and overwrites ImapManager's cache entry,
      * which would clobber a test's Imap::fake($name, ...). mailbox() checks that cache first and only
-     * throws when nothing is registered, then the real connection is built.
+     * throws when nothing is registered, then the real connection is built. A kept connection the
+     * server no longer answers on is replaced, so a long-running worker never reuses a dead one.
      */
     public function mailbox(): MailboxInterface
     {
         $manager = app(ImapManager::class);
 
         try {
-            return $manager->mailbox($this->connectionName());
+            $mailbox = $manager->mailbox($this->connectionName());
         } catch (InvalidArgumentException) {
             return $manager->register($this->connectionName(), $this->imapConfig())
                 ->mailbox($this->connectionName());
+        }
+
+        if ($mailbox instanceof Mailbox && $mailbox->connected() && ! $this->answers($mailbox)) {
+            $mailbox->disconnect();
+
+            return $manager->register($this->connectionName(), $this->imapConfig())
+                ->mailbox($this->connectionName());
+        }
+
+        return $mailbox;
+    }
+
+    /** Whether the server still answers on a kept connection: it drops idle sessions on its own. */
+    private function answers(Mailbox $mailbox): bool
+    {
+        try {
+            $mailbox->connection()->noop();
+
+            return true;
+        } catch (Throwable) {
+            return false;
         }
     }
 
