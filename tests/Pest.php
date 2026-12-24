@@ -122,17 +122,36 @@ function callMailTool(string $tool, AssistantMailAccount $account, array $argume
  */
 function twoStepAnthropic(Assistant $assistant, string $tool, array $input = [], string $before = 'The page is scanned. Let me see its images.'): void
 {
+    stepsAnthropic($assistant, [[$before, $tool, $input], ['Voici les images.']]);
+}
+
+/**
+ * Puts the assistant on a fake Anthropic that answers with these steps, in order: each says its text
+ * (none when empty), then calls its tool when it names one.
+ *
+ * @param  list<array{0: string, 1?: string, 2?: array<string, mixed>}>  $steps
+ */
+function stepsAnthropic(Assistant $assistant, array $steps): void
+{
     config(['ai.providers.anthropic.key' => 'anthropic-key']);
     $assistant->update(['options' => array_replace_recursive($assistant->options ?? [], ['ai' => [
         'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id)],
     ]])]);
-    $message = fn (array $content, string $stop): array => [
-        'id' => 'msg_'.$stop, 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
-        'content' => $content, 'stop_reason' => $stop, 'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
-    ];
-    Http::fake(['https://api.anthropic.com/*' => Http::sequence()
-        ->push($message([...($before !== '' ? [['type' => 'text', 'text' => $before]] : []), ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => $tool, 'input' => (object) $input]], 'tool_use'))
-        ->push($message([['type' => 'text', 'text' => 'Voici les images.']], 'end_turn'))]);
+    $sequence = Http::sequence();
+
+    foreach ($steps as $index => $step) {
+        $tool = $step[1] ?? null;
+        $content = [
+            ...($step[0] !== '' ? [['type' => 'text', 'text' => $step[0]]] : []),
+            ...($tool ? [['type' => 'tool_use', 'id' => "toolu_{$index}", 'name' => $tool, 'input' => (object) ($step[2] ?? [])]] : []),
+        ];
+        $sequence->push([
+            'id' => "msg_{$index}", 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
+            'content' => $content, 'stop_reason' => $tool ? 'tool_use' : 'end_turn', 'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
+        ]);
+    }
+
+    Http::fake(['https://api.anthropic.com/*' => $sequence]);
 }
 
 /**

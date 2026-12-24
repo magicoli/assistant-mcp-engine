@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Events\StepCompleted;
+use Laravel\Ai\Responses\Data\Step;
 
 /**
  * Sends, once per in-world turn, the text the agent wrote before its tools: the person hears from the
@@ -48,6 +49,22 @@ final class FirstLine
         if (! self::saidBy($event->response->toolCalls, $line)) {
             ($this->send)($line);
         }
+    }
+
+    /**
+     * The step whose line the person got at once: the first that calls tools after saying something.
+     *
+     * @param  iterable<int, Step>  $steps
+     */
+    public static function sentStep(iterable $steps): ?int
+    {
+        foreach ($steps as $index => $step) {
+            if ($step->toolCalls !== [] && trim(str_replace(['%not_for_me%', '%quit%'], '', InWorldMessage::withoutHeader($step->text))) !== '') {
+                return $index;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -564,6 +564,32 @@ describe('the first line', function () {
             && str_contains((string) $prompt->agent->instructions(), 'tell the person first with the chat or IM tool'));
     });
 
+    test('a last step that is only a tool record: the step before answers, never twice', function (bool $lines, array $expected) {
+        [$avatar, $token] = connectedAvatar();
+        stepsAnthropic($avatar->assistant, [
+            ['Je regarde.', 'get_status'],
+            ['Voici mon plan. Je rédige les trois ?', 'get_status'],
+            ['⟦tools used: get_status()⟧'],
+        ]);
+
+        $texts = $lines
+            ? collect(streamInWorld($avatar, $token))->map(fn (array $line): string => $line['text'] ?? $line['reply'])->all()
+            : [postInWorld($avatar, $token)->json('reply')];
+
+        expect($texts)->toBe($expected);
+    })->with([
+        'JSON' => [false, ['Voici mon plan. Je rédige les trois ?']],
+        'lines' => [true, ['Je regarde.', 'Voici mon plan. Je rédige les trois ?']],
+    ]);
+
+    test('a last step that is only a tool record after the first line: nothing is said twice', function () {
+        [$avatar, $token] = connectedAvatar();
+        stepsAnthropic($avatar->assistant, [['Je regarde.', 'get_status'], ['⟦tools used: get_status()⟧']]);
+
+        expect(collect(streamInWorld($avatar, $token))->map(fn (array $line): string => $line['text'] ?? $line['reply'])->all())
+            ->toBe(['Je regarde.', '']);
+    });
+
     test('a connector that does not ask for lines gets one JSON answer', function () {
         [$avatar, $token] = connectedAvatar();
         twoStepAnthropic($avatar->assistant, 'get_status');

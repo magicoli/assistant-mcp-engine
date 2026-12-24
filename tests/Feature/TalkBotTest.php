@@ -16,6 +16,7 @@ use Magicoli\AssistantMcpEngine\Filament\App\Pages\Chat;
 use Magicoli\AssistantMcpEngine\Jobs\TalkTurn;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Models\AssistantMcpServer;
 use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
 use Magicoli\AssistantMcpEngine\Support\Talk\TalkRoom;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
@@ -442,5 +443,25 @@ describe('assistant:talk command', function () {
 
         $this->artisan('assistant:talk', ['assistant' => 'designer', 'nextcloud-user' => 'oli', 'user' => $this->owner->email])->assertFailed();
         putenv('TALK_BOT_SECRET');
+    });
+});
+
+describe('a turn whose last step is only a tool record', function () {
+    beforeEach(fn () => config(['ai.conversations.generate_title' => false]));
+
+    test('delivers the answer of the step before, and the thread keeps it', function () {
+        AssistantMcpServer::create(['assistant_id' => $this->pam->id, 'name' => 'snap', 'url' => 'http://snap.test/mcp']);
+        fakeConnector('http://snap.test/mcp');
+        stepsAnthropic($this->pam, [
+            ['Je regarde.', 'snap_get_status'],
+            ['Voici mon plan en trois articles. Je rédige les trois ?', 'snap_get_status'],
+            ['⟦tools used: snap_get_status()⟧'],
+        ]);
+        Http::fake(['cloud.test/ocs/v2.php/apps/spreed/api/v1/bot/*' => Http::response(['ocs' => ['data' => []]], 201)]);
+
+        (new TalkTurn($this->pam->id, 'room1', 'Un plan ?', 1))->handle();
+
+        Http::assertSent(fn (HttpRequest $request): bool => ($request['message'] ?? null) === 'Voici mon plan en trois articles. Je rédige les trois ?');
+        expect(DB::table('agent_conversation_messages')->where('role', 'assistant')->value('content'))->toBe('Voici mon plan en trois articles. Je rédige les trois ?');
     });
 });

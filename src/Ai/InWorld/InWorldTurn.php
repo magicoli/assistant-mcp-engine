@@ -21,6 +21,7 @@ use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
 use Magicoli\AssistantMcpEngine\Support\Ai\ProviderFailures;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
+use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Throwable;
 
@@ -136,7 +137,8 @@ class InWorldTurn
         $conversation->update(['conversation_id' => $agent->currentConversation()]);
         $thread?->adopt($agent->currentConversation());
 
-        $reply = $this->alreadySent($response) ? '' : InWorldMessage::withoutHeader((string) $response->text);
+        $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response, $firstLine ? FirstLine::sentStep($response->steps) : null));
+        $reply = $this->alreadySent($response, $reply) ? '' : $reply;
 
         return $this->result($reply, $clock->toolsClosed() ? 'late' : 'ok', $conversation, $clock);
     }
@@ -231,10 +233,8 @@ class InWorldTurn
     }
 
     /** The reply was already sent in-world, word for word, by one of the turn's own tool calls. */
-    private function alreadySent(AgentResponse $response): bool
+    private function alreadySent(AgentResponse $response, string $reply): bool
     {
-        $reply = InWorldMessage::withoutHeader((string) $response->text);
-
         return trim(str_replace(['%not_for_me%', '%quit%'], '', $reply)) !== '' && FirstLine::saidBy($response->toolCalls, $reply);
     }
 

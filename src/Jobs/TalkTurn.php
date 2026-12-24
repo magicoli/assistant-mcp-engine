@@ -111,7 +111,7 @@ class TalkTurn implements ShouldQueue
         // Where this Talk conversation last wrote, for the record; the thread itself is the main one.
         $link->update(['conversation_id' => $response->conversationId ?? $link->conversation_id]);
 
-        $bot->send($this->token, ToolRecord::strip((string) $response->text) ?: __('talk.empty_answer', locale: $user->locale), $this->quoteIfOvertaken($bot));
+        $bot->send($this->token, ToolRecord::answer($response) ?: __('talk.empty_answer', locale: $user->locale), $this->quoteIfOvertaken($bot));
     }
 
     /** The user the assistant's Talk bot speaks for, the host app's own model. */

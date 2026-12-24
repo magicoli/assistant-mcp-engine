@@ -15,10 +15,11 @@ use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTool;
 
 /**
  * laravel/ai's store, whose history keeps the text of a past turn but not the tools it used: here a
- * completed turn's reply ends with a short record of its tool calls and of the pages its provider read,
- * so the model knows what it really did and read. A turn that was not streamed keeps the reply it gave,
- * without the text of its earlier steps, and a record the model wrote itself is never kept. A stored
- * tool result too large for the model is replayed as a short note, so an old conversation heals.
+ * completed turn's reply starts with a short record of its tool calls and of the pages its provider
+ * read, so the model knows what it really did and read. A turn that was not streamed keeps the reply
+ * it gave (see ToolRecord::answer), without the text of its earlier steps, and a record the model
+ * wrote itself is never kept. A stored tool result too large for the model is replayed as a short
+ * note, so an old conversation heals.
  */
 class RecordingConversationStore extends DatabaseConversationStore
 {
@@ -29,10 +30,8 @@ class RecordingConversationStore extends DatabaseConversationStore
 
     protected function contentFor(AgentResponse $response, Collection $steps): string
     {
-        $content = $response instanceof StreamedAgentResponse ? parent::contentFor($response, $steps) : $response->text;
-
-        // A record the model wrote itself, imitating its history: the real one is added when replayed.
-        return ToolRecord::strip($content);
+        // A record the model wrote itself, imitating its history, is dropped: the real one is added when replayed.
+        return $response instanceof StreamedAgentResponse ? ToolRecord::strip(parent::contentFor($response, $steps)) : ToolRecord::answer($response);
     }
 
     protected function assistantTurnFrom(object $record): array
@@ -48,7 +47,8 @@ class RecordingConversationStore extends DatabaseConversationStore
             $message = $messages[$index];
 
             if ($message instanceof AssistantMessage && $message->replayBlocks === []) {
-                $messages[$index] = new AssistantMessage(trim($message->content."\n\n".$line), $message->toolCalls, [], $message->replayBlocksProvider);
+                // Before the reply: a past turn ends with its words, the way the model should end its own.
+                $messages[$index] = new AssistantMessage(trim($line."\n\n".$message->content), $message->toolCalls, [], $message->replayBlocksProvider);
 
                 return $messages;
             }

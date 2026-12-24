@@ -104,7 +104,7 @@ describe('the main thread', function () {
 });
 
 describe('the history the model gets', function () {
-    test('keeps a short record of the tools a past turn used, and of the pages it read', function () {
+    test('keeps a short record of the tools a past turn used, and of the pages it read, before its reply', function () {
         $id = app(ConversationStore::class)->storeConversation(null, null, 'Test');
         $row = fn (string $role, string $content, array $steps = []): array => [
             'id' => (string) str()->uuid(), 'conversation_id' => $id, 'agent' => PersonalAssistant::class, 'role' => $role,
@@ -121,6 +121,7 @@ describe('the history the model gets', function () {
         $reply = collect(app(ConversationStore::class)->getLatestConversationMessages($id, 10))
             ->first(fn ($message): bool => $message instanceof AssistantMessage);
 
-        expect($reply->content)->toContain('Fait.', 'create_memory', 'web_fetch', 'https://news.ycombinator.com/');
+        expect($reply->content)->toContain('create_memory', 'web_fetch', 'https://news.ycombinator.com/')
+            ->toStartWith('⟦tools used')->toEndWith('Fait.');
     });
 });
