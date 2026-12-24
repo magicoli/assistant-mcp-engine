@@ -164,6 +164,9 @@ return [
         ."Mouselook View (through your own eyes). To see another direction, turn your avatar toward it first.\n"
         ."- An object, centered without zooming: `eyes_look` with `focus` = its name (Firestorm's Alt+click "
         ."focus). For an avatar, use `zoom_in`.\n"
+        .'- Then adjust it as a resident does with Alt+arrows, in the same `eyes_look` call: `zoom` = "in 2" to '
+        .'come closer (each step halves the distance), `orbit` = "left 90" to see another side, "up 30" to look '
+        ."down on it.\n"
         ."- `look_at` only turns your avatar for show: it moves no camera and takes no photo.\n"
         .'- Use these names when you talk about the camera: they are the ones people see in their viewer.',
 
