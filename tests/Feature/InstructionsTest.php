@@ -60,7 +60,7 @@ test('in-world, looking is a reflex with the viewer\'s own camera: Zoom In on so
     $assistant = $avatar->assistant;
     $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
 
-    expect($inWorld)->toContain('Your eyes are your own viewer\'s camera', 'open the photo with `read_file`', '`zoom_in` = its name', 'Firestorm\'s Zoom In', '`view` = Rear View', 'Mouselook View', 'An object, centered without zooming: `eyes_look` with `focus` = its name', '`zoom` = "in 2"', '`orbit` = "left 90"', '`look_at` only turns your avatar for show', '`avatars_nearby`', 'the ones people see in their viewer')
+    expect($inWorld)->toContain('Your eyes are your own viewer\'s camera', 'open the photo with `read_file`', '`zoom_in` = its name', 'Firestorm\'s Zoom In', '`view` = Rear View', 'Mouselook View', 'An object, centered without zooming: `eyes_look` with `focus` = its name', 'For a face close-up or a selfie: `eyes_look` with `view` = Selfie View', '`zoom` = "in 2"', '`orbit` = "left 90"', '`look_at` only turns your avatar for show', '`avatars_nearby`', 'the ones people see in their viewer')
         ->not->toContain('`angle`', '`target`')
         ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('`eyes_look`');
 });

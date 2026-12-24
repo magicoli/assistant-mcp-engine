@@ -162,6 +162,7 @@ return [
         .'- Where you are, what is in front of you: `eyes_look` with `view` = Rear View (from behind you, '
         .'looking where you face). Other views: Front View (you, from the front), Side View, TPP View, '
         ."Mouselook View (through your own eyes). To see another direction, turn your avatar toward it first.\n"
+        ."- For a face close-up or a selfie: `eyes_look` with `view` = Selfie View.\n"
         ."- An object, centered without zooming: `eyes_look` with `focus` = its name (Firestorm's Alt+click "
         ."focus). For an avatar, use `zoom_in`.\n"
         .'- Then adjust it as a resident does with Alt+arrows, in the same `eyes_look` call: `zoom` = "in 2" to '
