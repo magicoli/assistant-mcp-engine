@@ -42,11 +42,11 @@ const CONNECTOR_TOOLS = ['get_status', 'avatars_nearby', 'chat', 'walk_to', 'pri
  */
 /**
  * A fake MCP server at $url with CONNECTOR_TOOLS; a call answers with $callContent when given, else a
- * text naming the call.
+ * text naming the call. With $discovery, it speaks the 2026 protocol (server/discover) instead of 2025.
  */
-function fakeConnector(string $url, ?array $callContent = null): void
+function fakeConnector(string $url, ?array $callContent = null, bool $discovery = false): void
 {
-    Http::fake([$url => function (Request $request) use ($callContent) {
+    Http::fake([$url => function (Request $request) use ($callContent, $discovery) {
         $message = $request->data();
         $id = $message['id'] ?? null;
 
@@ -56,6 +56,11 @@ function fakeConnector(string $url, ?array $callContent = null): void
                 'capabilities' => ['tools' => (object) []],
                 'serverInfo' => ['name' => 'fake-connector', 'version' => '1'],
             ],
+            'server/discover' => $discovery ? [
+                'supportedVersions' => ['2026-07-28'],
+                'capabilities' => ['tools' => (object) []],
+                '_meta' => ['io.modelcontextprotocol/serverInfo' => ['name' => 'fake-connector', 'version' => '1']],
+            ] : null,
             'tools/list' => ['tools' => array_map(fn (string $name): array => [
                 'name' => $name,
                 'description' => "Does {$name}.",

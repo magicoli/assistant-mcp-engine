@@ -15,15 +15,15 @@ use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
 /**
  * The handler links a connector call carries after a turn on $prompt, with $history before it:
- * null when the call carries none.
+ * null when the call carries none. With $discovery, the connector speaks the 2026 protocol.
  *
  * @param  list<Message>  $history
  * @return list<string>|null
  */
-function handlerLinksSent(User $user, Assistant $assistant, array $history, string $prompt): ?array
+function handlerLinksSent(User $user, Assistant $assistant, array $history, string $prompt, bool $discovery = false): ?array
 {
     AssistantAvatar::factory()->for($assistant)->create(['connector_url' => 'http://connector.test/mcp']);
-    fakeConnector('http://connector.test/mcp');
+    fakeConnector('http://connector.test/mcp', discovery: $discovery);
 
     $agent = new class($user, $assistant) extends PersonalAssistant
     {
@@ -47,12 +47,12 @@ function handlerLinksSent(User $user, Assistant $assistant, array $history, stri
 }
 
 describe('owner links', function () {
-    test('a link the owner writes in Talk goes to the connector as a handler link', function () {
+    test('a link the owner writes in Talk goes to the connector as a handler link', function (bool $discovery) {
         [$owner, $assistant] = assistantWithOwner();
 
-        expect(handlerLinksSent($owner, $assistant, [new Message('user', 'Tu connais https://example.net ?')], '[talk] Lis https://example.org/article?id=3.'))
+        expect(handlerLinksSent($owner, $assistant, [new Message('user', 'Tu connais https://example.net ?')], '[talk] Lis https://example.org/article?id=3.', $discovery))
             ->toBe(['https://example.net', 'https://example.org/article?id=3']);
-    });
+    })->with(['2025 protocol' => false, '2026 protocol' => true]);
 
     test('a link found in a mail or quoted from a page never does', function () {
         [$owner, $assistant] = assistantWithOwner();

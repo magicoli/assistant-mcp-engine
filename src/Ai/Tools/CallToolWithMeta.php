@@ -20,6 +20,7 @@ class CallToolWithMeta extends CallTool
     /** @return array<string, mixed> */
     public function params(): array
     {
-        return [...parent::params(), '_meta' => (object) $this->meta];
+        // An array: the protocol merges its own keys into it on the 2026 handshake.
+        return [...parent::params(), '_meta' => $this->meta];
     }
 }
