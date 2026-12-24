@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\AssistantCamera;
 use Throwable;
 
 /**
@@ -25,6 +26,9 @@ class ViewerEyes
     /** The prefix of an announced viewer's id, followed by its avatar's id. */
     public const ANNOUNCED = 'avatar-';
 
+    /** The viewer id prefix of a shared camera. */
+    public const CAMERA = 'camera-';
+
     /**
      * The viewer of this avatar, matched by its in-world name.
      *
@@ -39,7 +43,7 @@ class ViewerEyes
 
     /**
      * The viewers this user may see and drive: every one for an app administrator, otherwise those of
-     * the avatars of the assistants they administer.
+     * the avatars of the assistants they administer and the cameras they own or those assistants use.
      *
      * @return list<array{id: string, name: string, who: string, self?: bool}>
      */
@@ -54,7 +58,13 @@ class ViewerEyes
                 ->map(fn (AssistantAvatar $avatar): ?string => $this->viewerFor($avatar)['id'] ?? null)
                 ->filter()
                 ->all();
-            $viewers = array_filter($viewers, fn (array $viewer): bool => in_array($viewer['id'] ?? null, $ids, true));
+            $cameras = AssistantCamera::query()
+                ->where(fn ($query) => $query->where('owner_id', $user->getAuthIdentifier())
+                    ->orWhereHas('assistants', fn ($query) => $query->administeredBy($user)))
+                ->pluck('id')
+                ->map(fn (int $id): string => self::CAMERA.$id)
+                ->all();
+            $viewers = array_filter($viewers, fn (array $viewer): bool => in_array($viewer['id'] ?? null, [...$ids, ...$cameras], true));
         }
 
         return array_values($viewers);
@@ -76,7 +86,7 @@ class ViewerEyes
     /** The host:port of an announced viewer's live view, for the web server; null for the eyes host's. */
     public function upstream(string $viewer): ?string
     {
-        return $this->announcedAvatar($viewer)?->viewer['live'] ?? null;
+        return $this->announcedSource($viewer)?->viewer['live'] ?? null;
     }
 
     /**
@@ -86,9 +96,9 @@ class ViewerEyes
      */
     public function commandsFor(string $viewer): array
     {
-        $avatar = $this->announcedAvatar($viewer);
+        $source = $this->announcedSource($viewer);
 
-        return $avatar ? array_values((array) ($avatar->viewer['commands'] ?? [])) : $this->commands();
+        return $source ? array_values((array) ($source->viewer['commands'] ?? [])) : $this->commands();
     }
 
     /** @return array<int, array{id: string, name: string}> */
@@ -106,8 +116,8 @@ class ViewerEyes
     /** Sends a command to the viewer's HUD; returns the error, or null once sent. */
     public function say(string $viewer, string $command): ?string
     {
-        if ($avatar = $this->announcedAvatar($viewer)) {
-            return $this->sayAt((array) $avatar->viewer, $command);
+        if ($source = $this->announcedSource($viewer)) {
+            return $this->sayAt((array) $source->viewer, $command);
         }
 
         $base = 'v/'.rawurlencode($viewer).'/';
@@ -139,35 +149,38 @@ class ViewerEyes
     }
 
     /**
-     * The viewers announced lately, as the eyes host lists its own.
+     * The viewers announced lately (avatars', then shared cameras'), as the eyes host lists its own.
      *
      * @return list<array{id: string, name: string, who: string, self: bool}>
      */
     private function announced(): array
     {
-        return AssistantAvatar::query()
-            ->where('enabled', true)
-            ->where('viewer_seen_at', '>=', now()->subSeconds((int) config('assistant-mcp-engine.eyes.announce_ttl')))
-            ->orderBy('id')
-            ->get()
-            ->map(fn (AssistantAvatar $avatar): array => [
-                'id' => self::ANNOUNCED.$avatar->getKey(),
-                'name' => $avatar->viewer['name'] ?? $avatar->full_name,
-                'who' => str_replace(' ', '-', $avatar->full_name),
-                'self' => (bool) ($avatar->viewer['self'] ?? false),
-            ])
-            ->all();
+        $since = now()->subSeconds((int) config('assistant-mcp-engine.eyes.announce_ttl'));
+        $entry = fn (string $id, ?array $viewer, string $name): array => [
+            'id' => $id,
+            'name' => $viewer['name'] ?? $name,
+            'who' => str_replace(' ', '-', $name),
+            'self' => (bool) ($viewer['self'] ?? false),
+        ];
+
+        return [
+            ...AssistantAvatar::query()->where('enabled', true)->where('viewer_seen_at', '>=', $since)->orderBy('id')->get()
+                ->map(fn (AssistantAvatar $avatar): array => $entry(self::ANNOUNCED.$avatar->getKey(), $avatar->viewer, $avatar->full_name))->all(),
+            ...AssistantCamera::query()->where('viewer_seen_at', '>=', $since)->orderBy('id')->get()
+                ->map(fn (AssistantCamera $camera): array => $entry(self::CAMERA.$camera->getKey(), $camera->viewer, $camera->name))->all(),
+        ];
     }
 
-    private function announcedAvatar(string $viewer): ?AssistantAvatar
+    /** The avatar or shared camera behind an announced viewer id, while its announcement holds. */
+    private function announcedSource(string $viewer): AssistantAvatar|AssistantCamera|null
     {
-        if (! str_starts_with($viewer, self::ANNOUNCED) || ! ctype_digit($id = substr($viewer, strlen(self::ANNOUNCED)))) {
-            return null;
-        }
+        $source = match (true) {
+            (bool) preg_match('/^'.self::ANNOUNCED.'(\d+)$/', $viewer, $match) => AssistantAvatar::query()->where('enabled', true)->find((int) $match[1]),
+            (bool) preg_match('/^'.self::CAMERA.'(\d+)$/', $viewer, $match) => AssistantCamera::query()->find((int) $match[1]),
+            default => null,
+        };
 
-        $avatar = AssistantAvatar::query()->find((int) $id);
-
-        return $avatar && $avatar->enabled && $avatar->viewer_seen_at?->gte(now()->subSeconds((int) config('assistant-mcp-engine.eyes.announce_ttl'))) ? $avatar : null;
+        return $source?->viewer_seen_at?->gte(now()->subSeconds((int) config('assistant-mcp-engine.eyes.announce_ttl'))) ? $source : null;
     }
 
     /**

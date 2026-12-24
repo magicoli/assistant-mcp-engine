@@ -19,6 +19,7 @@ use Magicoli\AssistantMcpEngine\Console\AssistantNextcloudCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantProviderKeyCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
+use Magicoli\AssistantMcpEngine\Console\CameraCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
@@ -98,12 +99,13 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_23_100000_add_token_type_to_assistant_mcp_servers_table',
                 '2026_12_23_120000_move_assistant_models_to_rows',
                 '2026_12_24_100000_add_viewer_to_assistant_avatars_table',
+                '2026_12_24_120000_create_assistant_cameras_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
             ->hasRoute('channels')
             ->hasRoute('web')
-            ->hasCommands([AvatarTokenCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class]);
+            ->hasCommands([AvatarTokenCommand::class, CameraCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class]);
     }
 
     /**

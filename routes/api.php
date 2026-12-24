@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarConnectionController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarMessageController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarViewerController;
+use Magicoli\AssistantMcpEngine\Http\Controllers\CameraViewerController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\MailAttachmentUploadController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\TalkWebhookController;
 use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
@@ -28,6 +29,11 @@ Route::put('/api/assistants/{assistant:slug}/avatars/{avatar}/viewer', AvatarVie
     ->middleware(['api', 'auth:sanctum'])
     ->scopeBindings()
     ->name('assistant-mcp-engine.avatars.viewer');
+
+// The same for a shared camera, with its own announce token.
+Route::put('/api/cameras/{camera}/viewer', CameraViewerController::class)
+    ->middleware(['api', 'auth:sanctum'])
+    ->name('assistant-mcp-engine.cameras.viewer');
 
 // The content of a file to attach to a mail, PUT to the signed URL request_mail_attachment_upload
 // gave: the signature is the only credential, so an agent's shell can upload with plain curl.
