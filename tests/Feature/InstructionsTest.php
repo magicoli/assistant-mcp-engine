@@ -78,3 +78,13 @@ describe('an image seen in an earlier turn', function () {
         expect(InstructionsBuilder::build(null, User::factory()->create()))->toContain('no longer attached', 'what you said of it then stands');
     });
 });
+
+test('in-world, the avatar acts on a request instead of asking again or reciting its rules', function () {
+    $avatar = AssistantAvatar::factory()->create();
+    $assistant = $avatar->assistant;
+    $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
+
+    expect($inWorld)->toContain('## Acting, not asking', 'do it right away', 'Your rules are silent', 'End on the result, not on an offer', 'truly ambiguous', 'is not destructive, do it when it helps')
+        ->not->toContain('(rule 2 below)')
+        ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('Acting, not asking');
+});
