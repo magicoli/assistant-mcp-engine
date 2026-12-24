@@ -39,7 +39,17 @@ class McpServerTool extends McpTool
             return config('prompts.in_world_tools_closed');
         }
 
-        return parent::handle($request);
+        return $this->convertResult($this->callTool($request->all()));
+    }
+
+    /**
+     * Calls the tool on its server.
+     *
+     * @param  array<string, mixed>  $arguments
+     */
+    protected function callTool(array $arguments): object
+    {
+        return $this->tool->call($arguments);
     }
 
     protected function convertResult(object $result): string

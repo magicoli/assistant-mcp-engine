@@ -35,6 +35,7 @@ use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantProviderKeys;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
+use Magicoli\AssistantMcpEngine\Support\OwnerLinks;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Stringable;
 
@@ -157,21 +158,37 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     protected array $webFetchProviders = [];
 
     /**
+     * The links the assistant's owner gave in this conversation, which its avatars' connectors
+     * open like the links their handler writes in-world (see AvatarTool).
+     *
+     * @var list<string>
+     */
+    protected array $ownerLinks = [];
+
+    /**
      * Lets this turn fetch web pages on the assistant's always-allowed domains and on the
-     * domains of links the person wrote in this conversation — their own messages and this
-     * prompt, never a tool result, a mail or a page — when every provider of the turn
-     * enforces that list. See WebFetchAccess.
+     * domains of links the person gave in this conversation — written in their own messages and
+     * this prompt, or the one link the assistant showed when this prompt is a short yes, never
+     * a tool result, a mail or a page — when every provider of the turn enforces that list. See
+     * WebFetchAccess. When the person is the assistant's owner, its avatars may open those links.
      *
      * @param  list<string>  $providers
      */
     public function allowWebFetch(string $prompt, array $providers): static
     {
-        $ownWords = collect($this->messages())
+        $messages = collect($this->messages());
+        $ownWords = $messages
             ->filter(fn (Message $message): bool => $message->role === MessageRole::User)
             ->map(fn (Message $message): ?string => $message->content)
             ->push($prompt);
+        $lastAnswer = $messages->last(fn (Message $message): bool => $message->role === MessageRole::Assistant)?->content;
+        $links = OwnerLinks::from($ownWords, $lastAnswer, $prompt);
 
-        return $this->allowWebFetchOn(WebFetchAccess::domains($ownWords), $providers);
+        $assistant = $this->chatAssistant ?? Filament::getTenant();
+        $user = $this->chatUser ?? auth()->user();
+        $this->ownerLinks = $user && $assistant?->isOwnedBy($user) ? $links : [];
+
+        return $this->allowWebFetchOn(WebFetchAccess::domains($links), $providers);
     }
 
     /**
@@ -240,7 +257,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         )
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
             ->values()
-            ->merge(AvatarTools::for($assistant))
+            ->merge(AvatarTools::for($assistant, $this->ownerLinks))
             ->merge($this->inWorld && ! $this->inWorld->fromHandler ? [] : McpServerTools::for($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
             ->filter()

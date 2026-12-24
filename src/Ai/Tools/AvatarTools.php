@@ -16,9 +16,10 @@ use Throwable;
 class AvatarTools
 {
     /**
+     * @param  list<string>  $handlerUrls  the links the assistant's owner gave in the conversation (see AvatarTool)
      * @return array<int, AvatarTool>
      */
-    public static function for(?Assistant $assistant): array
+    public static function for(?Assistant $assistant, array $handlerUrls = []): array
     {
         if (! $assistant) {
             return [];
@@ -28,17 +29,19 @@ class AvatarTools
         $prefixed = $avatars->count() > 1;
 
         return $avatars
-            ->flatMap(fn (AssistantAvatar $avatar): array => static::forAvatar($avatar, $prefixed))
+            ->flatMap(fn (AssistantAvatar $avatar): array => static::forAvatar($avatar, $prefixed, $handlerUrls))
             ->all();
     }
 
     /**
+     * @param  list<string>  $handlerUrls
      * @return array<int, AvatarTool>
      */
-    public static function forAvatar(AssistantAvatar $avatar, bool $prefixed = false): array
+    public static function forAvatar(AssistantAvatar $avatar, bool $prefixed = false, array $handlerUrls = []): array
     {
         try {
-            $tools = $avatar->mcpClient()->tools();
+            $client = $avatar->mcpClient();
+            $tools = $client->tools();
         } catch (Throwable $exception) {
             Log::warning("Avatar {$avatar->getKey()}: connector unreachable, its tools are left out.", [
                 'exception' => $exception::class,
@@ -53,6 +56,8 @@ class AvatarTools
                 $tool,
                 $prefixed ? $avatar->toolPrefix() : '',
                 $prefixed ? $avatar->label : null,
+                $client,
+                $handlerUrls,
             ))
             ->values()
             ->all();

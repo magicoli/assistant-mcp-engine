@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Laravel\Mcp\Client;
+use Laravel\Mcp\Client\Transport\HttpTransport;
 use Laravel\Mcp\Facades\Mcp;
+use Magicoli\AssistantMcpEngine\Ai\Tools\ConnectorClient;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantAvatarFactory;
 
 /**
@@ -131,15 +132,15 @@ class AssistantAvatar extends Model
      * The MCP client of the avatar's connector. Registered by name, so a serialized tool carries the
      * name only, never the token, and rebuilt on each call, so a settings change applies at once.
      */
-    public function mcpClient(): Client
+    public function mcpClient(): ConnectorClient
     {
         $name = "assistant-avatar-{$this->getKey()}";
         $url = $this->connector_url;
         $token = $this->connector_token;
 
-        Mcp::registerClient($name, function () use ($url, $token): Client {
+        Mcp::registerClient($name, function () use ($url, $token): ConnectorClient {
             // A teleport or a walk can take a while to answer.
-            $client = Client::web($url)->withTimeout(60);
+            $client = (new ConnectorClient(new HttpTransport($url)))->withTimeout(60);
 
             return filled($token) ? $client->withToken($token) : $client;
         });
