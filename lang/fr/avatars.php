@@ -46,6 +46,18 @@ return [
         'failed_provider_overloaded' => 'Pardon, mon fournisseur d\'IA est surchargé en ce moment. Je reprends ton message à ton prochain mot.',
         'failed_auth_failed' => 'Pardon, mon fournisseur d\'IA a refusé ma clé : il faut la vérifier dans mes réglages.',
     ],
+    'outage' => [
+        'reasons' => [
+            'credit' => "crédit épuisé",
+            'access' => "accès refusé",
+            'model' => "modèle indisponible",
+            'quota' => "quota atteint",
+        ],
+        'to_others' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (:reason). :handler est prévenu.",
+        'to_handler' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (:reason). Je te préviens dès que ça repart.",
+        'alert' => "Alerte : mon fournisseur d'IA refuse mes réponses depuis :since UTC (:reason). Son message : « :words ». Je dis aux gens que je ne peux pas répondre pour l'instant, et je te préviens quand ça repart.",
+        'back' => "C'est reparti : mon fournisseur d'IA répond de nouveau.",
+    ],
     'tasks' => [
         'failed' => "Désolée, j'ai dû arrêter la tâche « :brief » avant la fin. Je t'en dis plus quand tu m'écris.",
     ],

@@ -257,7 +257,7 @@ describe('the in-world turn', function () {
 
         $avatar->assistant->owner->update(['locale' => 'fr']);
 
-        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['reply' => __('avatars.in_world.failed_insufficient_credits', locale: 'fr'), 'status' => 'failed']);
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['reply' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (crédit épuisé). Je te préviens dès que ça repart.", 'status' => 'failed']);
         postInWorld($avatar, $token, ['conversation' => 'im-other', 'sender' => ['name' => 'Bob Visitor', 'id' => '99999999-2222-3333-4444-555555555555']])
             ->assertJson(['reply' => __('avatars.in_world.failed'), 'status' => 'failed']);
 
@@ -279,11 +279,38 @@ describe('the in-world turn', function () {
         $avatar->assistant->owner->update(['locale' => 'fr']);
 
         postInWorld($avatar, $token, ['sender' => ['handler' => true]])
-            ->assertJson(['reply' => __('avatars.in_world.failed_insufficient_credits', locale: 'fr'), 'status' => 'failed']);
+            ->assertJson(['reply' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (crédit épuisé). Je te préviens dès que ça repart.", 'status' => 'failed']);
 
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => ($context['provider'] ?? null) === 'anthropic'
             && str_contains($context['answer'], 'credit balance is too low'));
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains($context['answer'] ?? '', 'upstream returned 503'));
+    });
+
+    test('a provider outage: a true line to the person, one alert to the handler, and word when it works again', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['ai.providers.anthropic.key' => 'anthropic-key']);
+        $avatar->assistant->update(['options' => ['ai' => [
+            'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5'])->id)],
+        ]]]);
+        $avatar->assistant->owner->update(['locale' => 'fr']);
+        $ok = ['id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
+            'content' => [['type' => 'text', 'text' => 'Bonjour.']], 'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 40, 'output_tokens' => 3]];
+        $credit = ['type' => 'error', 'error' => ['type' => 'billing_error', 'message' => 'Your credit balance is too low.']];
+        Http::fake(['https://api.anthropic.com/*' => Http::sequence()->push($ok)->push($credit, 402)->push($credit, 402)->push($ok)]);
+        $visitor = ['conversation' => 'im-other', 'sender' => ['name' => 'Bob Visitor', 'id' => '99999999-2222-3333-4444-555555555555']];
+        $ims = fn (string $words): int => collect(Http::recorded())->filter(fn ($pair): bool => ($pair[0]->data()['params']['name'] ?? null) === 'send_instant_message'
+            && ($pair[0]->data()['params']['arguments']['agentId'] ?? null) === '11111111-2222-3333-4444-555555555555'
+            && str_contains($pair[0]->data()['params']['arguments']['message'] ?? '', $words))->count();
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['status' => 'ok']);
+        postInWorld($avatar, $token, $visitor)->assertJson(['reply' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (crédit épuisé). Gudule est prévenu.", 'status' => 'failed']);
+        postInWorld($avatar, $token, $visitor)->assertJson(['status' => 'failed']);
+
+        expect($ims("Alerte : mon fournisseur d'IA refuse mes réponses depuis"))->toBe(1)
+            ->and($ims('Your credit balance is too low.'))->toBe(1);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['status' => 'ok']);
+        expect($ims("C'est reparti : mon fournisseur d'IA répond de nouveau."))->toBe(1);
     });
 
     test('asks for a bounded answer, so a provider does not hold credit for its longest one', function () {

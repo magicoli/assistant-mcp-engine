@@ -46,6 +46,18 @@ return [
         'failed_provider_overloaded' => 'Sorry, my AI provider is overloaded right now. I will take your message again at your next word.',
         'failed_auth_failed' => 'Sorry, my AI provider refused my key: it needs checking in my settings.',
     ],
+    'outage' => [
+        'reasons' => [
+            'credit' => "out of credit",
+            'access' => "access refused",
+            'model' => "model unavailable",
+            'quota' => "quota reached",
+        ],
+        'to_others' => "My AI provider is refusing my answers for now (:reason). :handler has been told.",
+        'to_handler' => "My AI provider is refusing my answers for now (:reason). I'll tell you as soon as it works again.",
+        'alert' => "Alert: my AI provider has been refusing my answers since :since UTC (:reason). Its message: \":words\". I tell people I can't answer for now, and I'll tell you when it works again.",
+        'back' => "Back to normal: my AI provider answers again.",
+    ],
     'tasks' => [
         'failed' => "Sorry, I had to stop the task « :brief » before the end. I'll tell you more when you write to me.",
     ],

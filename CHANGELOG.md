@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: a provider outage in-world (credit, access, model, quota) gets a true line to the person, one alert to the handler (in-world IM, and Talk) with the provider's words, and word when it works again; the OpenSim connector's own wording
 - feat: a visitor's instructions: the assistant's text, "For visitors" (new field) and the grid's rules, never the owner's notes, memories or skills
 - feat: `assistant:conversation-summary <assistant> [--avatar= --key=] [--file=]` sets the summary a conversation starts from, to carry one over from another harness
 - feat: web search per assistant (Web tab), through the AI provider, never for a visitor

@@ -22,6 +22,7 @@ use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
 use Magicoli\AssistantMcpEngine\Support\Ai\ProviderFailures;
+use Magicoli\AssistantMcpEngine\Support\Ai\ProviderOutage;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
@@ -44,6 +45,7 @@ class InWorldTurn
     {
         $clock = TurnClock::start();
         app()->instance(TurnClock::class, $clock);
+        ProviderOutage::noteHandler($message);
         self::registerHttpCutoff();
 
         try {
@@ -133,13 +135,23 @@ class InWorldTurn
             $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
 
             // The main provider's reason is the one to act on, not its fallback's.
-            $reason = $message->fromHandler ? ClassifyAiException::reason($failures->firstSince($mark) ?? $exception) : null;
+            $main = $failures->firstSince($mark) ?? $exception;
+            $outage = ProviderOutage::kind($main);
+
+            if ($outage) {
+                ProviderOutage::started($message, $outage, $main, $owner?->locale);
+
+                return $this->result(ProviderOutage::reply($message, $outage, $owner?->locale), 'failed', $conversation, $clock);
+            }
+
+            $reason = $message->fromHandler ? ClassifyAiException::reason($main) : null;
 
             return $this->result(__($reason ? "avatars.in_world.failed_{$reason}" : 'avatars.in_world.failed', locale: $locale), 'failed', $conversation, $clock);
         }
 
         $conversation->update(['conversation_id' => $agent->currentConversation()]);
         $thread?->adopt($agent->currentConversation());
+        ProviderOutage::ended($avatar, $owner?->locale);
         $this->compactLater($holder, $agent->currentConversation(), ResolveAiModel::summary($providers, $owner, $assistant, $scope), $assistant, $limits['input']);
 
         $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response, $firstLine ? FirstLine::sentStep($response->steps) : null));

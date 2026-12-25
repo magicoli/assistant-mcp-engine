@@ -46,6 +46,18 @@ return [
         'failed_provider_overloaded' => 'Sorry, mijn AI-aanbieder is nu overbelast. Ik neem je bericht terug bij je volgende woord.',
         'failed_auth_failed' => 'Sorry, mijn AI-aanbieder weigerde mijn sleutel: die moet in mijn instellingen worden nagekeken.',
     ],
+    'outage' => [
+        'reasons' => [
+            'credit' => "tegoed op",
+            'access' => "toegang geweigerd",
+            'model' => "model niet beschikbaar",
+            'quota' => "quotum bereikt",
+        ],
+        'to_others' => "Mijn AI-aanbieder weigert mijn antwoorden voorlopig (:reason). :handler is op de hoogte.",
+        'to_handler' => "Mijn AI-aanbieder weigert mijn antwoorden voorlopig (:reason). Ik laat het je weten zodra het weer werkt.",
+        'alert' => "Waarschuwing: mijn AI-aanbieder weigert mijn antwoorden sinds :since UTC (:reason). Zijn bericht: \":words\". Ik zeg mensen dat ik voorlopig niet kan antwoorden, en ik laat het je weten zodra het weer werkt.",
+        'back' => "Het werkt weer: mijn AI-aanbieder antwoordt opnieuw.",
+    ],
     'tasks' => [
         'failed' => "Sorry, ik moest de taak « :brief » voor het einde stoppen. Ik vertel je meer als je me schrijft.",
     ],
