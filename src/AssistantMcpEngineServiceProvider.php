@@ -103,6 +103,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_24_120000_create_assistant_cameras_table',
                 '2026_12_25_120000_create_assistant_roles',
                 '2026_12_26_100000_create_assistant_tasks_table',
+                '2026_12_26_110000_add_for_visitors_to_mcp_tools_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')

@@ -78,7 +78,8 @@ class InWorldTurn
         $owner = $assistant->owner;
         // The owner's language for the owner; a visitor's is not known.
         $locale = $message->fromHandler ? $owner?->locale : null;
-        $providers = ResolveAiModel::chain($owner, $assistant, scope: ModelScope::InWorld);
+        $scope = $message->fromHandler ? ModelScope::InWorld : ModelScope::Visitor;
+        $providers = ResolveAiModel::chain($owner, $assistant, scope: $scope);
 
         // The handler's IMs continue the owner's main thread; anyone else's, and local chat, their own conversation.
         $thread = $message->fromHandler && $message->channel === 'im' ? AssistantChat::between($owner, $assistant) : null;
@@ -89,7 +90,7 @@ class InWorldTurn
         $held = $conversation->pending ?? [];
         $conversation->update(['pending' => null]);
 
-        $limits = ResolveAiModel::limits($assistant, ModelScope::InWorld);
+        $limits = ResolveAiModel::limits($assistant, $scope);
 
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);
@@ -139,7 +140,7 @@ class InWorldTurn
 
         $conversation->update(['conversation_id' => $agent->currentConversation()]);
         $thread?->adopt($agent->currentConversation());
-        $this->compactLater($holder, $agent->currentConversation(), ResolveAiModel::summary($providers, $owner, $assistant, ModelScope::InWorld), $assistant, $limits['input']);
+        $this->compactLater($holder, $agent->currentConversation(), ResolveAiModel::summary($providers, $owner, $assistant, $scope), $assistant, $limits['input']);
 
         $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response, $firstLine ? FirstLine::sentStep($response->steps) : null));
         $reply = $this->alreadySent($response, $reply) ? '' : $reply;

@@ -22,7 +22,7 @@ class McpTool extends Model
     /** Stands for "no family" where a family name is a key. */
     public const NO_FAMILY = '_none';
 
-    protected $fillable = ['server', 'name', 'family', 'description', 'always'];
+    protected $fillable = ['server', 'name', 'family', 'description', 'always', 'for_visitors'];
 
     protected static function newFactory(): McpToolFactory
     {
@@ -31,7 +31,7 @@ class McpTool extends Model
 
     protected function casts(): array
     {
-        return ['always' => 'boolean'];
+        return ['always' => 'boolean', 'for_visitors' => 'boolean'];
     }
 
     /** The family's name in the current language; null: tools of no family. */
@@ -52,6 +52,16 @@ class McpTool extends Model
         return static::query()->whereNotNull('family')->distinct()->orderBy('family')->pluck('family')
             ->mapWithKeys(fn (string $family): array => [$family => static::familyLabel($family)])
             ->all();
+    }
+
+    /**
+     * The names of the tools of $server a visitor's message may use (see PersonalAssistant::tools()).
+     *
+     * @return list<string>
+     */
+    public static function forVisitors(string $server = self::OPENSIM): array
+    {
+        return static::query()->where('server', $server)->where('for_visitors', true)->orderBy('name')->pluck('name')->all();
     }
 
     public function roles(): BelongsToMany

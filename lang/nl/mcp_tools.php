@@ -9,6 +9,8 @@ return [
     'description' => 'Beschrijving',
     'always' => 'Iedereen',
     'always_helper' => 'Gegeven aan elke assistent, wat zijn rollen ook zijn.',
+    'for_visitors' => "Bezoekers",
+    'for_visitors_helper' => "Een bericht van een bezoeker (iedereen behalve de beheerder) mag het in-world gebruiken.",
     'families' => [
         'none' => 'Geen familie',
         'social' => 'Sociaal',

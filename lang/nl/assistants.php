@@ -40,6 +40,7 @@ return [
             'chat' => 'Webchat',
             'talk' => 'Talk',
             'in_world' => 'In-world',
+            'visitor' => 'In-world, bezoekers',
         ],
         'add' => 'Model toevoegen',
         'no_key' => 'Deze aanbieder heeft geen sleutel.',

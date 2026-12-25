@@ -9,6 +9,8 @@ return [
     'description' => 'Description',
     'always' => 'Tout le monde',
     'always_helper' => 'Donné à chaque assistant, quels que soient ses rôles.',
+    'for_visitors' => "Visiteurs",
+    'for_visitors_helper' => "Le message d'un visiteur (tout autre que le responsable) peut s'en servir in-world.",
     'families' => [
         'none' => 'Sans famille',
         'social' => 'Social',

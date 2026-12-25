@@ -28,6 +28,9 @@ class McpToolForm
                 Toggle::make('always')
                     ->label(__('mcp_tools.always'))
                     ->helperText(__('mcp_tools.always_helper')),
+                Toggle::make('for_visitors')
+                    ->label(__('mcp_tools.for_visitors'))
+                    ->helperText(__('mcp_tools.for_visitors_helper')),
                 Textarea::make('description')
                     ->label(__('mcp_tools.description'))
                     ->autosize(),

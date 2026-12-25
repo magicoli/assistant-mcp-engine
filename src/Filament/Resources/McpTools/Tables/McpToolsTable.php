@@ -31,6 +31,8 @@ class McpToolsTable
                     ->sortable(),
                 ToggleColumn::make('always')
                     ->label(__('mcp_tools.always')),
+                ToggleColumn::make('for_visitors')
+                    ->label(__('mcp_tools.for_visitors')),
                 TextColumn::make('roles.name')
                     ->label(__('roles.plural_label'))
                     ->badge(),

@@ -121,7 +121,13 @@ class ResolveAiModel
         $assistant ??= self::currentTenant();
         $rows = collect($assistant?->option('ai.models', []) ?? [])->where('use', $use->value);
 
-        return $rows->firstWhere('scope', $scope->value) ?? $rows->firstWhere('scope', ModelScope::All->value);
+        foreach ([...$scope->lookup(), ModelScope::All] as $each) {
+            if ($row = $rows->firstWhere('scope', $each->value)) {
+                return $row;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -134,7 +140,7 @@ class ResolveAiModel
         $rows = collect($assistant?->option('ai.models', []) ?? [])->where('use', $use->value);
 
         $ids = [
-            $rows->firstWhere('scope', $scope->value)['option_id'] ?? null,
+            ...array_map(fn (ModelScope $each) => $rows->firstWhere('scope', $each->value)['option_id'] ?? null, $scope->lookup()),
             $rows->firstWhere('scope', ModelScope::All->value)['option_id'] ?? null,
             isset(self::USER_OPTIONS[$use->value]) ? $user?->option(self::USER_OPTIONS[$use->value]) : null,
         ];

@@ -9,6 +9,8 @@ return [
     'description' => 'Description',
     'always' => 'Everyone',
     'always_helper' => 'Given to every assistant, whatever its roles.',
+    'for_visitors' => "Visitors",
+    'for_visitors_helper' => "A visitor's message (anyone but the handler) may use it in-world.",
     'families' => [
         'none' => 'No family',
         'social' => 'Social',

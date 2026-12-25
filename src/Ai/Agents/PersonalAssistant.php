@@ -39,6 +39,7 @@ use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTask;
+use Magicoli\AssistantMcpEngine\Models\McpTool;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantProviderKeys;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
@@ -271,6 +272,10 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     {
         $assistant = $this->chatAssistant ?? Filament::getTenant();
 
+        if ($this->inWorld && ! $this->inWorld->fromHandler) {
+            return $this->visitorTools($assistant);
+        }
+
         return collect(
             ToolRegistry::tools()
                 ->user($this->chatUser ?? auth()->user())
@@ -282,6 +287,25 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             ->merge(AvatarTools::for($assistant, $this->ownerLinks))
             ->merge($this->inWorld && ! $this->inWorld->fromHandler ? [] : McpServerTools::for($assistant))
             ->merge($this->taskTools($assistant))
+            ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * A visitor's turn: only the avatar tools marked for visitors (see McpTool::forVisitors()), and web
+     * fetch on the assistant's always-allowed sites. Nothing of the owner's: no memories, mail, files,
+     * skills or external servers.
+     *
+     * @return list<AvatarTool|WebFetch>
+     */
+    protected function visitorTools(?Assistant $assistant): array
+    {
+        $allowed = McpTool::forVisitors();
+
+        return collect(AvatarTools::for($assistant))
+            ->filter(fn (AvatarTool $tool): bool => in_array($tool->connectorName(), $allowed, true))
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
             ->filter()
             ->values()

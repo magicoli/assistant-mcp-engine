@@ -13,6 +13,17 @@ enum ModelScope: string implements HasLabel
     case Chat = 'chat';
     case Talk = 'talk';
     case InWorld = 'in_world';
+    case Visitor = 'visitor';
+
+    /**
+     * The scopes a row is looked for in, this one first; every channel comes after them all.
+     *
+     * @return list<self>
+     */
+    public function lookup(): array
+    {
+        return $this === self::Visitor ? [self::Visitor, self::InWorld] : [$this];
+    }
 
     public function getLabel(): string
     {

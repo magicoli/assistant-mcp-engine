@@ -33,6 +33,12 @@ class McpServerTool extends McpTool
         return $this->prefix.$this->tool->name;
     }
 
+    /** The tool's own name on its server, without the prefix. */
+    public function connectorName(): string
+    {
+        return $this->tool->name;
+    }
+
     public function handle(Request $request): string
     {
         if (app()->bound(TurnClock::class) && app(TurnClock::class)->toolsClosed()) {

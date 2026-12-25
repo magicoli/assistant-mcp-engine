@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: visitors. In-world, a message from anyone but the handler gets only the connector tools marked for visitors (Admin > MCP tools, seeded with the greeters' six) and web fetch on the always-allowed sites, never the owner's memories, mail, files or servers; it runs on the assistant's "In-world, visitors" model row when there is one
 - feat: background tasks. An assistant with a "Background task" model row gets `start_task`, `list_tasks` and `cancel_task`: a task runs on the `tasks` queue with that model and a large step budget, talks to the person who asked through its tools, and its report comes back to the conversation it came from; `wait` inside a task
 - fix: `%quit%` only in local chat
 - feat: input and output limits (tokens) on an assistant's model rows: the output limit bounds an answer, the input limit sets when the conversation is summarised

@@ -40,6 +40,7 @@ return [
             'chat' => 'Chat web',
             'talk' => 'Talk',
             'in_world' => 'In-world',
+            'visitor' => 'In-world, visiteurs',
         ],
         'add' => 'Ajouter un modèle',
         'no_key' => "Ce fournisseur n'a pas de clé.",

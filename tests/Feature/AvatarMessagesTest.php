@@ -315,7 +315,7 @@ describe('the in-world turn', function () {
             'On my way!',
         ]);
 
-        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local'])
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'sender' => ['handler' => true]])
             ->assertJson(['reply' => '', 'status' => 'ok']);
 
         Http::assertSent(fn (Request $request): bool => ($request->data()['params']['name'] ?? null) === 'chat');
@@ -338,7 +338,7 @@ describe('the in-world turn', function () {
             'Noted.',
         ]);
 
-        postInWorld($avatar, $token, ['text' => 'Remember that we met at the fountain.'])->assertJson(['reply' => 'Noted.', 'status' => 'ok']);
+        postInWorld($avatar, $token, ['text' => 'Remember that we met at the fountain.', 'sender' => ['handler' => true]])->assertJson(['reply' => 'Noted.', 'status' => 'ok']);
 
         expect(AssistantMemory::where('assistant_id', $avatar->assistant_id)->pluck('name')->all())->toBe(['Grand Place']);
     });
@@ -477,7 +477,7 @@ describe('the in-world turn', function () {
             ]);
         }]);
 
-        postInWorld($avatar, $token)->assertJson(['status' => 'timeout']);
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'sender' => ['handler' => true]])->assertJson(['status' => 'timeout']);
 
         $conversation = AssistantAvatarConversation::first();
         expect($conversation->pending)->toBeNull()
@@ -522,6 +522,29 @@ describe('the in-world turn', function () {
 
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Message 4')
             && str_contains((string) $prompt->agent->instructions(), 'They talked about the weather.'));
+    });
+});
+
+describe('visitors', function () {
+    test("a visitor's turn gets only the tools marked for visitors, on the visitor model", function () {
+        [$avatar, $token] = connectedAvatar();
+        $sonnet = AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5'])->id;
+        $glm = AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id;
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [
+            modelRow('conversation', $sonnet), modelRow('conversation', $glm, 'visitor'),
+        ]]]]);
+        PersonalAssistant::fake(['Hi!', 'Hello Gudule.']);
+        $names = fn (AgentPrompt $prompt): array => collect($prompt->agent->tools())->map(fn ($tool): string => $tool->name())->sort()->values()->all();
+
+        postInWorld($avatar, $token, ['conversation' => 'im-visitor', 'sender' => ['name' => 'Bob Visitor', 'id' => '99999999-2222-3333-4444-555555555555']])->assertOk();
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertOk();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Bob Visitor')
+            && $names($prompt) === ['avatars_nearby', 'get_status', 'walk_to']
+            && $prompt->provider->name() === 'hetzner');
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'owner')
+            && in_array('prim_delete', $names($prompt), true)
+            && in_array('create_memory', $names($prompt), true));
     });
 });
 
@@ -571,7 +594,7 @@ describe('the first line', function () {
         [$avatar, $token] = connectedAvatar();
         twoStepAnthropic($avatar->assistant, 'chat', $input, $before);
 
-        $lines = streamInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local']);
+        $lines = streamInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'sender' => ['handler' => true]]);
 
         expect($lines)->toHaveCount(1)
             ->and($lines[0])->toMatchArray(['type' => 'reply', 'reply' => 'Voici les images.']);
