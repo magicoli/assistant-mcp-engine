@@ -131,6 +131,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Tool search
+    |--------------------------------------------------------------------------
+    |
+    | Past 'threshold' avatar and external server tools in a turn (0: never), only the connector's tools for
+    | everyone and the 'loaded' ones are sent whole; the others wait behind the provider's tool search
+    | (Anthropic, OpenAI), found when needed. Providers without one get every tool.
+    |
+    */
+
+    'tool_search' => [
+        'threshold' => (int) env('TOOL_SEARCH_THRESHOLD', 80),
+        'loaded' => array_filter(explode(',', (string) env('TOOL_SEARCH_LOADED',
+            'eyes_look,look_at,walk_to,fly_to,teleport_to,sit_on_prim,stand,prim_list_nearby,prim_find_by_name,inventory_list,appearance_list_worn,appearance_wear_outfit'))),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Background tasks
     |--------------------------------------------------------------------------
     |

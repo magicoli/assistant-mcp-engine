@@ -10,7 +10,9 @@ use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Magicoli\AssistantMcpEngine\Ai\Agents\ConversationSummary;
+use Laravel\Ai\Providers\Tools\ToolSearch;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\OutOfTime;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
@@ -545,6 +547,25 @@ describe('visitors', function () {
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'owner')
             && in_array('prim_delete', $names($prompt), true)
             && in_array('create_memory', $names($prompt), true));
+    });
+});
+
+describe('tool search', function () {
+    test('past the threshold, only the tools for everyone and the loaded ones stay, the others wait behind a search', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.tool_search.threshold' => 3, 'assistant-mcp-engine.tool_search.loaded' => ['walk_to']]);
+        PersonalAssistant::fake(['Ok.']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertOk();
+
+        PersonalAssistant::assertPrompted(function (AgentPrompt $prompt): bool {
+            $tools = collect($prompt->agent->tools());
+            $search = $tools->first(fn ($tool): bool => $tool instanceof ToolSearch);
+            $loaded = $tools->filter(fn ($tool): bool => $tool instanceof AvatarTool)->map->name()->sort()->values()->all();
+
+            return $loaded === ['avatars_nearby', 'chat', 'get_status', 'walk_to']
+                && collect($search->tools)->map->name()->sort()->values()->all() === ['prim_delete', 'terrain_terraform'];
+        });
     });
 });
 

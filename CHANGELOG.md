@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: tool search. Past `TOOL_SEARCH_THRESHOLD` avatar and server tools, only the connector's tools for everyone and `TOOL_SEARCH_LOADED` are sent whole, the others wait behind the provider's tool search (Anthropic, OpenAI)
 - feat: visitors. In-world, a message from anyone but the handler gets only the connector tools marked for visitors (Admin > MCP tools, seeded with the greeters' six) and web fetch on the always-allowed sites, never the owner's memories, mail, files or servers; it runs on the assistant's "In-world, visitors" model row when there is one
 - feat: background tasks. An assistant with a "Background task" model row gets `start_task`, `list_tasks` and `cancel_task`: a task runs on the `tasks` queue with that model and a large step budget, talks to the person who asked through its tools, and its report comes back to the conversation it came from; `wait` inside a task
 - fix: `%quit%` only in local chat

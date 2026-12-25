@@ -21,6 +21,7 @@ use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Promptable;
+use Laravel\Ai\Providers\Tools\ToolSearch;
 use Laravel\Ai\Providers\Tools\WebFetch;
 use Laravel\Ai\Streaming\Events\ProviderToolEvent;
 use Laravel\Ai\Streaming\Events\ToolResult;
@@ -33,6 +34,7 @@ use Magicoli\AssistantMcpEngine\Ai\Tasks\StartTask;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\Wait;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
+use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
@@ -284,13 +286,35 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         )
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
             ->values()
-            ->merge(AvatarTools::for($assistant, $this->ownerLinks))
-            ->merge($this->inWorld && ! $this->inWorld->fromHandler ? [] : McpServerTools::for($assistant))
+            ->merge($this->deferred([...AvatarTools::for($assistant, $this->ownerLinks), ...McpServerTools::for($assistant)]))
             ->merge($this->taskTools($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
             ->filter()
             ->values()
             ->all();
+    }
+
+    /**
+     * The avatar and external server tools, as they are when they are few. Past 'tool_search.threshold',
+     * the connector's tools for everyone and the 'tool_search.loaded' ones stay loaded and the others wait
+     * behind a tool search: the model finds them by name or purpose when it needs them. A provider without
+     * tool search gets them all (laravel/ai expands the search).
+     *
+     * @param  list<McpServerTool>  $tools
+     * @return list<McpServerTool|ToolSearch>
+     */
+    protected function deferred(array $tools): array
+    {
+        $threshold = (int) config('assistant-mcp-engine.tool_search.threshold', 80);
+
+        if ($threshold <= 0 || count($tools) <= $threshold) {
+            return $tools;
+        }
+
+        $loaded = [...McpTool::query()->where('always', true)->pluck('name')->all(), ...config('assistant-mcp-engine.tool_search.loaded', [])];
+        [$kept, $later] = collect($tools)->partition(fn (McpServerTool $tool): bool => $tool instanceof AvatarTool && in_array($tool->connectorName(), $loaded, true));
+
+        return [...$kept->values()->all(), new ToolSearch($later->values()->all(), 'bm25')];
     }
 
     /**
