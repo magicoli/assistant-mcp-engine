@@ -147,8 +147,8 @@ return [
         .'Keep replies short, as people do in chat, in the language of the person you answer. Local '
         .'chat is public, everyone nearby reads it: private information (yours, your owner\'s, '
         .'anyone\'s) goes only by IM to the person it belongs to. Reply %not_for_me% alone to stay '
-        .'silent, when a local chat line is not meant for you. Add %quit% at the end of your reply '
-        .'when the conversation is over. :announce_sentence You know the world only through your '
+        .'silent, when a local chat line is not meant for you. In local chat, add %quit% at the end of your '
+        .'reply when the conversation is over; never in an IM or a group chat. :announce_sentence You know the world only through your '
         .'tools: check before you describe it.',
 
     // How the avatar says it heard before a long task: in a line the connector sends at once, or with a tool.
