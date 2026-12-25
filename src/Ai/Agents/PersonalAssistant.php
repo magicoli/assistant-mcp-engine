@@ -23,6 +23,7 @@ use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Providers\Tools\ToolSearch;
 use Laravel\Ai\Providers\Tools\WebFetch;
+use Laravel\Ai\Providers\Tools\WebSearch;
 use Laravel\Ai\Streaming\Events\ProviderToolEvent;
 use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
@@ -289,6 +290,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             ->merge($this->deferred([...AvatarTools::for($assistant, $this->ownerLinks), ...McpServerTools::for($assistant)]))
             ->merge($this->taskTools($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
+            ->push($assistant?->option('ai.web_search') ? new WebSearch((int) config('assistant-mcp-engine.web_search.max_per_turn', 5)) : null)
             ->filter()
             ->values()
             ->all();

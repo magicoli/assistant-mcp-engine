@@ -64,6 +64,8 @@ return [
         'title' => "Profil de l'assistant",
         'web_fetch_domains' => 'Sites toujours autorisés',
         'web_fetch_domains_helper' => 'Dans le chat, cet assistant peut lire les pages de ces domaines, sous-domaines compris (example.com couvre aussi www.example.com et docs.example.com), en plus des liens que vous écrivez dans la conversation. Un domaine par entrée, sans https:// ni chemin.',
+        'web_search' => "Recherche web",
+        'web_search_helper' => "Permet à cet assistant de chercher sur le web par son fournisseur d'IA (Anthropic, OpenRouter, OpenAI, Gemini), quelques recherches par tour, jamais pour un visiteur.",
         'mcp_title' => 'Connecter un client IA',
         'mcp_description' => 'Deux façons de connecter un client MCP, selon ce qu\'il prend en charge.',
         'mcp_oauth_label' => 'URL du serveur (OAuth)',

@@ -129,6 +129,11 @@ return [
         'model_timeout' => (int) env('TALK_MODEL_TIMEOUT', 180),
     ],
 
+    // An assistant with web search on searches through its provider, at most this many times a turn.
+    'web_search' => [
+        'max_per_turn' => (int) env('WEB_SEARCH_MAX_PER_TURN', 5),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Tool search

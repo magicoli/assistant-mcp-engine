@@ -64,6 +64,8 @@ return [
         'title' => 'Assistant profile',
         'web_fetch_domains' => 'Always-allowed websites',
         'web_fetch_domains_helper' => 'In the chat, this assistant may read pages on these domains, subdomains included (example.com also covers www.example.com and docs.example.com), on top of the links you write in the conversation. One domain per entry, no https:// and no path.',
+        'web_search' => "Web search",
+        'web_search_helper' => "Lets this assistant search the web through its AI provider (Anthropic, OpenRouter, OpenAI, Gemini), a few searches per turn, never for a visitor.",
         'mcp_title' => 'Connect an AI client',
         'mcp_description' => 'Two ways to connect an MCP client, depending on what it supports.',
         'mcp_oauth_label' => 'Server URL (OAuth)',

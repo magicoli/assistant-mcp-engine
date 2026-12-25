@@ -11,6 +11,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\CodeEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Pages\Tenancy\EditTenantProfile;
@@ -84,6 +85,9 @@ class EditAssistantProfile extends EditTenantProfile
                                     ->splitKeys([' ', ','])
                                     ->nestedRecursiveRules(['regex:/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i'])
                                     ->dehydrateStateUsing(fn (?array $state): ?array => array_values(array_unique(array_map(strtolower(...), $state ?? []))) ?: null),
+                                Toggle::make('options.ai.web_search')
+                                    ->label(__('assistants.profile.web_search'))
+                                    ->helperText(__('assistants.profile.web_search_helper')),
                             ]),
                         Tab::make(__('assistants.profile.files_title'))
                             ->inlineLabel()

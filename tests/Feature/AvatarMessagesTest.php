@@ -11,6 +11,7 @@ use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Magicoli\AssistantMcpEngine\Ai\Agents\ConversationSummary;
 use Laravel\Ai\Providers\Tools\ToolSearch;
+use Laravel\Ai\Providers\Tools\WebSearch;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\OutOfTime;
@@ -566,6 +567,21 @@ describe('tool search', function () {
             return $loaded === ['avatars_nearby', 'chat', 'get_status', 'walk_to']
                 && collect($search->tools)->map->name()->sort()->values()->all() === ['prim_delete', 'terrain_terraform'];
         });
+    });
+});
+
+describe('web search', function () {
+    test('an assistant with web search on searches for its handler, never for a visitor', function () {
+        [$avatar, $token] = connectedAvatar();
+        $avatar->assistant->update(['options' => ['ai' => ['web_search' => true]]]);
+        PersonalAssistant::fake(['Ok.', 'Hi.']);
+        $searches = fn (AgentPrompt $prompt): bool => collect($prompt->agent->tools())->contains(fn ($tool): bool => $tool instanceof WebSearch);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Handler here.'])->assertOk();
+        postInWorld($avatar, $token, ['conversation' => 'im-visitor', 'sender' => ['name' => 'Bob Visitor', 'id' => '99999999-2222-3333-4444-555555555555'], 'text' => 'Visitor here.'])->assertOk();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Handler here.') && $searches($prompt));
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Visitor here.') && ! $searches($prompt));
     });
 });
 
