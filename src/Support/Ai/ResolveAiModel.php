@@ -85,6 +85,34 @@ class ResolveAiModel
     }
 
     /**
+     * The token limits of the assistant's row for this use and channel (else its row for every
+     * channel): 'input' bounds what a turn sends (the conversation is summarised before it passes
+     * it), 'output' bounds an answer. Null where the row sets none, or without a row.
+     *
+     * @return array{input: ?int, output: ?int}
+     */
+    public static function limits(?Assistant $assistant = null, ModelScope $scope = ModelScope::All, ModelUse $use = ModelUse::Conversation): array
+    {
+        $row = self::row($use, $scope, $assistant);
+        $limit = fn (string $key): ?int => filled($row[$key] ?? null) && (int) $row[$key] > 0 ? (int) $row[$key] : null;
+
+        return ['input' => $limit('input_limit'), 'output' => $limit('output_limit')];
+    }
+
+    /**
+     * The assistant's row for this use and channel, else its row for every channel.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function row(ModelUse $use, ModelScope $scope, ?Assistant $assistant): ?array
+    {
+        $assistant ??= self::currentTenant();
+        $rows = collect($assistant?->option('ai.models', []) ?? [])->where('use', $use->value);
+
+        return $rows->firstWhere('scope', $scope->value) ?? $rows->firstWhere('scope', ModelScope::All->value);
+    }
+
+    /**
      * @return array{0: ?string, 1: ?string}
      */
     private static function resolve(ModelUse $use, ModelScope $scope, ?AssistantAiModelOption $fallback, ?AssistantUser $user, ?Assistant $assistant): array

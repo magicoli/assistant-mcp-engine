@@ -44,6 +44,10 @@ return [
         'no_key' => 'Deze aanbieder heeft geen sleutel.',
         'duplicate' => 'Eén rij per gebruik en plek.',
         'inherited' => 'Zonder rij: gesprek :conversation, reserve :failover. Een samenvatting gebruikt de modellen van het gesprek.',
+        'input_limit' => 'Invoerlimiet',
+        'output_limit' => 'Uitvoerlimiet',
+        'tokens' => 'tokens',
+        'limit_default' => 'Standaard',
     ],
     'keys' => [
         'title' => 'Sleutels',

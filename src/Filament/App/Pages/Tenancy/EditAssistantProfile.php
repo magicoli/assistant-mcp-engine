@@ -185,6 +185,8 @@ class EditAssistantProfile extends EditTenantProfile
                 TableColumn::make(__('assistants.models.scope')),
                 TableColumn::make(__('common.ai_provider')),
                 TableColumn::make(__('common.model')),
+                TableColumn::make(__('assistants.models.input_limit')),
+                TableColumn::make(__('assistants.models.output_limit')),
             ])
             ->schema([
                 Select::make('use')
@@ -222,6 +224,16 @@ class EditAssistantProfile extends EditTenantProfile
                     ->required()
                     ->selectablePlaceholder(false)
                     ->native(false),
+                TextInput::make('input_limit')
+                    ->integer()
+                    ->minValue(1000)
+                    ->placeholder(__('assistants.models.limit_default'))
+                    ->suffix(__('assistants.models.tokens')),
+                TextInput::make('output_limit')
+                    ->integer()
+                    ->minValue(256)
+                    ->placeholder(__('assistants.models.limit_default'))
+                    ->suffix(__('assistants.models.tokens')),
             ])
             ->defaultItems(0)
             ->reorderable(false)

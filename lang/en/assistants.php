@@ -44,6 +44,10 @@ return [
         'no_key' => 'This provider has no key.',
         'duplicate' => 'One row per use and place.',
         'inherited' => 'Without a row: conversation :conversation, failover :failover. A summary uses the conversation models.',
+        'input_limit' => 'Input limit',
+        'output_limit' => 'Output limit',
+        'tokens' => 'tokens',
+        'limit_default' => 'Default',
     ],
     'keys' => [
         'title' => 'Keys',

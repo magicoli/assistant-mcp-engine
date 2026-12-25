@@ -268,6 +268,30 @@ return [
 
     'in_world_summary_intro' => 'Summary of the earlier part of this conversation:',
 
+    // How a long conversation's older part is summed up (see ConversationCompactor): the assistant reads it
+    // back at every turn instead of those messages, so it carries what the messages carried, voice included.
+    'conversation_summary' => <<<'TEXT'
+        You write the memory of a conversation for :assistant_name, who will read it back in place of the
+        older messages and must carry on as if it had never forgotten them. Write it as :assistant_name's own
+        notes, in the first person, in the language the conversation is held in. Keep every concrete detail
+        that may matter again: names, ids and UUIDs, places and coordinates, numbers, file names, card numbers,
+        promises, what is waiting on whom. Never invent or smooth anything over; drop only what will not matter.
+
+        Use these sections, each as short bullets:
+        ## Objective — what the people here are doing together, now and lately.
+        ## Requirements — standing instructions and rules people gave, in their own words when they are short.
+        ## Decisions — what was decided or found, and why.
+        ## Work state — done, in progress, blocked (and on what).
+        ## Next moves — what to do next, in order.
+        ## People and voice — who is who, how each one talks with :assistant_name and how :assistant_name
+        answers them: tone, running jokes, nicknames, shared references, what makes them laugh or annoys them.
+        Quote one or two short lines that show the tone.
+        ## Important context — ids, places, files and facts to have at hand.
+
+        When an earlier summary is given, merge it with the conversation since then into one new summary:
+        keep what still holds, update what changed. At most about 1,500 words. Answer with the summary only.
+        TEXT,
+
     // Messages kept while the conversation was busy, sent with the next one.
     'in_world_held' => 'These messages arrived while you were busy with another task:',
     'in_world_now' => 'And the message you answer now:',

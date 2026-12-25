@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- feat: input and output limits (tokens) on an assistant's model rows: the output limit bounds an answer, the input limit sets when the conversation is summarised
+- update: a long conversation's summary keeps the work, the people and the voice of the conversation, in sections; in-world it is written on the queue after the turn
+- feat: `HETZNER_REASONING_EFFORT` request option for Hetzner models
 - feat: roles. A role gives skills and MCP tools; an assistant has roles and gets their skills and tools. Each assistant's skill list became roles (skills held by the same assistants make one role)
 - feat: MCP tools, one row per tool of the OpenSim connector with its family, edited in the Admin panel; the social ones go to everyone
 - feat: `GET|POST /api/assistants/{assistant}/avatars/{avatar}/tools`, the tools the avatar's connector offers; a POST adds the connector's new tools

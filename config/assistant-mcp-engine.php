@@ -93,7 +93,10 @@ return [
     | connector's own tool timeout (60 s) under 'answer_by'.
     |
     | Each conversation keeps its latest messages verbatim; once they pass 'compact_at' characters,
-    | the older ones are summarised, keeping the last 'keep' characters as they are. Context size
+    | the older ones are summarised, keeping the last 'keep' characters as they are. An assistant whose
+    | model row sets an input limit (tokens) gets that limit less 'reserve_tokens' (instructions and
+    | tools) instead, and keeps 'keep_tokens', counted at 'chars_per_token'. A summary may take
+    | 'summary_timeout' seconds; in-world it runs on the queue, after the turn. Context size
     | drives latency: about 8 s per model step at 400k tokens, 1.7 s at 70k (GLM 5.3 Flash).
     |
     */
@@ -106,6 +109,10 @@ return [
         'max_tokens' => (int) env('IN_WORLD_MAX_TOKENS', 4096),
         'compact_at' => (int) env('IN_WORLD_COMPACT_AT', 240000),
         'keep' => (int) env('IN_WORLD_KEEP', 60000),
+        'reserve_tokens' => (int) env('IN_WORLD_RESERVE_TOKENS', 60000),
+        'keep_tokens' => (int) env('IN_WORLD_KEEP_TOKENS', 20000),
+        'chars_per_token' => (float) env('IN_WORLD_CHARS_PER_TOKEN', 4),
+        'summary_timeout' => (int) env('IN_WORLD_SUMMARY_TIMEOUT', 180),
     ],
 
     /*

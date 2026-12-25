@@ -300,6 +300,16 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         return $total <= self::HISTORY_MIN ? max($total, 1) : self::HISTORY_MIN + ($total - self::HISTORY_MIN) % self::HISTORY_STEP;
     }
 
+    /** The most tokens an answer may take, from the assistant's model row (see ResolveAiModel::limits()). */
+    protected ?int $outputLimit = null;
+
+    public function limitOutput(?int $tokens): static
+    {
+        $this->outputLimit = $tokens;
+
+        return $this;
+    }
+
     /** In-world, a bounded number of model steps (see InWorldTurn); elsewhere laravel/ai's default. */
     public function maxSteps(): ?int
     {
@@ -307,12 +317,13 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     }
 
     /**
-     * In-world, a bounded answer: a provider that charges ahead (OpenRouter) holds credit for the
-     * longest answer it may give. Elsewhere laravel/ai's default.
+     * The assistant's own output limit when its model row sets one. Else, in-world, a bounded answer:
+     * a provider that charges ahead (OpenRouter) holds credit for the longest answer it may give.
+     * Elsewhere laravel/ai's default.
      */
     public function maxTokens(): ?int
     {
-        return $this->inWorld ? (int) config('assistant-mcp-engine.in_world.max_tokens', 4096) : null;
+        return $this->outputLimit ?? ($this->inWorld ? (int) config('assistant-mcp-engine.in_world.max_tokens', 4096) : null);
     }
 
     /**

@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Jobs\CompactConversation;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
@@ -87,12 +89,13 @@ class InWorldTurn
         $held = $conversation->pending ?? [];
         $conversation->update(['pending' => null]);
 
-        ConversationCompactor::compact($holder, $conversationId, ResolveAiModel::summary($providers, $owner, $assistant, ModelScope::InWorld), $assistant);
+        $limits = ResolveAiModel::limits($assistant, ModelScope::InWorld);
 
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);
 
         $agent = (new PersonalAssistant($owner, $assistant, $message, $holder->summary, $holder->summarized_until))
+            ->limitOutput($limits['output'])
             ->allowWebFetchOn($conversation->web_fetch_domains ?? [], array_keys($providers));
 
         if ($thread) {
@@ -136,11 +139,27 @@ class InWorldTurn
 
         $conversation->update(['conversation_id' => $agent->currentConversation()]);
         $thread?->adopt($agent->currentConversation());
+        $this->compactLater($holder, $agent->currentConversation(), ResolveAiModel::summary($providers, $owner, $assistant, ModelScope::InWorld), $assistant, $limits['input']);
 
         $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response, $firstLine ? FirstLine::sentStep($response->steps) : null));
         $reply = $this->alreadySent($response, $reply) ? '' : $reply;
 
         return $this->result($reply, $clock->toolsClosed() ? 'late' : 'ok', $conversation, $clock);
+    }
+
+    /**
+     * Summarises the conversation on the queue once it passed its threshold, so the next turn starts
+     * from the summary and this one never waits for it.
+     *
+     * @param  array<string, ?string>  $providers
+     */
+    private function compactLater(Model $holder, ?string $conversationId, array $providers, Assistant $assistant, ?int $inputLimit): void
+    {
+        $holder->refresh();
+
+        if ($conversationId && ConversationCompactor::due($holder, $conversationId, $inputLimit)) {
+            CompactConversation::dispatch($holder, $conversationId, $providers, $assistant, $inputLimit);
+        }
     }
 
     private function lockSeconds(): int

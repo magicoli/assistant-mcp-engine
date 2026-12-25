@@ -119,6 +119,10 @@ return [
             'driver' => 'openai-compatible',
             'url' => env('HETZNER_URL', 'https://inference.hetzner.com/v1'),
             'key' => env('HETZNER_API_KEY'),
+            // Extra request fields (see PersonalAssistant::providerOptions()).
+            'options' => array_filter([
+                'reasoning_effort' => env('HETZNER_REASONING_EFFORT'),
+            ]),
         ],
 
         'mistral' => [

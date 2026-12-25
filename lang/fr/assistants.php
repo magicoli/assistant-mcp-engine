@@ -44,6 +44,10 @@ return [
         'no_key' => "Ce fournisseur n'a pas de clé.",
         'duplicate' => 'Une seule ligne par usage et par endroit.',
         'inherited' => 'Sans ligne : conversation :conversation, secours :failover. Le résumé reprend les modèles de la conversation.',
+        'input_limit' => 'Limite d\'entrée',
+        'output_limit' => 'Limite de sortie',
+        'tokens' => 'tokens',
+        'limit_default' => 'Par défaut',
     ],
     'keys' => [
         'title' => 'Clés',

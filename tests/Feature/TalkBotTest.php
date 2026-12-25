@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Ai\Agents\SummarizeAgent;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Files\StoredImage;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Livewire\Livewire;
+use Magicoli\AssistantMcpEngine\Ai\Agents\ConversationSummary;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Filament\App\Pages\Chat;
 use Magicoli\AssistantMcpEngine\Jobs\TalkTurn;
@@ -258,7 +258,7 @@ describe('a turn', function () {
 
     test('a long main thread is summarised on Talk too, its last messages kept verbatim', function () {
         config(['assistant-mcp-engine.in_world.compact_at' => 300, 'assistant-mcp-engine.in_world.keep' => 100]);
-        SummarizeAgent::fake(fn (): string => 'They planned the week.');
+        ConversationSummary::fake(fn (): string => 'They planned the week.');
 
         foreach (range(1, 4) as $turn) {
             (new TalkTurn($this->pam->id, 'room1', "Message {$turn}: ".str_repeat('words ', 10), $turn))->handle();

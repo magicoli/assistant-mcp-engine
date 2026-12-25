@@ -84,9 +84,10 @@ class TalkTurn implements ShouldQueue
         $providers = ResolveAiModel::chain($user, $assistant, scope: ModelScope::Talk);
         $prompt = '[talk] '.($this->message !== '' ? $this->message : __('talk.photos_only', locale: $user->locale));
         $main = $chat->mainConversationId();
-        ConversationCompactor::compact($chat, $main, ResolveAiModel::summary($providers, $user, $assistant, ModelScope::Talk), $assistant);
+        $limits = ResolveAiModel::limits($assistant, ModelScope::Talk);
+        ConversationCompactor::compact($chat, $main, ResolveAiModel::summary($providers, $user, $assistant, ModelScope::Talk), $assistant, $limits['input']);
 
-        $agent = new PersonalAssistant($user, $assistant);
+        $agent = (new PersonalAssistant($user, $assistant))->limitOutput($limits['output']);
         $main ? $agent->continue($main, as: $chat) : $agent->forParticipant($chat);
 
         $since = $agent->lastMessageId();

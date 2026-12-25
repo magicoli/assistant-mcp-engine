@@ -6,10 +6,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
-use Laravel\Ai\Agents\SummarizeAgent;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
+use Magicoli\AssistantMcpEngine\Ai\Agents\ConversationSummary;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\OutOfTime;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
@@ -18,6 +18,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
+use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 
 /**
  * An enabled avatar on a fake connector, and the plain-text token of its connector.
@@ -508,7 +509,7 @@ describe('the in-world turn', function () {
     test('a long conversation is summarised, its last messages kept verbatim', function () {
         [$avatar, $token] = connectedAvatar();
         config(['assistant-mcp-engine.in_world.compact_at' => 300, 'assistant-mcp-engine.in_world.keep' => 100]);
-        SummarizeAgent::fake(fn (): string => 'They talked about the weather.');
+        ConversationSummary::fake(fn (): string => 'They talked about the weather.');
         PersonalAssistant::fake(fn (string $prompt): string => str_repeat('A long answer. ', 5));
 
         foreach (range(1, 4) as $turn) {
@@ -521,6 +522,35 @@ describe('the in-world turn', function () {
 
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Message 4')
             && str_contains((string) $prompt->agent->instructions(), 'They talked about the weather.'));
+    });
+});
+
+describe('model limits', function () {
+    test('the model row bounds the answer and sets when the conversation is summarised', function () {
+        [$avatar, $token] = connectedAvatar();
+        $sonnet = AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5'])->id;
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [
+            [...modelRow('conversation', $sonnet), 'input_limit' => 1100, 'output_limit' => 64000],
+        ]]]]);
+        config(['assistant-mcp-engine.in_world.reserve_tokens' => 1000, 'assistant-mcp-engine.in_world.keep_tokens' => 25]);
+        ConversationSummary::fake(fn (): string => 'They planned a build.');
+        PersonalAssistant::fake(fn (): string => str_repeat('A long answer. ', 5));
+
+        foreach (range(1, 4) as $turn) {
+            postInWorld($avatar, $token, ['text' => "Message {$turn}: ".str_repeat('words ', 10)])->assertOk();
+        }
+
+        // 100 tokens of room at 4 characters each: summarised once the turns pass 400 characters.
+        expect(AssistantAvatarConversation::first()->summary)->toBe('They planned a build.');
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->agent->maxTokens() === 64000);
+        ConversationSummary::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->agent->instructions(), '## People and voice'));
+    });
+
+    test('without limits, the configured bounds hold', function () {
+        config(['assistant-mcp-engine.in_world.compact_at' => 300, 'assistant-mcp-engine.in_world.keep' => 100]);
+
+        expect(ConversationCompactor::bounds(null))->toBe([300, 100])
+            ->and(ConversationCompactor::bounds(450000))->toBe([(450000 - 60000) * 4, 20000 * 4]);
     });
 });
 

@@ -378,7 +378,8 @@ class Chat extends Page
         // Captured explicitly, not left to the agent's own Filament::getTenant()/auth()->user()
         // fallback: this whole turn is about to run inside a queue worker (see
         // PersonalAssistant's own constructor docblock), where neither facade resolves anything.
-        $agent = new PersonalAssistant(auth()->user(), $this->getAssistant());
+        $limits = ResolveAiModel::limits($this->getAssistant(), ModelScope::Chat);
+        $agent = (new PersonalAssistant(auth()->user(), $this->getAssistant()))->limitOutput($limits['output']);
         $providers = $this->providersWithFailover();
         $channels = $this->channels();
 
@@ -389,7 +390,7 @@ class Chat extends Page
         $main = $chat->mainConversationId();
 
         if ($this->conversationId === $main) {
-            ConversationCompactor::compact($chat, $main, ResolveAiModel::summary($providers, auth()->user(), $this->getAssistant(), ModelScope::Chat), $this->getAssistant());
+            ConversationCompactor::compact($chat, $main, ResolveAiModel::summary($providers, auth()->user(), $this->getAssistant(), ModelScope::Chat), $this->getAssistant(), $limits['input']);
             $configuredAgent->inMainThread($chat->summary, $chat->summarized_until);
         }
 
