@@ -101,6 +101,23 @@ class ViewerEyes
         return $source ? array_values((array) ($source->viewer['commands'] ?? [])) : $this->commands();
     }
 
+    /**
+     * The id the eyes host and its kiosk screens know a viewer by: its own for the eyes host's viewers, the
+     * eyes host's entry of the same avatar for an announced one; null when the eyes host has none.
+     */
+    public function hostViewer(string $viewer): ?string
+    {
+        $source = $this->announcedSource($viewer);
+
+        if (! $source) {
+            return $viewer;
+        }
+
+        $who = str_replace(' ', '-', $source instanceof AssistantAvatar ? $source->full_name : $source->name);
+
+        return collect($this->list()['viewers'] ?? [])->first(fn (array $entry): bool => strcasecmp($entry['who'] ?? '', $who) === 0)['id'] ?? null;
+    }
+
     /** @return array<int, array{id: string, name: string}> */
     public function kiosks(): array
     {

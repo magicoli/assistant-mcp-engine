@@ -286,6 +286,32 @@ describe('a viewer that announces itself', function () {
             ->and($page->get('viewer'))->toBe("avatar-{$avatar->id}");
     });
 
+    test('keeps the kiosk switch, under the eyes host\'s id of the same avatar', function () {
+        fakeEyes();
+        announcedNelly();
+
+        Livewire::test(Viewer::class)
+            ->assertSee('Sade')
+            ->assertSet('kiosk.sade', true)
+            ->set('kiosk.sade', false)
+            ->set('kiosk.sade', true);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'http://eyes.test/kiosk/sade/show' && $request['viewer'] === 'nelly');
+    });
+
+    test('has no kiosk switch when the eyes host does not know its avatar', function () {
+        $file = tempnam(sys_get_temp_dir(), 'eyes');
+        file_put_contents($file, "eyes-secret\n");
+        config(['assistant-mcp-engine.eyes.url' => 'http://eyes.test', 'assistant-mcp-engine.eyes.token_file' => $file]);
+        Http::fake([
+            'http://eyes.test/viewers.json' => Http::response(['viewers' => [], 'kiosks' => [['id' => 'sade', 'name' => 'Sade']]]),
+            'http://eyes.test/kiosk/sade/shown' => Http::response(['viewer' => null, 'on' => false]),
+        ]);
+        announcedNelly();
+
+        Livewire::test(Viewer::class)->assertDontSee('Sade');
+    });
+
     test('gets its commands at its own door, with its HUD token', function () {
         $avatar = announcedNelly();
         Http::fake([

@@ -58,7 +58,7 @@ class Viewer extends Page
 
         foreach ($this->eyes()->kiosks() as $kiosk) {
             $shown = $this->eyes()->shown($kiosk['id']);
-            $this->kiosk[$kiosk['id']] = $shown['on'] && $shown['viewer'] === $this->viewer;
+            $this->kiosk[$kiosk['id']] = $shown['on'] && $shown['viewer'] !== null && $shown['viewer'] === $this->eyes()->hostViewer((string) $this->viewer);
         }
     }
 
@@ -132,12 +132,12 @@ class Viewer extends Page
             ->components([
                 Section::make(__('avatars.viewer.kiosks'))
                     ->compact()
-                    ->visible(fn (): bool => $this->eyes()->upstream((string) $this->viewer) === null && $this->eyes()->kiosks() !== [])
+                    ->visible(fn (): bool => $this->eyes()->hostViewer((string) $this->viewer) !== null && $this->eyes()->kiosks() !== [])
                     ->schema(collect($this->eyes()->kiosks())->map(fn (array $kiosk): Toggle => Toggle::make($kiosk['id'])
                         ->label(__('avatars.viewer.kiosk_shows', ['name' => $kiosk['name']]))
                         ->live()
                         ->afterStateUpdated(fn (bool $state) => $this->notify(
-                            ($state ? $this->eyes()->show($kiosk['id'], $this->viewer) : null) ?? $this->eyes()->power($kiosk['id'], $state),
+                            ($state ? $this->eyes()->show($kiosk['id'], (string) $this->eyes()->hostViewer((string) $this->viewer)) : null) ?? $this->eyes()->power($kiosk['id'], $state),
                             __('avatars.viewer.kiosk_saved'),
                         )))->all()),
             ]);
