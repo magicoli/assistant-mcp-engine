@@ -1,0 +1,129 @@
+<?php
+
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Laravel\Ai\Models\ConversationMessage;
+use Laravel\Ai\Prompts\AgentPrompt;
+use Laravel\Ai\Tools\Request;
+use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
+use Magicoli\AssistantMcpEngine\Ai\Tasks\CancelTask;
+use Magicoli\AssistantMcpEngine\Ai\Tasks\StartTask;
+use Magicoli\AssistantMcpEngine\Jobs\RunAssistantTask;
+use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Models\AssistantTask;
+
+const GUDULE = 'ec0b88d8-4f3c-43c0-bf8c-c34129f2bad8';
+
+/** An assistant with an avatar and a background task model; returns [assistant, avatar]. */
+function taskAssistant(bool $taskModel = true): array
+{
+    [, $assistant] = assistantWithOwner();
+    $sonnet = AssistantAiModelOption::firstOrCreate(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5'])->id;
+    $glm = AssistantAiModelOption::firstOrCreate(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id;
+    $assistant->update(['options' => ['ai' => ['models' => [
+        modelRow('conversation', $sonnet),
+        ...($taskModel ? [modelRow('task', $glm)] : []),
+    ]]]]);
+    $avatar = AssistantAvatar::factory()->for($assistant)->create(['connector_url' => 'http://connector.test/mcp']);
+    fakeConnector('http://connector.test/mcp');
+
+    return [$assistant, $avatar];
+}
+
+function inWorldMessage(AssistantAvatar $avatar, bool $fromHandler = true): InWorldMessage
+{
+    return new InWorldMessage($avatar, 'im-'.GUDULE, 'im', 'Gudule Lapointe', GUDULE, 'Build me a bench.', fromHandler: $fromHandler);
+}
+
+/** @return list<string> */
+function toolNames(PersonalAssistant $agent): array
+{
+    return collect($agent->tools())->map(fn ($tool): string => method_exists($tool, 'name') ? $tool->name() : class_basename($tool))->all();
+}
+
+describe('starting a task', function () {
+    test('the task tools come with a background task model, for the handler only', function () {
+        [$assistant, $avatar] = taskAssistant();
+        $owner = $assistant->owner;
+
+        expect(toolNames(new PersonalAssistant($owner, $assistant, inWorldMessage($avatar))))->toContain('start_task', 'list_tasks', 'cancel_task')
+            ->and(toolNames(new PersonalAssistant($owner, $assistant, inWorldMessage($avatar, fromHandler: false))))->not->toContain('start_task')
+            ->and(toolNames((new PersonalAssistant($owner, $assistant))->forTask(new AssistantTask(['brief' => 'x']))))->toContain('wait')->not->toContain('start_task');
+
+        [$plain, $plainAvatar] = taskAssistant(taskModel: false);
+        expect(toolNames(new PersonalAssistant($plain->owner, $plain, inWorldMessage($plainAvatar))))->not->toContain('start_task');
+    });
+
+    test('a task is queued with who asked and where its report goes, one at a time', function () {
+        Queue::fake();
+        [$assistant, $avatar] = taskAssistant();
+        $chat = AssistantChat::between($assistant->owner, $assistant);
+        $tool = new StartTask($assistant, $avatar, ['name' => 'Gudule Lapointe', 'id' => GUDULE, 'channel' => 'im', 'key' => 'im-'.GUDULE], $chat);
+
+        expect((string) $tool->handle(new Request(['brief' => 'A bench of 2 m, neo-deco, at 120,130.'])))->toContain('Task #1 started');
+        $task = AssistantTask::sole();
+        expect($task->status)->toBe(AssistantTask::QUEUED)
+            ->and($task->requester['id'])->toBe(GUDULE)
+            ->and($task->holder->is($chat))->toBeTrue();
+        Queue::assertPushedOn('tasks', RunAssistantTask::class);
+
+        expect((string) $tool->handle(new Request(['brief' => 'Another one.'])))->toContain('Not started: task #1 is still queued')
+            ->and(AssistantTask::count())->toBe(1);
+
+        return $task;
+    });
+});
+
+describe('running a task', function () {
+    test('the task works with its own instructions and model, then reports to its conversation', function () {
+        [$assistant, $avatar] = taskAssistant();
+        $chat = AssistantChat::between($assistant->owner, $assistant);
+        PersonalAssistant::fake(['Earlier answer.']);
+        $earlier = (new PersonalAssistant($assistant->owner, $assistant))->forParticipant($chat);
+        $earlier->prompt('Hello');
+        $chat->adopt($earlier->currentConversation());
+
+        $task = $assistant->tasks()->create([
+            'assistant_avatar_id' => $avatar->id, 'brief' => 'A bench of 2 m.', 'status' => AssistantTask::QUEUED,
+            'requester' => ['name' => 'Gudule Lapointe', 'id' => GUDULE, 'channel' => 'im'],
+            'holder_type' => $chat->getMorphClass(), 'holder_id' => $chat->id,
+        ]);
+        PersonalAssistant::fake(['Built: a bench at 120,130.']);
+
+        (new RunAssistantTask($task))->handle();
+
+        expect($task->refresh()->status)->toBe(AssistantTask::DONE)
+            ->and($task->report)->toBe('Built: a bench at 120,130.');
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench of 2 m.'
+            && str_contains((string) $prompt->agent->instructions(), '## Your background task')
+            && str_contains((string) $prompt->agent->instructions(), 'send_instant_message to '.GUDULE)
+            && $prompt->agent->maxSteps() === 150);
+        expect(ConversationMessage::where('conversation_id', $chat->mainConversationId())->latest('id')->first()->content)
+            ->toContain('Task #'.$task->id.' done')->toContain('Built: a bench');
+    });
+
+    test('a cancelled task never starts, and a failed one tells the person who asked', function () {
+        [$assistant, $avatar] = taskAssistant();
+        $task = $assistant->tasks()->create(['assistant_avatar_id' => $avatar->id, 'brief' => 'A bench.', 'status' => AssistantTask::QUEUED,
+            'requester' => ['name' => 'Gudule Lapointe', 'id' => GUDULE, 'channel' => 'im']]);
+
+        expect((string) (new CancelTask($assistant))->handle(new Request(['id' => $task->id])))->toContain('cancelled');
+        PersonalAssistant::fake(['Should not run.']);
+        (new RunAssistantTask($task->refresh()))->handle();
+        PersonalAssistant::assertNeverPrompted();
+
+        $failing = $assistant->tasks()->create(['assistant_avatar_id' => $avatar->id, 'brief' => 'A table.', 'status' => AssistantTask::QUEUED,
+            'requester' => ['name' => 'Gudule Lapointe', 'id' => GUDULE, 'channel' => 'im']]);
+        PersonalAssistant::fake(fn () => throw new RuntimeException('provider down'));
+
+        (new RunAssistantTask($failing))->handle();
+
+        expect($failing->refresh()->status)->toBe(AssistantTask::FAILED);
+        Http::assertSent(fn (HttpRequest $request): bool => ($request->data()['params']['name'] ?? null) === 'send_instant_message'
+            && ($request->data()['params']['arguments']['agentId'] ?? null) === GUDULE);
+    });
+});

@@ -85,6 +85,18 @@ class ResolveAiModel
     }
 
     /**
+     * The model of the assistant's background tasks: its Task row, else null (the conversation's own).
+     *
+     * @return array{0: string, 1: ?string}|null [provider, model]
+     */
+    public static function task(?Assistant $assistant = null): ?array
+    {
+        [$provider, $model] = self::resolve(ModelUse::Task, ModelScope::InWorld, null, null, $assistant);
+
+        return $provider !== null ? [$provider, $model] : null;
+    }
+
+    /**
      * The token limits of the assistant's row for this use and channel (else its row for every
      * channel): 'input' bounds what a turn sends (the conversation is summarised before it passes
      * it), 'output' bounds an answer. Null where the row sets none, or without a row.

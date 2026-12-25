@@ -33,6 +33,7 @@ return [
             'conversation' => 'Gesprek',
             'failover' => 'Reserve',
             'summary' => 'Samenvatting',
+            'task' => 'Achtergrondtaak',
         ],
         'scopes' => [
             'all' => 'Overal',

@@ -46,6 +46,9 @@ return [
         'failed_provider_overloaded' => 'Pardon, mon fournisseur d\'IA est surchargé en ce moment. Je reprends ton message à ton prochain mot.',
         'failed_auth_failed' => 'Pardon, mon fournisseur d\'IA a refusé ma clé : il faut la vérifier dans mes réglages.',
     ],
+    'tasks' => [
+        'failed' => "Désolée, j'ai dû arrêter la tâche « :brief » avant la fin. Je t'en dis plus quand tu m'écris.",
+    ],
     'viewer' => [
         'navigation' => 'Viewer',
         'title' => 'Viewer de :name',

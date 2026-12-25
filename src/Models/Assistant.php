@@ -156,6 +156,12 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /** What the assistant does: its roles give it their skills (its own ones aside, see skills()) and tools. */
+    /** The background tasks it handed to itself (see StartTask). */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(AssistantTask::class);
+    }
+
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(AssistantRole::class)->withTimestamps();

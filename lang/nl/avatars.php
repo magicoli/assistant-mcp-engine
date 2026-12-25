@@ -46,6 +46,9 @@ return [
         'failed_provider_overloaded' => 'Sorry, mijn AI-aanbieder is nu overbelast. Ik neem je bericht terug bij je volgende woord.',
         'failed_auth_failed' => 'Sorry, mijn AI-aanbieder weigerde mijn sleutel: die moet in mijn instellingen worden nagekeken.',
     ],
+    'tasks' => [
+        'failed' => "Sorry, ik moest de taak « :brief » voor het einde stoppen. Ik vertel je meer als je me schrijft.",
+    ],
     'viewer' => [
         'navigation' => 'Viewer',
         'title' => 'Viewer van :name',

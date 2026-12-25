@@ -131,6 +131,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Background tasks
+    |--------------------------------------------------------------------------
+    |
+    | An assistant with a "Background task" model row may hand long jobs to a task (see StartTask). Tasks
+    | run on 'queue' of 'connection' (null: the default one), whose worker must allow 'timeout' seconds:
+    | `queue:work --queue=tasks --timeout=3600`, on a connection whose retry_after is longer still.
+    |
+    */
+
+    'tasks' => [
+        'connection' => env('TASKS_QUEUE_CONNECTION'),
+        'queue' => env('TASKS_QUEUE', 'tasks'),
+        'timeout' => (int) env('TASKS_TIMEOUT', 3600),
+        'max_steps' => (int) env('TASKS_MAX_STEPS', 150),
+        'model_timeout' => (int) env('TASKS_MODEL_TIMEOUT', 180),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Viewer eyes
     |--------------------------------------------------------------------------
     |

@@ -46,6 +46,9 @@ return [
         'failed_provider_overloaded' => 'Sorry, my AI provider is overloaded right now. I will take your message again at your next word.',
         'failed_auth_failed' => 'Sorry, my AI provider refused my key: it needs checking in my settings.',
     ],
+    'tasks' => [
+        'failed' => "Sorry, I had to stop the task « :brief » before the end. I'll tell you more when you write to me.",
+    ],
     'viewer' => [
         'navigation' => 'Viewer',
         'title' => 'Viewer of :name',

@@ -33,6 +33,7 @@ return [
             'conversation' => 'Conversation',
             'failover' => 'Secours',
             'summary' => 'Résumé',
+            'task' => 'Tâche de fond',
         ],
         'scopes' => [
             'all' => 'Partout',

@@ -8,6 +8,7 @@ use Locale;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantTask;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
@@ -75,6 +76,41 @@ class InstructionsBuilder
             config('prompts.in_world_looking'),
             $section,
             filled($summary) ? config('prompts.in_world_summary_intro')."\n{$summary}" : '',
+        ], fn (string $part): bool => filled($part));
+
+        return implode("\n\n", $parts);
+    }
+
+    /**
+     * A background task (see RunAssistantTask): the assistant's identity, notes, skills, avatars and
+     * memories as in-world, then the task's own frame: who asked, how to reach them, how to report.
+     */
+    public static function task(AssistantTask $task, ?Assistant $assistant, ?AssistantUser $user): string
+    {
+        $requester = $task->requester ?? [];
+        $channel = $requester['channel'] ?? 'chat';
+
+        $parts = array_filter([
+            strtr(config('prompts.in_world_identity'), [
+                ':assistant_name' => $assistant?->name ?: config('app.name'),
+                ':datetime' => self::now($assistant, $user),
+            ]),
+            config('prompts.tool_discipline'),
+            config('prompts.kept_texts'),
+            (string) config('prompts.app'),
+            self::notes($assistant, $user),
+            self::skills($assistant, $user),
+            self::avatars($assistant, $user),
+            self::memories($assistant, $user),
+            config('prompts.in_world_acting'),
+            $task->avatar ? config('prompts.in_world_looking') : '',
+            strtr(config('prompts.task'), [
+                ':requester' => $requester['name'] ?? ($user?->name ?? ''),
+                ':contact_sentence' => strtr(config("prompts.task_contact.{$channel}", config('prompts.task_contact.chat')), [
+                    ':requester' => $requester['name'] ?? '',
+                    ':requester_id' => $requester['id'] ?? '',
+                ]),
+            ]),
         ], fn (string $part): bool => filled($part));
 
         return implode("\n\n", $parts);

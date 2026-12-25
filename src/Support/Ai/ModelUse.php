@@ -12,6 +12,7 @@ enum ModelUse: string implements HasLabel
     case Conversation = 'conversation';
     case Failover = 'failover';
     case Summary = 'summary';
+    case Task = 'task';
 
     public function getLabel(): string
     {

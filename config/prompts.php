@@ -268,6 +268,34 @@ return [
 
     'in_world_summary_intro' => 'Summary of the earlier part of this conversation:',
 
+    // A background task (see RunAssistantTask and InstructionsBuilder::task()).
+    'task' => "## Your background task\n\n"
+        .'You handed yourself this task from a conversation with :requester, and you do it now, whole, to the end. '
+        .'Nobody answers you while you work: decide by yourself, as :requester would expect. :contact_sentence '
+        .'Nobody reads what you write between your tools. When something in-world needs a few seconds to settle '
+        .'(a rez, a script, a teleport), use `wait`. Your last message is your report, read later in your conversation '
+        .'with :requester: what you did, what is left, and where things are (names, places, positions, ids), in a few lines.',
+
+    'task_contact' => [
+        'im' => 'Talk to :requester only by IM, with send_instant_message to :requester_id: at once one short line saying '
+            .'you are on it and roughly how long it takes, one line per real stage, and a last line when it is done, with '
+            .'the best photo when there is one.',
+        'local' => 'Talk to :requester in local chat, with chat, starting with their first name: at once one short line '
+            .'saying you are on it and roughly how long it takes, one line per real stage, and a last line when it is done.',
+        'group' => 'Talk to :requester by IM, with send_instant_message to :requester_id: at once one short line saying '
+            .'you are on it, one line per real stage, and a last line when it is done.',
+        'chat' => ':requester asked from outside the world: your report reaches them, so make it complete.',
+    ],
+
+    'task_tools' => [
+        'start_task' => 'Hand a long job to a background task of yours: a build or a correction to one, anything with '
+            .'many steps or several minutes of work. It runs on its own with your tools, talks to the person who asked '
+            .'while it works, and its report comes back to this conversation. One task at a time.',
+        'list_tasks' => 'Your latest background tasks: their state and report.',
+        'cancel_task' => 'Stop one of your open background tasks.',
+        'wait' => 'Wait a few seconds (at most 60) for something in-world to settle: a rez, a script, a teleport.',
+    ],
+
     // How a long conversation's older part is summed up (see ConversationCompactor): the assistant reads it
     // back at every turn instead of those messages, so it carries what the messages carried, voice included.
     'conversation_summary' => <<<'TEXT'

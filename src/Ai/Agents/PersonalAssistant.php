@@ -27,13 +27,20 @@ use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\ShowToolImages;
+use Magicoli\AssistantMcpEngine\Ai\Tasks\CancelTask;
+use Magicoli\AssistantMcpEngine\Ai\Tasks\ListTasks;
+use Magicoli\AssistantMcpEngine\Ai\Tasks\StartTask;
+use Magicoli\AssistantMcpEngine\Ai\Tasks\Wait;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
 use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Models\AssistantTask;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantProviderKeys;
+use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 use Magicoli\AssistantMcpEngine\Support\OwnerLinks;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
@@ -86,6 +93,17 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
     /** @var list<string> */
     protected array $webFetchDomains = [];
+
+    /** The background task this agent runs, when it runs one (see RunAssistantTask). */
+    protected ?AssistantTask $task = null;
+
+    /** Runs a background task: its own instructions, tools and step budget. */
+    public function forTask(AssistantTask $task): static
+    {
+        $this->task = $task;
+
+        return $this;
+    }
 
     /** Instructions for the channel this turn arrives through, when it is not the web chat. */
     protected ?string $channelInstructions = null;
@@ -221,6 +239,10 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         $assistant = $this->chatAssistant ?? Filament::getTenant();
         $user = $this->chatUser ?? auth()->user();
 
+        if ($this->task) {
+            return InstructionsBuilder::task($this->task, $assistant, $user);
+        }
+
         $instructions = $this->inWorld
             ? InstructionsBuilder::inWorld($this->inWorld, $assistant, $user, $this->summary)
             : InstructionsBuilder::build($assistant, $user);
@@ -259,10 +281,44 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             ->values()
             ->merge(AvatarTools::for($assistant, $this->ownerLinks))
             ->merge($this->inWorld && ! $this->inWorld->fromHandler ? [] : McpServerTools::for($assistant))
+            ->merge($this->taskTools($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
             ->filter()
             ->values()
             ->all();
+    }
+
+    /**
+     * Inside a background task, a tool to wait. Elsewhere, for the owner or the avatars' handler of an
+     * assistant with a background task model, the tools to start, follow and cancel its tasks.
+     *
+     * @return list<\Laravel\Ai\Contracts\Tool>
+     */
+    protected function taskTools(?Assistant $assistant): array
+    {
+        if ($this->task) {
+            return [new Wait];
+        }
+
+        if (! $assistant || ResolveAiModel::task($assistant) === null || ($this->inWorld && ! $this->inWorld->fromHandler)) {
+            return [];
+        }
+
+        $user = $this->chatUser ?? auth()->user();
+
+        if ($this->inWorld) {
+            $message = $this->inWorld;
+            $holder = $message->channel === 'im'
+                ? AssistantChat::between($assistant->owner, $assistant)
+                : $message->avatar->conversations()->firstOrCreate(['key' => $message->key]);
+            $start = new StartTask($assistant, $message->avatar,
+                ['name' => $message->senderName, 'id' => $message->senderId, 'channel' => $message->channel, 'key' => $message->key], $holder);
+        } else {
+            $start = new StartTask($assistant, $assistant->avatars()->where('enabled', true)->orderBy('id')->first(),
+                ['name' => $user?->name, 'id' => null, 'channel' => 'chat', 'key' => null], $user ? AssistantChat::between($user, $assistant) : null);
+        }
+
+        return [$start, new ListTasks($assistant), new CancelTask($assistant)];
     }
 
     /**
@@ -275,7 +331,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
      */
     public function messages(): iterable
     {
-        if ($this->inWorld) {
+        if ($this->inWorld || $this->task) {
             return $this->storedMessages();
         }
 
@@ -287,6 +343,11 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
     protected function maxConversationMessages(): int
     {
+        // A task's own conversation, whole.
+        if ($this->task) {
+            return max(1, $this->conversationId ? ConversationMessage::query()->where('conversation_id', $this->conversationId)->count() : 0);
+        }
+
         // A summarised conversation: every message after the summary, verbatim.
         if ($this->inWorld || $this->mainThread) {
             return max(1, $this->conversationId ? ConversationMessage::query()
@@ -313,6 +374,10 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     /** In-world, a bounded number of model steps (see InWorldTurn); elsewhere laravel/ai's default. */
     public function maxSteps(): ?int
     {
+        if ($this->task) {
+            return (int) config('assistant-mcp-engine.tasks.max_steps', 150);
+        }
+
         return $this->inWorld ? (int) config('assistant-mcp-engine.in_world.max_steps', 30) : null;
     }
 

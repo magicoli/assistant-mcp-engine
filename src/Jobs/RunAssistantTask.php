@@ -1,0 +1,178 @@
+<?php
+
+namespace Magicoli\AssistantMcpEngine\Jobs;
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Laravel\Ai\Contracts\ConversationStore;
+use Laravel\Ai\Messages\UserMessage;
+use Laravel\Ai\Models\Conversation;
+use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
+use Magicoli\AssistantMcpEngine\Ai\Tasks\TaskCancelled;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
+use Magicoli\AssistantMcpEngine\Models\AssistantChat;
+use Magicoli\AssistantMcpEngine\Models\AssistantTask;
+use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
+use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
+use Magicoli\AssistantMcpEngine\Support\Ai\ModelUse;
+use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
+use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
+use Throwable;
+
+/**
+ * Runs a background task (see StartTask) to its end: the assistant works on the brief with its task model
+ * and a large step budget, then its report is stored in the conversation the task came from. A cancelled
+ * task stops at its next model or tool call. Runs on config('assistant-mcp-engine.tasks.queue'), whose
+ * worker must allow 'timeout' seconds.
+ */
+class RunAssistantTask implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 1;
+
+    public int $timeout;
+
+    /** The task being run in this process, read by the HTTP middleware that stops a cancelled one. */
+    private static ?int $running = null;
+
+    public function __construct(public AssistantTask $task)
+    {
+        $this->timeout = (int) config('assistant-mcp-engine.tasks.timeout', 3600);
+        $this->onConnection(config('assistant-mcp-engine.tasks.connection'));
+        $this->onQueue(config('assistant-mcp-engine.tasks.queue', 'tasks'));
+    }
+
+    public function handle(): void
+    {
+        $task = $this->task->refresh();
+
+        if ($task->status !== AssistantTask::QUEUED) {
+            return;
+        }
+
+        $task->update(['status' => AssistantTask::RUNNING, 'started_at' => now()]);
+        $assistant = $task->assistant;
+        $owner = $assistant->owner;
+        $providers = ResolveAiModel::chain($owner, $assistant, ResolveAiModel::task($assistant), ModelScope::InWorld);
+        self::registerCancellation();
+        self::$running = $task->getKey();
+
+        try {
+            $agent = (new PersonalAssistant($owner, $assistant))
+                ->forTask($task)
+                ->limitOutput(ResolveAiModel::limits($assistant, ModelScope::InWorld, ModelUse::Task)['output']);
+            $agent->forParticipant($task);
+
+            $response = $agent->prompt(
+                $task->brief,
+                provider: $providers,
+                timeout: (int) config('assistant-mcp-engine.tasks.model_timeout', 180),
+            );
+
+            $report = InWorldMessage::withoutHeader(ToolRecord::answer($response)) ?: '(no report)';
+            $task->update(['conversation_id' => $agent->currentConversation()]);
+            $this->finish($task, AssistantTask::DONE, $report);
+        } catch (TaskCancelled) {
+            $this->finish($task, AssistantTask::CANCELLED, 'Cancelled while it ran.');
+        } catch (Throwable $exception) {
+            report($exception);
+            $reason = ClassifyAiException::reason($exception);
+            $this->finish($task, AssistantTask::FAILED, 'Stopped: '.($reason ?? class_basename($exception)).'.');
+        } finally {
+            self::$running = null;
+        }
+    }
+
+    /** Stores the outcome, then a note of it in the conversation the task came from. */
+    private function finish(AssistantTask $task, string $status, string $report): void
+    {
+        $task->refresh();
+
+        if ($task->status === AssistantTask::CANCELLED && $status !== AssistantTask::CANCELLED) {
+            $status = AssistantTask::CANCELLED;
+        }
+
+        $task->update(['status' => $status, 'report' => $report, 'finished_at' => $task->finished_at ?? now()]);
+        $this->noteInHolder($task);
+
+        if ($status === AssistantTask::FAILED) {
+            $this->tellRequester($task);
+        }
+    }
+
+    /** A task that failed cannot say so itself: its avatar tells the person who asked, by IM. */
+    private function tellRequester(AssistantTask $task): void
+    {
+        $id = $task->requester['id'] ?? null;
+
+        if (! $task->avatar || ! $id) {
+            return;
+        }
+
+        try {
+            $task->avatar->mcpClient()->callTool('send_instant_message', [
+                'agentId' => $id,
+                'message' => __('avatars.tasks.failed', ['brief' => str($task->brief)->limit(80)], $task->assistant->owner?->locale),
+            ]);
+        } catch (Throwable $exception) {
+            Log::warning("Task {$task->id}: the requester was not told it failed.", ['message' => $exception->getMessage()]);
+        }
+    }
+
+    /**
+     * The report, as a connector-like note in the conversation the task came from: the assistant reads it
+     * at its next turn there. A conversation that never started has nothing to add it to.
+     */
+    private function noteInHolder(AssistantTask $task): void
+    {
+        $holder = $task->holder;
+        $conversationId = match (true) {
+            $holder instanceof AssistantChat => $holder->mainConversationId(),
+            $holder instanceof AssistantAvatarConversation => $holder->conversation_id,
+            default => null,
+        };
+
+        if (! $holder || ! $conversationId) {
+            return;
+        }
+
+        try {
+            resolve(ConversationStore::class)->storeUserMessage(
+                $conversationId,
+                Conversation::participantType($holder),
+                Conversation::participantKey($holder),
+                PersonalAssistant::class,
+                new UserMessage(InWorldMessage::NOTE_HEADER."\nTask #{$task->id} {$task->status}. Report:\n{$task->report}"),
+            );
+        } catch (Throwable $exception) {
+            Log::warning("Task {$task->id}: report not added to its conversation.", ['message' => $exception->getMessage()]);
+        }
+    }
+
+    /**
+     * Stops every outgoing HTTP request of a task once it is cancelled: its next model step or tool call
+     * ends it. Registered once per process; inactive outside a task.
+     */
+    private static function registerCancellation(): void
+    {
+        static $factory = null;
+
+        if ($factory === spl_object_id(Http::getFacadeRoot())) {
+            return;
+        }
+
+        Http::globalRequestMiddleware(function ($request) {
+            if (self::$running && AssistantTask::whereKey(self::$running)->where('status', AssistantTask::CANCELLED)->exists()) {
+                throw new TaskCancelled('The task was cancelled.');
+            }
+
+            return $request;
+        });
+
+        $factory = spl_object_id(Http::getFacadeRoot());
+    }
+}

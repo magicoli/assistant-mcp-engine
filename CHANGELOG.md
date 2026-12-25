@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat: background tasks. An assistant with a "Background task" model row gets `start_task`, `list_tasks` and `cancel_task`: a task runs on the `tasks` queue with that model and a large step budget, talks to the person who asked through its tools, and its report comes back to the conversation it came from; `wait` inside a task
+- fix: `%quit%` only in local chat
 - feat: input and output limits (tokens) on an assistant's model rows: the output limit bounds an answer, the input limit sets when the conversation is summarised
 - update: a long conversation's summary keeps the work, the people and the voice of the conversation, in sections; in-world it is written on the queue after the turn
 - feat: `HETZNER_REASONING_EFFORT` request option for Hetzner models
