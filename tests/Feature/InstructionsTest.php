@@ -88,3 +88,26 @@ test('in-world, the avatar acts on a request instead of asking again or reciting
         ->not->toContain('(rule 2 below)')
         ->and(InstructionsBuilder::build($assistant, $assistant->owner))->not->toContain('Acting, not asking');
 });
+
+describe('what every assistant is told', function () {
+    test('the assistant\'s own text comes whole, right after its identity line, the user\'s notes apart', function () {
+        $assistant = Assistant::factory()->create(['options' => ['ai' => ['notes' => "You are Julia Turing.\nYour home is Gudz Sandbox."]]]);
+        $user = User::factory()->create(['options' => ['ai' => ['notes' => 'I prefer short answers.']]]);
+        $built = InstructionsBuilder::build($assistant, $user);
+
+        expect($built)->toContain(config('prompts.about_intro')."\nYou are Julia Turing.\nYour home is Gudz Sandbox.")
+            ->and($built)->toContain(config('prompts.notes_intro')."\n- I prefer short answers.")
+            ->and(strpos($built, 'Julia Turing'))->toBeLessThan(strpos($built, config('prompts.tool_discipline')))
+            ->and(InstructionsBuilder::build(Assistant::factory()->create()))->not->toContain(config('prompts.about_intro'));
+    });
+
+    test('the guardrails are in every channel, the rules of a live grid in-world only', function () {
+        $avatar = AssistantAvatar::factory()->create();
+        $assistant = $avatar->assistant;
+        $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im-1', 'Bob', null, 'Hi'), $assistant, $assistant->owner);
+
+        expect(InstructionsBuilder::build($assistant, $assistant->owner))->toContain('Never pay, buy or sell anything yourself')
+            ->not->toContain('## Living in the grid')
+            ->and($inWorld)->toContain('Never pay, buy or sell anything yourself', '## Living in the grid', 'least destructive');
+    });
+});

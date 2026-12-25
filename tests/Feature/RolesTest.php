@@ -220,8 +220,10 @@ describe('roles command', function () {
         $this->file = tempnam(sys_get_temp_dir(), 'roles').'.php';
         file_put_contents($this->file, '<?php return '.var_export([
             'owner' => 'owner@example.org',
-            'roles' => ['builder' => ['name' => 'Builder', 'skills' => ['building'], 'families' => ['build'], 'tools' => ['sit']]],
-            'assistants' => ['julia' => ['name' => 'Julia Turing', 'roles' => ['builder'], 'avatar' => [
+            'tools' => ['route_plan' => ['family' => 'build', 'description' => 'Plans a walk.']],
+            'skills' => ['task-board' => ['name' => 'Task board', 'description' => 'How the board works.', 'content' => '- One card per task.']],
+            'roles' => ['builder' => ['name' => 'Builder', 'skills' => ['building', 'task-board'], 'families' => ['build'], 'tools' => ['sit']]],
+            'assistants' => ['julia' => ['name' => 'Julia Turing', 'roles' => ['builder'], 'about' => 'You are Julia Turing.', 'avatar' => [
                 'first_name' => 'Julia', 'last_name' => 'Turing', 'login_uri' => 'http://grid.test:8002/', 'connector_url' => 'http://julia:8994/mcp',
             ]]],
         ], true).';');
@@ -237,8 +239,11 @@ describe('roles command', function () {
         $julia = Assistant::where('slug', 'julia')->sole();
         expect($julia->owner_id)->toBe($this->owner->id)
             ->and($julia->roles->pluck('slug')->all())->toBe(['builder'])
-            ->and($julia->mcpTools()->pluck('name'))->toContain('build_apply', 'sit', 'chat')
+            ->and($julia->mcpTools()->pluck('name'))->toContain('build_apply', 'sit', 'chat', 'route_plan')
+            ->and(McpTool::where('name', 'route_plan')->value('description'))->toBe('Plans a walk.')
             ->and($julia->avatars()->sole())->enabled->toBeTrue()->first_name->toBe('Julia')
+            ->and($julia->option('ai.notes'))->toBe('You are Julia Turing.')
+            ->and(AssistantSkill::forContext($this->owner, $julia)->pluck('slug')->sort()->values()->all())->toBe(['building', 'task-board'])
             ->and($julia->nextcloud_login)->toBeNull()
             ->and($julia->mailAccounts()->count())->toBe(0);
 

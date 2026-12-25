@@ -13,8 +13,9 @@ use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 /**
- * The one place the assistant's system prompt is assembled, from config/prompts.php's templates and,
- * when available, the current assistant's and user's identity and notes. Used by
+ * The one place the assistant's system prompt is assembled, from config/prompts.php's templates (the
+ * engine's guardrails among them) and, when available, the current assistant's own text, the user's
+ * notes, the skills of the assistant's roles and its memories. Used by
  * PersonalAssistantServer (MCP, no assistant/user context) and PersonalAssistant::instructions() (chat).
  */
 class InstructionsBuilder
@@ -23,6 +24,8 @@ class InstructionsBuilder
     {
         $parts = array_filter([
             self::identity($assistant, $user),
+            self::about($assistant),
+            config('prompts.guardrails'),
             config('prompts.tool_discipline'),
             config('prompts.tool_record'),
             config('prompts.kept_texts'),
@@ -56,6 +59,8 @@ class InstructionsBuilder
                 ':assistant_name' => $assistant?->name ?: config('app.name'),
                 ':datetime' => self::now($assistant, $user),
             ]),
+            self::about($assistant),
+            config('prompts.guardrails'),
             config('prompts.tool_discipline'),
             config('prompts.tool_record'),
             config('prompts.kept_texts'),
@@ -66,6 +71,7 @@ class InstructionsBuilder
             self::memories($assistant, $user),
             config('prompts.in_world_memories'),
             config('prompts.in_world_acting'),
+            config('prompts.in_world_rules'),
             config('prompts.in_world_looking'),
             $section,
             filled($summary) ? config('prompts.in_world_summary_intro')."\n{$summary}" : '',
@@ -140,17 +146,23 @@ class InstructionsBuilder
         return $domains === [] ? '' : strtr(config('prompts.web_fetch_domains'), [':domains' => implode(', ', $domains)]);
     }
 
+    /**
+     * Who the assistant is, as its owner describes it (identity, role in words, home, the people it works
+     * for, how it talks, its places): the assistant's own text, whole, right after the identity line.
+     */
+    private static function about(?Assistant $assistant): string
+    {
+        $about = trim((string) $assistant?->option('ai.notes'));
+
+        return $about === '' ? '' : config('prompts.about_intro')."\n".$about;
+    }
+
+    /** What the person told about themselves, for every assistant they talk with. */
     private static function notes(?Assistant $assistant, ?AssistantUser $user): string
     {
-        $notes = collect([$assistant?->option('ai.notes'), $user?->option('ai.notes')])
-            ->filter(fn (?string $note): bool => filled($note))
-            ->map(fn (string $note): string => "- {$note}");
+        $note = trim((string) $user?->option('ai.notes'));
 
-        if ($notes->isEmpty()) {
-            return '';
-        }
-
-        return config('prompts.notes_intro')."\n".$notes->implode("\n");
+        return $note === '' ? '' : config('prompts.notes_intro')."\n- {$note}";
     }
 
     /**

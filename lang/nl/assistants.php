@@ -10,6 +10,8 @@ return [
     'owner' => 'Eigenaar',
     'notes' => 'Notities voor de assistent',
     'notes_helper' => 'Al het andere dat de assistent zou moeten weten.',
+    'about' => 'Over deze assistent',
+    'about_helper' => 'Wie hij is, zijn rol in een paar woorden, zijn thuis en plaatsen, de mensen voor wie hij werkt, hoe hij praat. Hij leest deze tekst bij elk gesprek; zijn vak komt van zijn rollen.',
     'roles' => 'Rollen',
     'roles_helper' => 'Wat deze assistent doet: elke rol geeft hem zijn vaardigheden en tools.',
     'profile_info' => 'Identiteit van de assistent',

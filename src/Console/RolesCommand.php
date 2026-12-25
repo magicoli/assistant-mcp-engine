@@ -18,16 +18,19 @@ use RuntimeException;
  *
  *     [
  *         'owner' => 'owner@example.org',           // email or id of the user who owns the roles and new assistants
+ *         'tools' => ['route_plan' => ['family' => 'movement', 'description' => '…']],   // tools of the OpenSim connector
+ *         'skills' => ['deck' => ['name' => 'Task board', 'description' => '…', 'content' => '…']],
  *         'roles' => ['builder' => ['name' => 'Builder', 'description' => '…', 'skills' => [skill slugs],
  *                     'families' => [tool families], 'tools' => [more tool names]]],
- *         'assistants' => ['julia' => ['name' => 'Julia Turing', 'roles' => [role slugs],
+ *         'assistants' => ['julia' => ['name' => 'Julia Turing', 'roles' => [role slugs], 'about' => 'You are…',
  *                     'avatar' => ['first_name' => …, 'last_name' => …, 'login_uri' => …, 'connector_url' => …]]],
  *         'remove_roles' => [role slugs],
  *     ]
  *
- * A role gets exactly the skills and tools listed; an assistant exactly the roles listed, kept roles of
+ * A tool is created or given its family and description (roles then take it through their families). A skill
+ * of the owner is created or updated with what is given. A role gets exactly the skills and tools listed; an assistant exactly the roles listed, kept roles of
  * other owners aside. A missing assistant is created with nothing else on (no keys, mail, Talk, files);
- * a given name renames an existing one. A missing avatar is added, enabled, with no password: its
+ * a given name renames an existing one, a given about replaces its own text (options.ai.notes). A missing avatar is added, enabled, with no password: its
  * connector gets its login elsewhere. Every change is printed, and logged once written.
  */
 class RolesCommand extends Command
@@ -59,6 +62,12 @@ class RolesCommand extends Command
 
         try {
             DB::transaction(function () use ($plan, $owner): void {
+                foreach ($plan['tools'] ?? [] as $name => $tool) {
+                    $this->tool($name, $tool);
+                }
+                foreach ($plan['skills'] ?? [] as $slug => $skill) {
+                    $this->skill($owner, $slug, $skill);
+                }
                 $roles = collect($plan['roles'] ?? [])->map(fn (array $role, string $slug): AssistantRole => $this->role($owner, $slug, $role));
                 foreach ($plan['assistants'] ?? [] as $slug => $assistant) {
                     $this->assistant($owner, $slug, $assistant, $roles->all());
@@ -84,6 +93,33 @@ class RolesCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** @param  array{family?: ?string, description?: ?string, always?: bool}  $data */
+    private function tool(string $name, array $data): void
+    {
+        $tool = McpTool::firstOrNew(['server' => McpTool::OPENSIM, 'name' => $name]);
+        $created = ! $tool->exists;
+        $tool->fill(array_intersect_key($data, array_flip(['family', 'description', 'always'])));
+        if ($created || $tool->isDirty()) {
+            $tool->save();
+            $this->say(($created ? 'created' : 'updated')." tool {$name}".($tool->family ? " ({$tool->family})" : ''));
+        }
+    }
+
+    /** @param  array{name: string, description: string, content: string}  $data */
+    private function skill(mixed $owner, string $slug, array $data): void
+    {
+        $skill = AssistantSkill::firstOrNew(['owner_user_id' => $owner->getKey(), 'owner_assistant_id' => null, 'slug' => $slug]);
+        $created = ! $skill->exists;
+        $skill->fill(['name' => $data['name'], 'description' => $data['description'], 'content' => $data['content']]);
+        if ($created) {
+            $skill->is_active = true;
+        }
+        if ($created || $skill->isDirty()) {
+            $skill->save();
+            $this->say(($created ? 'created' : 'updated')." skill {$slug} ({$skill->name})");
+        }
     }
 
     /** @param  array{name: string, description?: ?string, skills?: list<string>, families?: list<string>, tools?: list<string>}  $data */
@@ -115,7 +151,7 @@ class RolesCommand extends Command
     }
 
     /**
-     * @param  array{name?: string, roles?: list<string>, avatar?: array<string, mixed>}  $data
+     * @param  array{name?: string, about?: string, roles?: list<string>, avatar?: array<string, mixed>}  $data
      * @param  array<string, AssistantRole>  $roles
      */
     private function assistant(mixed $owner, string $slug, array $data, array $roles): void
@@ -127,6 +163,13 @@ class RolesCommand extends Command
         } elseif (isset($data['name']) && $assistant->name !== $data['name']) {
             $this->say("renamed assistant {$slug}: {$assistant->name} -> {$data['name']}");
             $assistant->update(['name' => $data['name']]);
+        }
+
+        if (isset($data['about']) && trim((string) $assistant->option('ai.notes')) !== trim($data['about'])) {
+            $options = $assistant->options ?? [];
+            data_set($options, 'ai.notes', trim($data['about']));
+            $assistant->update(['options' => $options]);
+            $this->say("assistant {$slug}: about text set (".mb_strlen(trim($data['about'])).' characters)');
         }
 
         if (array_key_exists('roles', $data)) {

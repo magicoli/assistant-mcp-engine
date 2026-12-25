@@ -10,6 +10,8 @@ return [
     'owner' => 'Propriétaire',
     'notes' => "Notes pour l'assistant",
     'notes_helper' => "Tout ce que l'assistant devrait savoir d'autre.",
+    'about' => 'À propos de cet assistant',
+    'about_helper' => 'Qui il est, son rôle en quelques mots, sa maison et ses lieux, les personnes pour qui il travaille, sa façon de parler. Il lit ce texte à chaque conversation ; son métier vient de ses rôles.',
     'roles' => 'Rôles',
     'roles_helper' => 'Ce que fait cet assistant : chaque rôle lui donne ses compétences et ses outils.',
     'profile_info' => "Identité de l'assistant",

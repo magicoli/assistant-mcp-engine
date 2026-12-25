@@ -68,7 +68,7 @@ class EditAssistantProfile extends EditTenantProfile
                                     ->required(),
                                 AssistantContextFields::slug(),
                                 AssistantContextFields::timezone('options.timezone', 'user'),
-                                AssistantContextFields::notes('options.ai.notes')
+                                AssistantContextFields::about('options.ai.notes')
                                     ->autosize(),
                             ]),
                         Tab::make(__('assistants.models.title'))

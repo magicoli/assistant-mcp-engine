@@ -69,6 +69,19 @@ class AssistantContextFields
     }
 
     /**
+     * The assistant's own text, stored in options.ai.notes like a user's notes: who it is, its role in
+     * words, its home and places, the people it works for, how it talks. Read at every conversation.
+     */
+    public static function about(string $field): Textarea
+    {
+        return Textarea::make($field)
+            ->label(__('assistants.about'))
+            ->helperText(__('assistants.about_helper'))
+            ->rows(10)
+            ->autosize();
+    }
+
+    /**
      * Owner-editable slug. The app's URLs and the MCP path (/mcp/{slug}/...) read $assistant->slug on
      * every request; EditAssistantProfile redirects to the new URL after a change (see its
      * getRedirectUrl()).

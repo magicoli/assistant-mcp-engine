@@ -10,6 +10,8 @@ return [
     'create' => 'New assistant',
     'notes' => 'Notes for the assistant',
     'notes_helper' => 'Anything else the assistant should know.',
+    'about' => 'About this assistant',
+    'about_helper' => 'Who it is, its role in a few words, its home and places, the people it works for, how it talks. It reads this text at every conversation; its trade comes from its roles.',
     'roles' => 'Roles',
     'roles_helper' => 'What this assistant does: each role gives it its skills and tools.',
     'profile_info' => 'Assistant Identity',
