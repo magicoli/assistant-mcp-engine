@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: `assistant:conversation-summary <assistant> [--avatar= --key=] [--file=]` sets the summary a conversation starts from, to carry one over from another harness
 - feat: web search per assistant (Web tab), through the AI provider, never for a visitor
 - feat: tool search. Past `TOOL_SEARCH_THRESHOLD` avatar and server tools, only the connector's tools for everyone and `TOOL_SEARCH_LOADED` are sent whole, the others wait behind the provider's tool search (Anthropic, OpenAI)
 - feat: visitors. In-world, a message from anyone but the handler gets only the connector tools marked for visitors (Admin > MCP tools, seeded with the greeters' six) and web fetch on the always-allowed sites, never the owner's memories, mail, files or servers; it runs on the assistant's "In-world, visitors" model row when there is one

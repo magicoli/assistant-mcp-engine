@@ -20,6 +20,7 @@ use Magicoli\AssistantMcpEngine\Console\AssistantProviderKeyCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Console\CameraCommand;
+use Magicoli\AssistantMcpEngine\Console\ConversationSummaryCommand;
 use Magicoli\AssistantMcpEngine\Console\RolesCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
@@ -109,7 +110,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
             ->hasRoute('api')
             ->hasRoute('channels')
             ->hasRoute('web')
-            ->hasCommands([AvatarTokenCommand::class, CameraCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class, RolesCommand::class]);
+            ->hasCommands([AvatarTokenCommand::class, CameraCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class, RolesCommand::class, ConversationSummaryCommand::class]);
     }
 
     /**
