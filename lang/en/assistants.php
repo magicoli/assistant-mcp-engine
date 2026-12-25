@@ -10,8 +10,8 @@ return [
     'create' => 'New assistant',
     'notes' => 'Notes for the assistant',
     'notes_helper' => 'Anything else the assistant should know.',
-    'skills' => 'Skills',
-    'skills_helper' => 'The skills this assistant uses. A new skill is not used until it is ticked here.',
+    'roles' => 'Roles',
+    'roles_helper' => 'What this assistant does: each role gives it its skills and tools.',
     'profile_info' => 'Assistant Identity',
     'instructions' => [
         'title' => 'Connect an AI client',

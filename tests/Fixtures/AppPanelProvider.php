@@ -7,6 +7,7 @@ use Filament\PanelProvider;
 use Magicoli\AssistantMcpEngine\Filament\App\Pages\Tenancy\EditAssistantProfile;
 use Magicoli\AssistantMcpEngine\Filament\App\Pages\Viewer;
 use Magicoli\AssistantMcpEngine\Filament\App\Resources\Avatars\AvatarResource;
+use Magicoli\AssistantMcpEngine\Filament\App\Resources\Roles\RoleResource;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 /**
@@ -25,6 +26,7 @@ class AppPanelProvider extends PanelProvider
             ->tenantProfile(EditAssistantProfile::class)
             ->resources([
                 AvatarResource::class,
+                RoleResource::class,
             ])
             ->pages([
                 Viewer::class,

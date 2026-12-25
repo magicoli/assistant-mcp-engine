@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- feat: roles. A role gives skills and MCP tools; an assistant has roles and gets their skills and tools. Each assistant's skill list became roles (skills held by the same assistants make one role)
+- feat: MCP tools, one row per tool of the OpenSim connector with its family, edited in the Admin panel; the social ones go to everyone
+- feat: `GET|POST /api/assistants/{assistant}/avatars/{avatar}/tools`, the tools the avatar's connector offers; a POST adds the connector's new tools
+- feat: `assistant:roles <file>` applies a file of roles and assistants, repeatable, with `--dry-run`
 - feat: OpenSim avatars of an assistant, App panel page
 - feat: the agent gets its avatars' connector tools, by role
 - feat: in-world messages route, one conversation per key, bounded reply time

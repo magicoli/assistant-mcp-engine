@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Models;
 use Filament\Facades\Filament;
 use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -154,10 +155,26 @@ class Assistant extends Model implements HasAvatar, HasMedia
         return $this->hasMany(AssistantSkill::class, 'owner_assistant_id');
     }
 
-    /** The user-owned skills switched on for this assistant, its own ones aside (see skills()). */
-    public function enabledSkills(): BelongsToMany
+    /** What the assistant does: its roles give it their skills (its own ones aside, see skills()) and tools. */
+    public function roles(): BelongsToMany
     {
-        return $this->belongsToMany(AssistantSkill::class)->withTimestamps();
+        return $this->belongsToMany(AssistantRole::class)->withTimestamps();
+    }
+
+    /**
+     * The MCP tools of a server the assistant may use: those of its roles, and the "always" ones.
+     *
+     * @return Collection<int, McpTool>
+     */
+    public function mcpTools(string $server = McpTool::OPENSIM): Collection
+    {
+        return McpTool::query()
+            ->where('server', $server)
+            ->where(fn (Builder $query) => $query
+                ->where('always', true)
+                ->orWhereHas('roles.assistants', fn (Builder $assistants) => $assistants->whereKey($this->getKey())))
+            ->orderBy('name')
+            ->get();
     }
 
     /** Memories this assistant owns — see AssistantMemory::forContext() for who a memory actually applies to. */

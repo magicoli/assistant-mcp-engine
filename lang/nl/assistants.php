@@ -10,8 +10,8 @@ return [
     'owner' => 'Eigenaar',
     'notes' => 'Notities voor de assistent',
     'notes_helper' => 'Al het andere dat de assistent zou moeten weten.',
-    'skills' => 'Vaardigheden',
-    'skills_helper' => 'De vaardigheden die deze assistent gebruikt. Een nieuwe vaardigheid wordt pas gebruikt als ze hier is aangevinkt.',
+    'roles' => 'Rollen',
+    'roles_helper' => 'Wat deze assistent doet: elke rol geeft hem zijn vaardigheden en tools.',
     'profile_info' => 'Identiteit van de assistent',
     'instructions' => [
         'title' => 'Een AI-client verbinden',

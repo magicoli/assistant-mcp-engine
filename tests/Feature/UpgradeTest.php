@@ -13,12 +13,13 @@ use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
-/** Runs the migrations that give every assistant its own memories, skills and mail accounts, in order or backwards. */
+/** Runs the migrations that give every assistant its own memories, skills (through roles) and mail accounts, in order or backwards. */
 function upgrade(string $direction = 'up'): void
 {
     $files = [
         ...glob(__DIR__.'/../../database/migrations/2026_12_15_100*.php'),
         ...glob(__DIR__.'/../../database/migrations/2026_12_18_*.php'),
+        __DIR__.'/../../database/migrations/2026_12_25_120000_create_assistant_roles.php',
     ];
 
     foreach ($direction === 'up' ? $files : array_reverse($files) as $file) {
@@ -58,7 +59,7 @@ describe('upgrading an earlier version', function () {
 
         upgrade();
 
-        expect(AssistantSkill::find($limited)->assistants->modelKeys())->toBe([$this->second->id])
+        expect(AssistantSkill::find($limited)->assistants()->modelKeys())->toBe([$this->second->id])
             ->and(AssistantSkill::forContext($this->user, $this->first)->pluck('slug')->all())->toBe(['open'])
             ->and(AssistantSkill::forContext($this->user, $this->second)->pluck('slug')->sort()->values()->all())->toBe(['limited', 'open']);
     });
@@ -72,13 +73,13 @@ describe('upgrading an earlier version', function () {
 
         upgrade();
 
-        expect(AssistantSkill::find($skill)->assistants->modelKeys())->toEqualCanonicalizing([$this->first->id, $this->second->id])
-            ->and(AssistantSkill::find($adminSkill)->assistants->modelKeys())->toEqualCanonicalizing([$this->first->id, $this->second->id, $foreign->id]);
+        expect(AssistantSkill::find($skill)->assistants()->modelKeys())->toEqualCanonicalizing([$this->first->id, $this->second->id])
+            ->and(AssistantSkill::find($adminSkill)->assistants()->modelKeys())->toEqualCanonicalizing([$this->first->id, $this->second->id, $foreign->id]);
     });
 
     test('an app that already listed its skills keeps the ones switched off', function () {
         $off = ($this->insert)('assistant_skills', ['slug' => 'off']);
-        DB::table('migrations')->where('migration', 'like', '2026_12_15_100%')->delete();
+        DB::table('migrations')->where('migration', 'like', '2026_12_15_100%')->orWhere('migration', 'like', '2026_12_25_120000%')->delete();
         expect(DB::table('migrations')->where('migration', '2026_12_18_120000_list_skills_on_assistants')->exists())->toBeTrue();
 
         $this->artisan('migrate')->assertSuccessful();
@@ -98,6 +99,7 @@ describe('upgrading an earlier version', function () {
         DB::table('migrations')->where('migration', $rename)
             ->orWhere('migration', 'like', '2026_12_15_100%')
             ->orWhere('migration', 'like', '2026_12_18_%')
+            ->orWhere('migration', 'like', '2026_12_25_120000%')
             ->delete();
         expect(Schema::hasTable('assistant_mail_accounts'))->toBeFalse();
 
@@ -167,10 +169,10 @@ describe('upgrading an earlier version', function () {
         upgrade();
 
         expect(AssistantMemory::find($memory)->revisions->pluck('content', 'id')->all())->toBe([7 => '- older line'])
-            ->and(AssistantSkill::find($skill)->assistants->modelKeys())->toBe([$this->first->id, $this->second->id])
+            ->and(AssistantSkill::find($skill)->assistants()->modelKeys())->toEqualCanonicalizing([$this->first->id, $this->second->id])
             ->and((new PersonalAssistant($this->user, $this->first))->continueLastConversation(AssistantChat::between($this->user, $this->first))->currentConversation())->toBe('conversation')
             ->and($this->first->media()->count())->toBe(1)
-            ->and($account->assistants->modelKeys())->toBe([$this->second->id])
+            ->and($account->assistants()->modelKeys())->toBe([$this->second->id])
             ->and(Schema::hasTable('memory_revisions') || Schema::hasTable('assistant_skill') || Schema::hasTable('assistant_mail_account'))->toBeFalse();
     });
 });

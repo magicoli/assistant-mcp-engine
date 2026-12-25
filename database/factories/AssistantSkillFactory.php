@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantRole;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
 
 /**
@@ -36,10 +37,14 @@ class AssistantSkillFactory extends Factory
         ];
     }
 
-    /** Puts a user-owned skill on the list of these assistants. */
+    /** Gives a user-owned skill to these assistants, through a role of its own. */
     public function enabledFor(Assistant ...$assistants): static
     {
-        return $this->hasAttached($assistants, relationship: 'assistants');
+        return $this->afterCreating(function (AssistantSkill $skill) use ($assistants): void {
+            $role = AssistantRole::factory()->create(['owner_user_id' => $skill->owner_user_id]);
+            $role->skills()->attach($skill);
+            $role->assistants()->attach(array_map(fn (Assistant $assistant): int => $assistant->getKey(), $assistants));
+        });
     }
 
     /** Assistant-owned instead of user-owned — see AssistantSkill::booted() for the exclusivity rule. */

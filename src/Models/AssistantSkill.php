@@ -14,9 +14,9 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantSkillFactory;
 
 /**
  * Belongs to exactly one of a User or an Assistant (see booted()). A user-owned skill applies only
- * when that user is in the conversation, in the assistants that have it on their list (see
- * Assistant::enabledSkills()); an assistant-owned skill applies to every member. See forContext() for
- * the visibility rule and canBeEditedBy() for who may change one.
+ * when that user is in the conversation, in the assistants with a role that has it (see
+ * Assistant::roles()); an assistant-owned skill applies to every member. See forContext() for the
+ * visibility rule and canBeEditedBy() for who may change one.
  */
 class AssistantSkill extends Model
 {
@@ -51,7 +51,7 @@ class AssistantSkill extends Model
 
         static::saved(function (AssistantSkill $skill): void {
             if ($skill->owner_assistant_id !== null) {
-                $skill->assistants()->detach();
+                $skill->roles()->detach();
             }
         });
     }
@@ -80,13 +80,23 @@ class AssistantSkill extends Model
         return $this->belongsTo(Assistant::class, 'owner_assistant_id');
     }
 
-    /**
-     * The assistants that have this user-owned skill on their list, the inverse of
-     * Assistant::enabledSkills(). Always empty on an assistant-owned skill.
-     */
-    public function assistants(): BelongsToMany
+    /** The roles that have this user-owned skill. Always empty on an assistant-owned skill. */
+    public function roles(): BelongsToMany
     {
-        return $this->belongsToMany(Assistant::class)->withTimestamps();
+        return $this->belongsToMany(AssistantRole::class)->withTimestamps();
+    }
+
+    /**
+     * The assistants a role gives this user-owned skill to.
+     *
+     * @return Collection<int, Assistant>
+     */
+    public function assistants(): Collection
+    {
+        return Assistant::query()
+            ->whereHas('roles.skills', fn (Builder $query) => $query->whereKey($this->getKey()))
+            ->orderBy('name')
+            ->get();
     }
 
     /**
@@ -96,7 +106,8 @@ class AssistantSkill extends Model
     public function appliesTo(Assistant $assistant): bool
     {
         return $this->is_active
-            && ($this->owner_assistant_id === $assistant->getKey() || $this->assistants->contains($assistant));
+            && ($this->owner_assistant_id === $assistant->getKey()
+                || $this->roles()->whereHas('assistants', fn (Builder $query) => $query->whereKey($assistant->getKey()))->exists());
     }
 
     public function canBeEditedBy(AssistantUser $user): bool
@@ -125,7 +136,7 @@ class AssistantSkill extends Model
                     $q->where('owner_user_id', $user->getAuthIdentifier());
 
                     if ($assistant) {
-                        $q->whereHas('assistants', fn (Builder $q2) => $q2->whereKey($assistant->getKey()));
+                        $q->whereHas('roles.assistants', fn (Builder $q2) => $q2->whereKey($assistant->getKey()));
                     }
                 });
 

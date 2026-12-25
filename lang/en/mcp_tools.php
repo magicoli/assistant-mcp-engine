@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'label' => 'MCP tool',
+    'plural_label' => 'MCP tools',
+    'server' => 'Server',
+    'name' => 'Name',
+    'family' => 'Family',
+    'description' => 'Description',
+    'always' => 'Everyone',
+    'always_helper' => 'Given to every assistant, whatever its roles.',
+    'families' => [
+        'none' => 'No family',
+        'social' => 'Social',
+        'movement' => 'Movement',
+        'camera' => 'Camera and eyes',
+        'appearance' => 'Appearance',
+        'profile' => 'Profile',
+        'objects' => 'Objects',
+        'inventory' => 'Inventory',
+        'library' => 'Library',
+        'build' => 'Building',
+        'land' => 'Land and environment',
+        'groups' => 'Group management',
+        'estate' => 'Region management',
+        'web' => 'Web',
+        'diagnostics' => 'Diagnostics',
+        'owner-powers' => 'Owner powers',
+    ],
+];

@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'label' => 'MCP-tool',
+    'plural_label' => 'MCP-tools',
+    'server' => 'Server',
+    'name' => 'Naam',
+    'family' => 'Familie',
+    'description' => 'Beschrijving',
+    'always' => 'Iedereen',
+    'always_helper' => 'Gegeven aan elke assistent, wat zijn rollen ook zijn.',
+    'families' => [
+        'none' => 'Geen familie',
+        'social' => 'Sociaal',
+        'movement' => 'Bewegen',
+        'camera' => 'Camera en ogen',
+        'appearance' => 'Uiterlijk',
+        'profile' => 'Profiel',
+        'objects' => 'Objecten',
+        'inventory' => 'Inventaris',
+        'library' => 'Bibliotheek',
+        'build' => 'Bouwen',
+        'land' => 'Land en omgeving',
+        'groups' => 'Groepsbeheer',
+        'estate' => 'Regiobeheer',
+        'web' => 'Web',
+        'diagnostics' => 'Diagnose',
+        'owner-powers' => 'Eigenaarsrechten',
+    ],
+];

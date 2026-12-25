@@ -10,7 +10,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Magicoli\AssistantMcpEngine\Filament\Concerns\AssistantContextFields;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
-use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
+use Magicoli\AssistantMcpEngine\Models\AssistantRole;
 
 class AssistantForm
 {
@@ -35,20 +35,19 @@ class AssistantForm
                     ->preload(),
                 AssistantContextFields::timezone('options.timezone', 'user'),
                 AssistantContextFields::notes('options.ai.notes'),
-                CheckboxList::make('enabledSkills')
-                    ->label(__('assistants.skills'))
-                    ->helperText(__('assistants.skills_helper'))
-                    // Private to their owner: only the assistant owner's and the current user's
-                    // skills are offered; anyone else's stay linked, untouched by a save.
+                CheckboxList::make('roles')
+                    ->label(__('assistants.roles'))
+                    ->helperText(__('assistants.roles_helper'))
+                    // Private to their owner: only the assistant owner's and the current user's roles are
+                    // offered; anyone else's stay linked, untouched by a save.
                     ->relationship(
-                        'enabledSkills',
+                        'roles',
                         'name',
                         modifyQueryUsing: fn (Builder $query, ?Assistant $record): Builder => $query
-                            ->whereIn('assistant_skills.owner_user_id', array_filter([$record?->owner_id, auth()->id()]))
-                            ->orderBy('assistant_skills.name'),
+                            ->whereIn('assistant_roles.owner_user_id', array_filter([$record?->owner_id, auth()->id()]))
+                            ->orderBy('assistant_roles.name'),
                     )
-                    ->getOptionLabelFromRecordUsing(fn (AssistantSkill $record): string => $record->is_active ? $record->name : "{$record->name} (".__('skills.inactive').')')
-                    ->getOptionDescriptionFromRecordUsing(fn (AssistantSkill $record): string => $record->description)
+                    ->getOptionDescriptionFromRecordUsing(fn (AssistantRole $record): ?string => $record->description)
                     ->bulkToggleable()
                     ->inlineLabel(false)
                     ->columns(2)

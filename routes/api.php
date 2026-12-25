@@ -4,6 +4,7 @@ use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Route;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarConnectionController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarMessageController;
+use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarToolsController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarViewerController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\CameraViewerController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\MailAttachmentUploadController;
@@ -22,6 +23,13 @@ Route::get('/api/assistants/{assistant:slug}/avatars/{avatar}/connection', Avata
     ->middleware(['api', 'auth:sanctum'])
     ->scopeBindings()
     ->name('assistant-mcp-engine.avatars.connection');
+
+// The tools the avatar's connector offers, from the assistant's roles, read by the connector at start
+// and on reload; with a POST, the connector also lists every tool it has.
+Route::match(['get', 'post'], '/api/assistants/{assistant:slug}/avatars/{avatar}/tools', AvatarToolsController::class)
+    ->middleware(['api', 'auth:sanctum'])
+    ->scopeBindings()
+    ->name('assistant-mcp-engine.avatars.tools');
 
 // The avatar's viewer says it is there and what it offers (live view, HUD door, commands), at start and
 // every few minutes, with the same connector token.

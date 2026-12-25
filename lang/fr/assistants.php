@@ -10,8 +10,8 @@ return [
     'owner' => 'Propriétaire',
     'notes' => "Notes pour l'assistant",
     'notes_helper' => "Tout ce que l'assistant devrait savoir d'autre.",
-    'skills' => 'Compétences',
-    'skills_helper' => 'Les compétences que cet assistant utilise. Une nouvelle compétence n\'est pas utilisée tant qu\'elle n\'est pas cochée ici.',
+    'roles' => 'Rôles',
+    'roles_helper' => 'Ce que fait cet assistant : chaque rôle lui donne ses compétences et ses outils.',
     'profile_info' => "Identité de l'assistant",
     'instructions' => [
         'title' => 'Connecter un client IA',

@@ -1,0 +1,57 @@
+<?php
+
+namespace Magicoli\AssistantMcpEngine\Http\Controllers;
+
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\McpTool;
+
+/**
+ * GET or POST /api/assistants/{assistant}/avatars/{avatar}/tools: the tools the avatar's connector offers,
+ * from the assistant's roles and the "always" ones, read by the connector at start and on reload. A
+ * POST lists what the connector has: a tool PamCP does not know yet is added, in no family and no role.
+ */
+class AvatarToolsController
+{
+    public function __invoke(Request $request, Assistant $assistant, AssistantAvatar $avatar): JsonResponse
+    {
+        abort_unless($avatar->acceptsConnector($request->user(), $assistant), 403);
+
+        if ($request->isMethod('post')) {
+            $request->validate([
+                'tools' => ['required', 'array', 'max:2000'],
+                'tools.*.name' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9_.-]+$/'],
+                'tools.*.description' => ['nullable', 'string'],
+            ]);
+            $this->register($request->input('tools'), $avatar);
+        }
+
+        return response()->json([
+            'roles' => $assistant->roles()->orderBy('slug')->pluck('slug')->all(),
+            'allow' => $assistant->mcpTools(McpTool::OPENSIM)->pluck('name')->all(),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /** @param  list<array{name: string, description?: ?string}>  $tools */
+    private function register(array $tools, AssistantAvatar $avatar): void
+    {
+        $known = McpTool::where('server', McpTool::OPENSIM)->pluck('name')->flip();
+
+        foreach ($tools as $tool) {
+            if ($known->has($tool['name'])) {
+                continue;
+            }
+
+            McpTool::create([
+                'server' => McpTool::OPENSIM,
+                'name' => $tool['name'],
+                'description' => Str::limit((string) ($tool['description'] ?? ''), 2000, '') ?: null,
+            ]);
+            Log::info("MCP tool {$tool['name']} added from the connector of avatar {$avatar->getKey()}: no family, no role yet.");
+        }
+    }
+}

@@ -44,8 +44,14 @@ class SkillInfolist
                                 ? __('skills.owner_type_assistant')
                                 : __('skills.owner_type_me'))
                             ->badge(),
-                        TextEntry::make('assistants.name')
+                        TextEntry::make('roles.name')
+                            ->label(__('roles.plural_label'))
+                            ->badge()
+                            ->placeholder(__('skills.roles_none'))
+                            ->visible(fn (AssistantSkill $record): bool => $record->owner_assistant_id === null),
+                        TextEntry::make('used_by')
                             ->label(__('skills.used_by'))
+                            ->state(fn (AssistantSkill $record): array => $record->assistants()->pluck('name')->all())
                             ->badge()
                             ->placeholder(__('skills.used_by_none'))
                             ->visible(fn (AssistantSkill $record): bool => $record->owner_assistant_id === null),

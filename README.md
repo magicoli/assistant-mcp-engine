@@ -16,15 +16,18 @@ own `User` model instead of the engine shipping one.
 
 ## What ships here
 
-- **Models**: `Assistant`, `Skill`, `Memory`, `MailAccount`, `AiModelOption`.
+- **Models**: `Assistant`, `AssistantRole`, `Skill`, `McpTool`, `Memory`, `MailAccount`, `AiModelOption`.
 - **MCP**: `ToolRegistry`, the MCP server, skill/memory/mail tools, tool-availability plumbing.
 - **AI layer**: `PersonalAssistant` agent, `InstructionsBuilder` (system prompt assembly),
   provider/model resolution with failover.
-- **Filament UI**: Admin (Users/Assistants/AiModelOptions), App (Skills/Memories/MailAccounts,
+- **Filament UI**: Admin (Users/Assistants/McpTools/AiModelOptions), App (Roles/Skills/Memories/MailAccounts,
   the reference Chat page, tenant registration/profile), Public (OAuth consent), Auth pages.
 - **Auth**: Passport/Sanctum wiring for MCP clients, OAuth routes.
-- **OpenSim avatars**: an assistant's avatars (App panel), every tool of their connector offered
-  to the agent, and the in-world messages route.
+- **Roles**: what an assistant does. A role gives skills and MCP tools; an assistant has one or more
+  roles and gets their skills and tools. `php artisan assistant:roles <file>` applies a file of roles
+  and assistants, the same way each time.
+- **OpenSim avatars**: an assistant's avatars (App panel), the tools of its roles served to their
+  connector, and the in-world messages route.
 
 ## A host app's own tools
 
@@ -71,9 +74,23 @@ removes it).
 
 ## OpenSim avatars
 
-Each avatar runs in a connector (opensim-metaverse2mcp) that serves its tools over MCP. The agent
-gets every tool the connector offers (the connector's own deny list is the only filter), and the
-connector forwards what the avatar hears to:
+Each avatar runs in a connector (opensim-metaverse2mcp) that serves its tools over MCP. The
+connector offers only the tools of the assistant's roles, read at start and on reload:
+
+```
+GET /api/assistants/{assistant}/avatars/{avatar}/tools
+→ {"roles": ["builder"], "allow": ["build_apply", "chat", …]}
+```
+
+Each tool is an `McpTool` row of the "opensim" server, with its family, seeded from
+`database/data/opensim-mcp-tools.php` and edited in the Admin panel; the social ones go to every
+assistant. A `POST` with `{"tools": [{"name": "…", "description": "…"}]}` also lists what the
+connector has: an unknown tool is added, in no family and no role, so it reaches nobody until a role
+takes it. Whatever drives the avatar
+(the engine itself or another brain) gets the tools through the connector, so this one list applies
+to both.
+
+The connector forwards what the avatar hears to:
 
 ```
 POST /api/assistants/{assistant}/avatars/{avatar}/messages
@@ -82,7 +99,7 @@ POST /api/assistants/{assistant}/avatars/{avatar}/messages
 ```
 
 The connector's token comes from `php artisan assistant:avatar-token {avatar}` (printed once); it
-reaches this route for that avatar only. The reply may carry the connector's markers `%not_for_me%`
+reaches these routes for that avatar only. The reply may carry the connector's markers `%not_for_me%`
 and `%quit%`.
 
 A connector that sends `Accept: application/x-ndjson` reads the answer line by line: at most one

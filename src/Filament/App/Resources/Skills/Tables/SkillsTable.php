@@ -8,7 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
@@ -19,25 +19,21 @@ class SkillsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['assistants', 'ownerAssistant']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['roles', 'ownerAssistant']))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('skills.name'))
                     ->searchable()
                     ->sortable(),
-                // The current assistant's own list, never the skill's global is_active.
-                ToggleColumn::make('applies')
+                // Read only: an assistant gets a skill through its roles.
+                IconColumn::make('applies')
                     ->label(fn (): string => __('skills.applies_to', ['assistant' => Filament::getTenant()->name]))
                     ->state(fn (AssistantSkill $record): bool => $record->appliesTo(Filament::getTenant()))
-                    ->disabled(fn (AssistantSkill $record): bool => static::lockedReason($record) !== null)
-                    ->tooltip(fn (AssistantSkill $record): ?string => static::lockedReason($record))
-                    ->updateStateUsing(function (AssistantSkill $record, ?bool $state): bool {
-                        $state
-                            ? $record->assistants()->syncWithoutDetaching([Filament::getTenant()->getKey()])
-                            : $record->assistants()->detach(Filament::getTenant());
-
-                        return (bool) $state;
-                    }),
+                    ->boolean()
+                    ->tooltip(fn (AssistantSkill $record): string => static::lockedReason($record)),
+                TextColumn::make('roles.name')
+                    ->label(__('roles.plural_label'))
+                    ->badge(),
                 TextColumn::make('description')
                     ->label(__('skills.description'))
                     ->limit(60)
@@ -70,14 +66,14 @@ class SkillsTable
             ]);
     }
 
-    /** Why the current assistant has no say on this skill, null when it has. */
-    private static function lockedReason(AssistantSkill $skill): ?string
+    /** Why the current assistant uses this skill or not. */
+    private static function lockedReason(AssistantSkill $skill): string
     {
         return match (true) {
             ! $skill->is_active => __('skills.locked_inactive'),
             $skill->owner_assistant_id === Filament::getTenant()->getKey() => __('skills.locked_own'),
             $skill->owner_assistant_id !== null => __('skills.locked_other', ['assistant' => $skill->ownerAssistant->name]),
-            default => null,
+            default => __('skills.through_roles'),
         };
     }
 }
