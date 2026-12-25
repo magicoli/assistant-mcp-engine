@@ -55,6 +55,10 @@ class InstructionsBuilder
             ':announce_sentence' => config('prompts.in_world_announce.'.($message->announces ? 'text' : 'tool'), ''),
         ]);
 
+        if (! $message->fromHandler) {
+            return self::visitor($message, $assistant, $user, $section, $summary);
+        }
+
         $parts = array_filter([
             strtr(config('prompts.in_world_identity'), [
                 ':assistant_name' => $assistant?->name ?: config('app.name'),
@@ -82,6 +86,33 @@ class InstructionsBuilder
     }
 
     /**
+     * For a visitor's message (anyone but the handler): who the assistant is and how it talks, its text for
+     * visitors, the live grid's rules, where the message came from. Nothing of its owner's: no notes about
+     * them, memories or skills.
+     */
+    private static function visitor(InWorldMessage $message, ?Assistant $assistant, ?AssistantUser $user, string $section, ?string $summary): string
+    {
+        $forVisitors = trim((string) $assistant?->option('ai.visitor_notes'));
+
+        $parts = array_filter([
+            strtr(config('prompts.in_world_identity'), [
+                ':assistant_name' => $assistant?->name ?: config('app.name'),
+                ':datetime' => self::now($assistant, $user),
+            ]),
+            self::about($assistant),
+            config('prompts.guardrails'),
+            config('prompts.tool_discipline'),
+            config('prompts.in_world_visitor'),
+            $forVisitors === '' ? '' : config('prompts.visitor_notes_intro')."\n".$forVisitors,
+            config('prompts.in_world_rules'),
+            $section,
+            filled($summary) ? config('prompts.in_world_summary_intro')."\n{$summary}" : '',
+        ], fn (string $part): bool => filled($part));
+
+        return implode("\n\n", $parts);
+    }
+
+    /**
      * A background task (see RunAssistantTask): the assistant's identity, notes, skills, avatars and
      * memories as in-world, then the task's own frame: who asked, how to reach them, how to report.
      */
@@ -95,14 +126,18 @@ class InstructionsBuilder
                 ':assistant_name' => $assistant?->name ?: config('app.name'),
                 ':datetime' => self::now($assistant, $user),
             ]),
+            self::about($assistant),
+            config('prompts.guardrails'),
             config('prompts.tool_discipline'),
             config('prompts.kept_texts'),
             (string) config('prompts.app'),
+            config('prompts.untrusted_content'),
             self::notes($assistant, $user),
             self::skills($assistant, $user),
             self::avatars($assistant, $user),
             self::memories($assistant, $user),
             config('prompts.in_world_acting'),
+            $task->avatar ? config('prompts.in_world_rules') : '',
             $task->avatar ? config('prompts.in_world_looking') : '',
             strtr(config('prompts.task'), [
                 ':requester' => $requester['name'] ?? ($user?->name ?? ''),

@@ -35,6 +35,7 @@ class AssistantForm
                     ->preload(),
                 AssistantContextFields::timezone('options.timezone', 'user'),
                 AssistantContextFields::about('options.ai.notes'),
+                AssistantContextFields::visitorNotes('options.ai.visitor_notes'),
                 CheckboxList::make('roles')
                     ->label(__('assistants.roles'))
                     ->helperText(__('assistants.roles_helper'))

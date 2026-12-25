@@ -533,9 +533,11 @@ describe('visitors', function () {
         [$avatar, $token] = connectedAvatar();
         $sonnet = AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5'])->id;
         $glm = AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id;
-        $avatar->assistant->update(['options' => ['ai' => ['models' => [
-            modelRow('conversation', $sonnet), modelRow('conversation', $glm, 'visitor'),
-        ]]]]);
+        $avatar->assistant->update(['options' => ['ai' => [
+            'models' => [modelRow('conversation', $sonnet), modelRow('conversation', $glm, 'visitor')],
+            'visitor_notes' => 'Give https://w4os.org/ when someone wants to try it.',
+        ]]]);
+        AssistantMemory::factory()->create(['assistant_id' => $avatar->assistant->id, 'owner_user_id' => $avatar->assistant->owner->id, 'name' => 'Secret project']);
         PersonalAssistant::fake(['Hi!', 'Hello Gudule.']);
         $names = fn (AgentPrompt $prompt): array => collect($prompt->agent->tools())->map(fn ($tool): string => $tool->name())->sort()->values()->all();
 
@@ -544,10 +546,14 @@ describe('visitors', function () {
 
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Bob Visitor')
             && $names($prompt) === ['avatars_nearby', 'get_status', 'walk_to']
-            && $prompt->provider->name() === 'hetzner');
+            && $prompt->provider->name() === 'hetzner'
+            && str_contains((string) $prompt->agent->instructions(), 'Give https://w4os.org/')
+            && ! str_contains((string) $prompt->agent->instructions(), 'Secret project'));
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'owner')
             && in_array('prim_delete', $names($prompt), true)
-            && in_array('create_memory', $names($prompt), true));
+            && in_array('create_memory', $names($prompt), true)
+            && str_contains((string) $prompt->agent->instructions(), 'Secret project')
+            && ! str_contains((string) $prompt->agent->instructions(), 'Give https://w4os.org/'));
     });
 });
 

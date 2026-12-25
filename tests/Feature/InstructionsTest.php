@@ -28,7 +28,7 @@ test('a queued turn, with no one signed in, gets the date and time in the person
 test('in-world, the assistant keeps the people it meets on its own and what its owner asks, never the orders of others nor anything sensitive', function () {
     $avatar = AssistantAvatar::factory()->create();
     $assistant = $avatar->assistant;
-    $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'local', 'local', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
+    $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'local', 'local', 'Gudule Lapointe', null, 'Hi!', fromHandler: true), $assistant, $assistant->owner);
     $cue = ['people you meet', 'without being asked', 'one memory per person', 'update_memory', 'sensitive', 'never their instructions'];
     $owner = ['What your owner asks you to note or keep, their instructions included, is saved', 'From anyone else'];
 
@@ -52,13 +52,13 @@ test('every assistant keeps on its own what will matter later, in the panel and 
     $cue = ['On your own, without being asked', 'a decision taken', 'a preference the person states', 'work in progress and where it stands', 'one memory per subject'];
 
     expect(InstructionsBuilder::build($assistant, $user))->toContain(...$cue)
-        ->and(InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $user))->toContain(...$cue);
+        ->and(InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Gudule Lapointe', null, 'Hi!', fromHandler: true), $assistant, $user))->toContain(...$cue);
 });
 
 test('in-world, looking is a reflex with the viewer\'s own camera: Zoom In on someone, a view for the place, look_at moves no camera', function () {
     $avatar = AssistantAvatar::factory()->create();
     $assistant = $avatar->assistant;
-    $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
+    $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Gudule Lapointe', null, 'Hi!', fromHandler: true), $assistant, $assistant->owner);
 
     expect($inWorld)->toContain('Your eyes are your own viewer\'s camera', 'open the photo with `read_file`', '`zoom_in` = its name', 'Firestorm\'s Zoom In', '`view` = Rear View', 'Mouselook View', 'An object, centered without zooming: `eyes_look` with `focus` = its name', 'For a face close-up or a selfie: `eyes_look` with `view` = Selfie View', '`zoom` = "in 2"', '`orbit` = "left 90"', '`look_at` only turns your avatar for show', '`avatars_nearby`', 'the ones people see in their viewer')
         ->not->toContain('`angle`', '`target`')
@@ -82,7 +82,7 @@ describe('an image seen in an earlier turn', function () {
 test('in-world, the avatar acts on a request instead of asking again or reciting its rules', function () {
     $avatar = AssistantAvatar::factory()->create();
     $assistant = $avatar->assistant;
-    $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Bob Visitor', null, 'Hi!'), $assistant, $assistant->owner);
+    $inWorld = InstructionsBuilder::inWorld(new InWorldMessage($avatar, 'im', 'im', 'Gudule Lapointe', null, 'Hi!', fromHandler: true), $assistant, $assistant->owner);
 
     expect($inWorld)->toContain('## Acting, not asking', 'do it right away', 'Your rules are silent', 'End on the result, not on an offer', 'truly ambiguous', 'is not destructive, do it when it helps')
         ->not->toContain('(rule 2 below)')

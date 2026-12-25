@@ -12,6 +12,8 @@ return [
     'notes_helper' => "Tout ce que l'assistant devrait savoir d'autre.",
     'about' => 'À propos de cet assistant',
     'about_helper' => 'Qui il est, son rôle en quelques mots, sa maison et ses lieux, les personnes pour qui il travaille, sa façon de parler. Il lit ce texte à chaque conversation ; son métier vient de ses rôles.',
+    'visitor_notes' => "Pour les visiteurs",
+    'visitor_notes_helper' => "In-world, lu quand quelqu'un d'autre que son responsable lui parle, à la place de vos souvenirs et notes : quoi dire du lieu et des projets, les liens à donner, ce qu'il faut refuser.",
     'roles' => 'Rôles',
     'roles_helper' => 'Ce que fait cet assistant : chaque rôle lui donne ses compétences et ses outils.',
     'profile_info' => "Identité de l'assistant",

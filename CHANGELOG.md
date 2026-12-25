@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: a visitor's instructions: the assistant's text, "For visitors" (new field) and the grid's rules, never the owner's notes, memories or skills
 - feat: `assistant:conversation-summary <assistant> [--avatar= --key=] [--file=]` sets the summary a conversation starts from, to carry one over from another harness
 - feat: web search per assistant (Web tab), through the AI provider, never for a visitor
 - feat: tool search. Past `TOOL_SEARCH_THRESHOLD` avatar and server tools, only the connector's tools for everyone and `TOOL_SEARCH_LOADED` are sent whole, the others wait behind the provider's tool search (Anthropic, OpenAI)

@@ -82,6 +82,19 @@ class AssistantContextFields
     }
 
     /**
+     * What the assistant knows and says when visitors talk to it in-world (anyone but its handler): read
+     * only for their messages, with nothing else of its owner's.
+     */
+    public static function visitorNotes(string $field): Textarea
+    {
+        return Textarea::make($field)
+            ->label(__('assistants.visitor_notes'))
+            ->helperText(__('assistants.visitor_notes_helper'))
+            ->rows(5)
+            ->autosize();
+    }
+
+    /**
      * Owner-editable slug. The app's URLs and the MCP path (/mcp/{slug}/...) read $assistant->slug on
      * every request; EditAssistantProfile redirects to the new URL after a change (see its
      * getRedirectUrl()).
