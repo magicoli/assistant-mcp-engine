@@ -55,7 +55,7 @@ class InstructionsBuilder
             ':announce_sentence' => config('prompts.in_world_announce.'.($message->announces ? 'text' : 'tool'), ''),
         ]);
 
-        if (! $message->fromHandler) {
+        if ($message->fromVisitor()) {
             return self::visitor($message, $assistant, $user, $section, $summary);
         }
 

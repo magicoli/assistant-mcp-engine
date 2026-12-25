@@ -7,7 +7,7 @@ use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 
 /**
  * A message an avatar received in-world, as its connector forwards it. $fromHandler is the
- * connector's word that the sender is the avatar's handler. A $note is the connector's own word
+ * connector's word that the sender is the avatar's handler, $fromMember that they are a member of its group. A $note is the connector's own word
  * (presence, resume), which no one in-world said; $context is the connector's part around a message.
  * $announces: the connector sends at once what the model writes before its tools.
  */
@@ -24,10 +24,20 @@ final class InWorldMessage
         public readonly ?string $senderId,
         public readonly string $text,
         public readonly bool $fromHandler = false,
+        public readonly bool $fromMember = false,
         public readonly bool $note = false,
         public readonly ?string $context = null,
         public readonly bool $announces = false,
     ) {}
+
+    /**
+     * Neither the handler nor a member of the avatar's group: a stranger, who gets the visitor turn (see
+     * InstructionsBuilder::visitor() and PersonalAssistant::visitorTools()).
+     */
+    public function fromVisitor(): bool
+    {
+        return ! $this->fromHandler && ! $this->fromMember;
+    }
 
     /** The user message stored in the conversation: who said it (the handler marked as the owner), then what. */
     public function prompt(): string
@@ -36,7 +46,7 @@ final class InWorldMessage
             return self::NOTE_HEADER."\n{$this->text}";
         }
 
-        $marks = implode(', ', array_filter([$this->senderId, $this->fromHandler ? 'owner' : null]));
+        $marks = implode(', ', array_filter([$this->senderId, $this->fromHandler ? 'owner' : ($this->fromMember ? 'group member' : null)]));
         $sender = $marks !== '' ? "{$this->senderName} ({$marks})" : $this->senderName;
 
         $words = "[{$this->channel}] {$sender}:\n{$this->text}";

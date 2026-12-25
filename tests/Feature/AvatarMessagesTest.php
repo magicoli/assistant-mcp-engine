@@ -19,6 +19,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
+use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantMemory;
 use Magicoli\AssistantMcpEngine\Support\AiProviderOptions;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
@@ -581,6 +582,21 @@ describe('visitors', function () {
             && in_array('create_memory', $names($prompt), true)
             && str_contains((string) $prompt->agent->instructions(), 'Secret project')
             && ! str_contains((string) $prompt->agent->instructions(), 'Give https://w4os.org/'));
+    });
+});
+
+describe('group members', function () {
+    test('a member of the avatar\'s group gets the full tools and instructions, apart from the owner\'s thread', function () {
+        [$avatar, $token] = connectedAvatar();
+        $avatar->assistant->update(['options' => ['ai' => ['visitor_notes' => 'Give https://w4os.org/ when someone wants to try it.']]]);
+        PersonalAssistant::fake(['Ok.']);
+
+        postInWorld($avatar, $token, ['conversation' => 'im-julia', 'sender' => ['name' => 'Julia Turing', 'id' => '22222222-2222-3333-4444-555555555555', 'member' => true], 'text' => 'Need a hand?'])->assertOk();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === "[im] Julia Turing (22222222-2222-3333-4444-555555555555, group member):\nNeed a hand?"
+            && collect($prompt->agent->tools())->contains(fn ($tool): bool => $tool->name() === 'prim_delete')
+            && ! str_contains((string) $prompt->agent->instructions(), 'Give https://w4os.org/'));
+        expect(AssistantChat::count())->toBe(0);
     });
 });
 

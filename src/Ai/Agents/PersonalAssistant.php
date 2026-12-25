@@ -275,7 +275,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     {
         $assistant = $this->chatAssistant ?? Filament::getTenant();
 
-        if ($this->inWorld && ! $this->inWorld->fromHandler) {
+        if ($this->inWorld?->fromVisitor()) {
             return $this->visitorTools($assistant);
         }
 
@@ -350,7 +350,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             return [new Wait];
         }
 
-        if (! $assistant || ResolveAiModel::task($assistant) === null || ($this->inWorld && ! $this->inWorld->fromHandler)) {
+        if (! $assistant || ResolveAiModel::task($assistant) === null || $this->inWorld?->fromVisitor()) {
             return [];
         }
 
@@ -358,7 +358,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
         if ($this->inWorld) {
             $message = $this->inWorld;
-            $holder = $message->channel === 'im'
+            $holder = $message->fromHandler && $message->channel === 'im'
                 ? AssistantChat::between($assistant->owner, $assistant)
                 : $message->avatar->conversations()->firstOrCreate(['key' => $message->key]);
             $start = new StartTask($assistant, $message->avatar,

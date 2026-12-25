@@ -80,7 +80,7 @@ class InWorldTurn
         $owner = $assistant->owner;
         // The owner's language for the owner; a visitor's is not known.
         $locale = $message->fromHandler ? $owner?->locale : null;
-        $scope = $message->fromHandler ? ModelScope::InWorld : ModelScope::Visitor;
+        $scope = $message->fromVisitor() ? ModelScope::Visitor : ModelScope::InWorld;
         $providers = ResolveAiModel::chain($owner, $assistant, scope: $scope);
 
         // The handler's IMs continue the owner's main thread; anyone else's, and local chat, their own conversation.
