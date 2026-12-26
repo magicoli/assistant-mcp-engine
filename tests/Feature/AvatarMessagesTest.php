@@ -595,6 +595,36 @@ describe('visitors', function () {
     });
 });
 
+describe('a turn cut short', function () {
+    test('a running turn keeps its message and its tool calls, and clears them once it ends', function () {
+        [$avatar, $token] = connectedAvatar();
+        $conversation = $avatar->conversations()->create(['key' => 'local']);
+        $record = \Magicoli\AssistantMcpEngine\Ai\InWorld\InFlight::start($conversation, '[local] Gudule Lapointe: emmène-moi rue des Bouchers');
+
+        $record->tool('walk_to', ['x' => 120, 'y' => 40], 'arrived at 120,40');
+
+        expect($conversation->refresh()->in_flight['tools'][0])->toMatchArray(['name' => 'walk_to', 'result' => 'arrived at 120,40']);
+        $record->stop();
+        expect($conversation->refresh()->in_flight)->toBeNull();
+    });
+
+    test('the next turn learns what a cut turn asked and did, then picks it up', function () {
+        [$avatar, $token] = connectedAvatar();
+        $avatar->conversations()->create(['key' => 'local', 'in_flight' => [
+            'prompt' => "[local] Gudule Lapointe:\nemmène-moi au numéro 1, petite rue des Bouchers",
+            'tools' => [['name' => 'route_plan', 'arguments' => '{}', 'result' => '3 legs'], ['name' => 'walk_to', 'arguments' => '{"x":120}', 'result' => 'arrived']],
+        ]]);
+        PersonalAssistant::fake(['On y est presque.']);
+
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'sender' => ['handler' => true], 'text' => 'Tu es où ?'])->assertOk();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Your previous turn was cut off')
+            && str_contains($prompt->prompt, 'petite rue des Bouchers') && str_contains($prompt->prompt, 'walk_to({"x":120}) → arrived')
+            && str_ends_with($prompt->prompt, 'Tu es où ?'));
+        expect(AssistantAvatarConversation::firstWhere('key', 'local')->in_flight)->toBeNull();
+    });
+});
+
 describe('group members', function () {
     test('a member of the avatar\'s group gets the full tools and instructions, apart from the owner\'s thread', function () {
         [$avatar, $token] = connectedAvatar();

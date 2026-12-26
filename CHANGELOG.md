@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: an in-world turn keeps its message and its tool calls while it runs; a turn cut short (a restart) leaves them, and the next turn picks up from there
 - feat: past the tool threshold, a provider without its own tool search (Hetzner, OpenRouter…) gets `find_tools` and `call_tool` instead of every tool definition
 - feat: a model row may ask its OpenAI-compatible provider for a reasoning effort (low, medium, high), for that assistant only
 - fix: a tool the model does not have is never taken for a provider outage

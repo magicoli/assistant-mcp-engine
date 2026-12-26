@@ -106,6 +106,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_26_100000_create_assistant_tasks_table',
                 '2026_12_26_110000_add_for_visitors_to_mcp_tools_table',
                 '2026_12_26_120000_make_password_and_connector_optional_on_assistant_avatars',
+                '2026_12_26_130000_add_in_flight_to_assistant_avatar_conversations',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')

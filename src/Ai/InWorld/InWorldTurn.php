@@ -114,6 +114,9 @@ class InWorldTurn
             : $agent->forParticipant($participant);
 
         $prompt = $this->promptText($held, $message);
+        $cut = InFlight::note($conversation);
+        $prompt = $cut ? $cut."\n\n".config('prompts.in_world_now')."\n\n".$prompt : $prompt;
+        $inFlight = InFlight::start($conversation, $prompt);
         $startedAt = now()->startOfSecond();
 
         $failures = app(ProviderFailures::class);
@@ -125,11 +128,14 @@ class InWorldTurn
                 provider: $providers,
                 timeout: (int) config('assistant-mcp-engine.in_world.model_timeout', 30),
             );
+            $inFlight->stop();
         } catch (OutOfTime) {
+            $inFlight->stop();
             $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
 
             return $this->result(__('avatars.in_world.out_of_time', locale: $locale), 'timeout', $conversation, $clock);
         } catch (Throwable $exception) {
+            $inFlight->stop();
             report($exception);
             Log::error('The model provider refused an in-world turn.', ['answer' => ProviderFailures::answer($exception)]);
             $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);

@@ -342,6 +342,10 @@ return [
 
     // Messages kept while the conversation was busy, sent with the next one.
     'in_world_held' => 'These messages arrived while you were busy with another task:',
+
+    // A turn cut short by a restart, as the next turn learns it (see InFlight).
+    'in_world_cut' => "Your previous turn was cut off before you could answer (a restart on the server side). Its message was:\n:prompt\n\nWhat you had already done in it:\n:tools\n\nPick up from where you got to: check where things stand before doing anything again.",
+    'in_world_cut_no_tool' => '(no tool yet)',
     'in_world_now' => 'And the message you answer now:',
 
     // An avatar tool's answer once the turn's time for tools is over (see TurnClock).
