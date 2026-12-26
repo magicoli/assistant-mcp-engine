@@ -24,7 +24,10 @@ class ToolRecord
      * last step that said something: the answer the model gave before a closing step of tools. That is
      * none when it is step $alreadySent, which the person already got.
      */
-    public static function answer(TextResponse $response, ?int $alreadySent = null): string
+    /**
+     * @param  int|list<int>|null  $alreadySent  steps whose text the person already got
+     */
+    public static function answer(TextResponse $response, int|array|null $alreadySent = null): string
     {
         $reply = self::strip((string) $response->text);
 
@@ -34,6 +37,6 @@ class ToolRecord
 
         $said = $response->steps->map(fn (Step $step): string => self::strip($step->text))->filter()->keys()->last();
 
-        return $said === null || $said === $alreadySent ? '' : self::strip($response->steps[$said]->text);
+        return $said === null || in_array($said, (array) $alreadySent, true) ? '' : self::strip($response->steps[$said]->text);
     }
 }

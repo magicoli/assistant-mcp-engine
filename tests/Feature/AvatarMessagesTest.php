@@ -768,6 +768,20 @@ describe('the first line', function () {
         'only markers' => ['%not_for_me%', []],
     ]);
 
+    test('every line written before a tool goes out at once, the reply only gives the result', function () {
+        [$avatar, $token] = connectedAvatar();
+        stepsAnthropic($avatar->assistant, [
+            ['On y va, je trace la route.', 'get_status'],
+            ['On remonte ta rue en la quittant.', 'get_status'],
+            ['On y est : 1, petite rue des Bouchers.'],
+        ]);
+
+        $lines = streamInWorld($avatar, $token, ['sender' => ['handler' => true]]);
+
+        expect(collect($lines)->map(fn (array $line): string => $line['text'] ?? $line['reply'])->all())
+            ->toBe(['On y va, je trace la route.', 'On remonte ta rue en la quittant.', 'On y est : 1, petite rue des Bouchers.']);
+    });
+
     test('a connector reading lines is asked to write that line, another to announce with a tool', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake(['Oui.', 'Oui.']);
@@ -796,7 +810,7 @@ describe('the first line', function () {
         expect($texts)->toBe($expected);
     })->with([
         'JSON' => [false, ['Voici mon plan. Je rédige les trois ?']],
-        'lines' => [true, ['Je regarde.', 'Voici mon plan. Je rédige les trois ?']],
+        'lines' => [true, ['Je regarde.', 'Voici mon plan. Je rédige les trois ?', '']],
     ]);
 
     test('a last step that is only a tool record after the first line: nothing is said twice', function () {

@@ -160,7 +160,7 @@ class InWorldTurn
         ProviderOutage::ended($avatar, $owner?->locale);
         $this->compactLater($holder, $agent->currentConversation(), ResolveAiModel::summary($providers, $owner, $assistant, $scope), $assistant, $limits['input']);
 
-        $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response, $firstLine ? FirstLine::sentStep($response->steps) : null));
+        $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response, $firstLine && app()->bound(FirstLine::class) ? app(FirstLine::class)->sentSteps() : []));
         $reply = $this->alreadySent($response, $reply) ? '' : $reply;
 
         return $this->result($reply, $clock->toolsClosed() ? 'late' : 'ok', $conversation, $clock);

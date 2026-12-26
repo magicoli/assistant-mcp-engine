@@ -9,15 +9,21 @@ use Laravel\Ai\Events\StepCompleted;
 use Laravel\Ai\Responses\Data\Step;
 
 /**
- * Sends, once per in-world turn, the text the agent wrote before its tools: the person hears from the
- * avatar before a long task. Bound in the container for the turn only.
+ * Sends at once the text the agent writes before each of its tool calls: the person hears from the
+ * avatar before a long task and along the way, as it happens. Bound in the container for the turn only.
  */
 final class FirstLine
 {
     /** Connector tools that send text in-world: a line they already sent is not sent again. */
     public const SENDING_TOOLS = ['chat', 'chat_whisper', 'chat_shout', 'send_instant_message', 'group_chat_send'];
 
-    private bool $sent = false;
+    /** @var list<int> the steps whose text went out */
+    private array $sent = [];
+
+    /** @var list<string> */
+    private array $lines = [];
+
+    private int $step = -1;
 
     /**
      * @param  Closure(string): void  $send
@@ -34,17 +40,24 @@ final class FirstLine
 
     public function handle(StepCompleted $event): void
     {
-        if ($this->sent || $event->agent !== $this->agent || $event->response->toolCalls === []) {
+        if ($event->agent !== $this->agent) {
+            return;
+        }
+
+        $this->step++;
+
+        if ($event->response->toolCalls === []) {
             return;
         }
 
         $line = trim(str_replace(['%not_for_me%', '%quit%'], '', InWorldMessage::withoutHeader($event->response->text)));
 
-        if ($line === '') {
+        if ($line === '' || in_array(self::normalize($line), $this->lines, true)) {
             return;
         }
 
-        $this->sent = true;
+        $this->sent[] = $this->step;
+        $this->lines[] = self::normalize($line);
 
         if (! self::saidBy($event->response->toolCalls, $line)) {
             ($this->send)($line);
@@ -52,19 +65,13 @@ final class FirstLine
     }
 
     /**
-     * The step whose line the person got at once: the first that calls tools after saying something.
+     * The steps whose text the person already got, so the reply does not say it again.
      *
-     * @param  iterable<int, Step>  $steps
+     * @return list<int>
      */
-    public static function sentStep(iterable $steps): ?int
+    public function sentSteps(): array
     {
-        foreach ($steps as $index => $step) {
-            if ($step->toolCalls !== [] && trim(str_replace(['%not_for_me%', '%quit%'], '', InWorldMessage::withoutHeader($step->text))) !== '') {
-                return $index;
-            }
-        }
-
-        return null;
+        return $this->sent;
     }
 
     /**
