@@ -4,6 +4,7 @@ namespace Magicoli\AssistantMcpEngine\Support\Ai;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Laravel\Ai\Exceptions\NoSuchToolException;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
@@ -29,6 +30,11 @@ class ProviderOutage
     /** What kind of outage a failure is (credit first: an "insufficient quota" is a bill to pay), or null. */
     public static function kind(Throwable $exception): ?string
     {
+        // The model's own mistake (a tool it does not have), not the provider refusing: no outage.
+        if ($exception instanceof NoSuchToolException) {
+            return null;
+        }
+
         $reason = ClassifyAiException::reason($exception);
         $words = ProviderFailures::answer($exception);
 

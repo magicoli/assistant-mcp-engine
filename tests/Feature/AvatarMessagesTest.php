@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
+use Laravel\Ai\Exceptions\NoSuchToolException;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
@@ -312,6 +313,15 @@ describe('the in-world turn', function () {
 
         postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['status' => 'ok']);
         expect($ims("C'est reparti : mon fournisseur d'IA répond de nouveau."))->toBe(1);
+    });
+
+    test('a tool the model does not have is no provider outage', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(fn () => throw new NoSuchToolException("Model tried to call unavailable tool 'get_status'."));
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['reply' => __('avatars.in_world.failed'), 'status' => 'failed']);
+
+        expect(Cache::get("assistant-provider-outage:{$avatar->assistant->id}"))->toBeNull();
     });
 
     test('asks for a bounded answer, so a provider does not hold credit for its longest one', function () {

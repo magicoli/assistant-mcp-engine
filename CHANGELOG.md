@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: a tool the model does not have is never taken for a provider outage
 - feat: a disabled avatar needs no password and no connector: it only says who the assistant is in-world
 - feat: in-world, an assistant knows its owner's other assistants (avatars, grid, roles, pronoun), for every turn, visitors' included
 - feat: an assistant's gender (profile), for the fixed lines that agree with it
