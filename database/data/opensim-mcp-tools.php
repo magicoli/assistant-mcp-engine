@@ -30,7 +30,7 @@ return [
         'parcel_get_by_local_id', 'parcel_get_current', 'region_uuid', 'script_animation_permission_respond',
         'set_home', 'sit', 'sit_on_nearest_sittable_prim', 'sit_on_prim', 'sit_on_prim_by_name', 'stand',
         'start_movement', 'stop_movement', 'teleport_home', 'teleport_to', 'teleport_to_landing_point',
-        'teleport_to_landmark', 'teleport_to_region_handle', 'teleport_to_url', 'route_plan', 'walk_to',
+        'teleport_to_landmark', 'teleport_to_region_handle', 'teleport_to_url', 'route_plan', 'route_walk', 'walk_to',
     ],
     'camera' => [
         'eyes_look', 'get_camera_state', 'image_url', 'image_view', 'photo_take', 'set_camera_heading',
