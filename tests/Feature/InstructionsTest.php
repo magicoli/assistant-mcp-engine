@@ -4,6 +4,7 @@ use Carbon\CarbonImmutable;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\AssistantRole;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
@@ -110,4 +111,21 @@ describe('what every assistant is told', function () {
             ->not->toContain('## Living in the grid')
             ->and($inWorld)->toContain('Never pay, buy or sell anything yourself', '## Living in the grid', 'least destructive');
     });
+});
+
+test('in-world, an assistant knows every colleague of its owner, with their avatars, roles and pronoun', function () {
+    [$owner, $assistant] = assistantWithOwner();
+    $gudz = AssistantAvatar::factory()->for($assistant)->create(['first_name' => 'Gudz', 'last_name' => 'Turing']);
+    $pam = Assistant::factory()->create(['owner_id' => $owner->id, 'name' => 'Pam', 'options' => ['gender' => 'female']]);
+    AssistantAvatar::factory()->for($pam)->create(['first_name' => 'Pam', 'last_name' => 'Molly', 'login_uri' => 'http://speculoos.world:8002']);
+    $pam->roles()->attach(AssistantRole::create(['owner_user_id' => $owner->id, 'name' => 'Personal assistant', 'slug' => 'personal-assistant'])->id);
+    Assistant::factory()->create(['owner_id' => $owner->id, 'name' => 'Nelly Turing']);
+    $line = '- Pam — in-world: Pam Molly (speculoos.world), she; roles: Personal assistant';
+
+    $handler = InstructionsBuilder::inWorld(new InWorldMessage($gudz, 'im', 'im', 'Gudule Lapointe', null, 'Hi', fromHandler: true), $gudz->assistant, $owner);
+    $visitor = InstructionsBuilder::inWorld(new InWorldMessage($gudz, 'im', 'im', 'Bob Visitor', null, 'Hi'), $gudz->assistant, $owner);
+
+    expect($handler)->toContain('## Your colleagues', $line, '- Nelly Turing — no avatar in-world')
+        ->not->toContain('- '.$gudz->assistant->name.' —')
+        ->and($visitor)->toContain($line);
 });

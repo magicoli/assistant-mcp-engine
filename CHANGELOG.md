@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: in-world, an assistant knows its owner's other assistants (avatars, grid, roles, pronoun), for every turn, visitors' included
 - feat: an assistant's gender (profile), for the fixed lines that agree with it
 - feat: `sender.member` from the connector: a member of the avatar's group keeps the full tools and instructions like the handler, in a conversation of its own; only strangers get the visitor turn
 - feat: a provider outage in-world (credit, access, model, quota) gets a true line to the person, the reason for the handler only, a small technical hitch for anyone else, one alert to the handler (in-world IM, and Talk) with the provider's words, and word when it works again

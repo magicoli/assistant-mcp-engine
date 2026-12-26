@@ -73,6 +73,7 @@ class InstructionsBuilder
             self::notes($assistant, $user),
             self::skills($assistant, $user),
             self::avatars($assistant, $user),
+            self::team($assistant),
             self::memories($assistant, $user),
             config('prompts.in_world_memories'),
             config('prompts.in_world_acting'),
@@ -103,6 +104,7 @@ class InstructionsBuilder
             config('prompts.guardrails'),
             config('prompts.tool_discipline'),
             config('prompts.in_world_visitor'),
+            self::team($assistant),
             $forVisitors === '' ? '' : config('prompts.visitor_notes_intro')."\n".$forVisitors,
             config('prompts.in_world_rules'),
             $section,
@@ -135,6 +137,7 @@ class InstructionsBuilder
             self::notes($assistant, $user),
             self::skills($assistant, $user),
             self::avatars($assistant, $user),
+            self::team($assistant),
             self::memories($assistant, $user),
             config('prompts.in_world_acting'),
             $task->avatar ? config('prompts.in_world_rules') : '',
@@ -226,6 +229,42 @@ class InstructionsBuilder
         $about = trim((string) $assistant?->option('ai.notes'));
 
         return $about === '' ? '' : config('prompts.about_intro')."\n".$about;
+    }
+
+    /**
+     * The owner's other assistants, each with its avatars (name, grid), its roles and how to speak of it: so
+     * an assistant knows every colleague it meets in-world, the day one is added. In a fixed order, for the
+     * prompt cache.
+     */
+    private static function team(?Assistant $assistant): string
+    {
+        if (! $assistant?->owner_id) {
+            return '';
+        }
+
+        $colleagues = Assistant::query()
+            ->where('owner_id', $assistant->owner_id)
+            ->whereKeyNot($assistant->getKey())
+            ->with(['avatars' => fn ($query) => $query->orderBy('id'), 'roles' => fn ($query) => $query->orderBy('name')])
+            ->orderBy('id')
+            ->get()
+            ->map(function (Assistant $colleague): string {
+                $avatars = $colleague->avatars
+                    ->map(fn ($avatar): string => trim("{$avatar->first_name} {$avatar->last_name}").' ('.(parse_url((string) $avatar->login_uri, PHP_URL_HOST) ?: $avatar->login_uri).')')
+                    ->implode(', ');
+                $pronoun = match ($colleague->option('gender')) {
+                    'female' => 'she',
+                    'male' => 'he',
+                    default => null,
+                };
+
+                return "- {$colleague->name}"
+                    .($avatars !== '' ? " — in-world: {$avatars}" : ' — no avatar in-world')
+                    .($pronoun ? ", {$pronoun}" : '')
+                    .($colleague->roles->isNotEmpty() ? '; roles: '.$colleague->roles->pluck('name')->implode(', ') : '');
+            });
+
+        return $colleagues->isEmpty() ? '' : strtr(config('prompts.team_intro'), [':owner' => $assistant->owner?->name ?? ''])."\n".$colleagues->implode("\n");
     }
 
     /** What the person told about themselves, for every assistant they talk with. */
