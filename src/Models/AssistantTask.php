@@ -26,7 +26,7 @@ class AssistantTask extends Model
 
     public const CANCELLED = 'cancelled';
 
-    protected $fillable = ['assistant_id', 'assistant_avatar_id', 'requester', 'holder_type', 'holder_id', 'brief', 'status',
+    protected $fillable = ['assistant_id', 'assistant_avatar_id', 'requester', 'holder_type', 'holder_id', 'brief', 'kind', 'model', 'status',
         'report', 'conversation_id', 'started_at', 'finished_at'];
 
     /**

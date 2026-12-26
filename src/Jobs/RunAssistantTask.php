@@ -17,7 +17,6 @@ use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTask;
 use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
-use Magicoli\AssistantMcpEngine\Support\Ai\ModelUse;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Throwable;
@@ -57,14 +56,15 @@ class RunAssistantTask implements ShouldQueue
         $task->update(['status' => AssistantTask::RUNNING, 'started_at' => now()]);
         $assistant = $task->assistant;
         $owner = $assistant->owner;
-        $providers = ResolveAiModel::chain($owner, $assistant, ResolveAiModel::task($assistant), ModelScope::InWorld);
+        $providers = ResolveAiModel::chain($owner, $assistant, ResolveAiModel::task($assistant, $task->kind), ModelScope::InWorld);
+        $task->update(['model' => collect($providers)->map(fn (?string $model, string $provider): string => $model ? "{$provider}/{$model}" : $provider)->first()]);
         self::registerCancellation();
         self::$running = $task->getKey();
 
         try {
             $agent = (new PersonalAssistant($owner, $assistant))
                 ->forTask($task)
-                ->withRowLimits(ResolveAiModel::limits($assistant, ModelScope::InWorld, ModelUse::Task))
+                ->withRowLimits(ResolveAiModel::limits($assistant, ModelScope::InWorld, ResolveAiModel::taskUse($assistant, $task->kind)))
                 ->allowWebFetchOn([], array_keys($providers));
             $agent->forParticipant($task);
 
@@ -147,7 +147,7 @@ class RunAssistantTask implements ShouldQueue
                 Conversation::participantType($holder),
                 Conversation::participantKey($holder),
                 PersonalAssistant::class,
-                new UserMessage(InWorldMessage::NOTE_HEADER."\nTask #{$task->id} {$task->status}. Report:\n{$task->report}"),
+                new UserMessage(InWorldMessage::NOTE_HEADER."\nTask #{$task->id}".($task->kind ? " ({$task->kind})" : '')." {$task->status}, on {$task->model}. Report:\n{$task->report}"),
             );
         } catch (Throwable $exception) {
             Log::warning("Task {$task->id}: report not added to its conversation.", ['message' => $exception->getMessage()]);

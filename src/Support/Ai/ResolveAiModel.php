@@ -89,11 +89,30 @@ class ResolveAiModel
      *
      * @return array{0: string, 1: ?string}|null [provider, model]
      */
-    public static function task(?Assistant $assistant = null): ?array
+    public static function task(?Assistant $assistant = null, ?string $kind = null): ?array
     {
+        if ($kind && ($row = self::row(self::kindUse($kind), ModelScope::InWorld, $assistant)) && ($option = AssistantAiModelOption::find($row['option_id'] ?? null))) {
+            return [$option->provider, $option->model];
+        }
+
         [$provider, $model] = self::resolve(ModelUse::Task, ModelScope::InWorld, null, null, $assistant);
 
         return $provider !== null ? [$provider, $model] : null;
+    }
+
+    /**
+     * The use of a model row for one kind of background work (see Assistant::experts()): its own row, else
+     * the Task row's limits apply (taskUse()).
+     */
+    public static function kindUse(string $kind): string
+    {
+        return ModelUse::Task->value.':'.$kind;
+    }
+
+    /** The row use a task of this kind takes its limits from: its kind's row when there is one, else Task. */
+    public static function taskUse(?Assistant $assistant, ?string $kind): ModelUse|string
+    {
+        return $kind && self::row(self::kindUse($kind), ModelScope::InWorld, $assistant) ? self::kindUse($kind) : ModelUse::Task;
     }
 
     /**
@@ -104,7 +123,7 @@ class ResolveAiModel
      *
      * @return array{input: ?int, output: ?int, effort: ?string, provider: ?string}
      */
-    public static function limits(?Assistant $assistant = null, ModelScope $scope = ModelScope::All, ModelUse $use = ModelUse::Conversation): array
+    public static function limits(?Assistant $assistant = null, ModelScope $scope = ModelScope::All, ModelUse|string $use = ModelUse::Conversation): array
     {
         $row = self::row($use, $scope, $assistant);
         $limit = fn (string $key): ?int => filled($row[$key] ?? null) && (int) $row[$key] > 0 ? (int) $row[$key] : null;
@@ -122,10 +141,10 @@ class ResolveAiModel
      *
      * @return array<string, mixed>|null
      */
-    private static function row(ModelUse $use, ModelScope $scope, ?Assistant $assistant): ?array
+    private static function row(ModelUse|string $use, ModelScope $scope, ?Assistant $assistant): ?array
     {
         $assistant ??= self::currentTenant();
-        $rows = collect($assistant?->option('ai.models', []) ?? [])->where('use', $use->value);
+        $rows = collect($assistant?->option('ai.models', []) ?? [])->where('use', $use instanceof ModelUse ? $use->value : $use);
 
         foreach ([...$scope->lookup(), ModelScope::All] as $each) {
             if ($row = $rows->firstWhere('scope', $each->value)) {

@@ -127,3 +127,40 @@ describe('running a task', function () {
             && ($request->data()['params']['arguments']['agentId'] ?? null) === GUDULE);
     });
 });
+
+describe('kinds of work', function () {
+    test('without kinds, start_task asks for no kind, as before', function () {
+        [$assistant, $avatar] = taskAssistant();
+        $tool = new StartTask($assistant, $avatar, ['name' => 'Gudule Lapointe'], null);
+
+        expect($tool->schema(new \Illuminate\JsonSchema\JsonSchemaTypeFactory))->not->toHaveKey('kind')
+            ->and((string) $tool->description())->not->toContain('Kinds of work');
+    });
+
+    test('a kind runs on its own row, a kind without one on the Task row, and the task says which', function () {
+        [$assistant, $avatar] = taskAssistant();
+        $opus = AssistantAiModelOption::firstOrCreate(['provider' => 'anthropic', 'model' => 'claude-opus-5-5'])->id;
+        $options = $assistant->options;
+        $options['ai']['experts'] = [['name' => 'Build', 'description' => 'Building or changing objects.'], ['name' => 'Writing', 'description' => 'Articles and letters.']];
+        $options['ai']['models'][] = [...modelRow('task:build', $opus), 'output_limit' => 32000];
+        $assistant->update(['options' => $options]);
+        Queue::fake();
+        $tool = new StartTask($assistant->fresh(), $avatar, ['name' => 'Gudule Lapointe', 'id' => GUDULE, 'channel' => 'im'], null);
+
+        expect((string) $tool->description())->toContain('- build (Build): Building or changing objects.');
+        $tool->handle(new Request(['brief' => 'A bench.', 'kind' => 'build']));
+        $build = AssistantTask::latest('id')->first();
+        $build->update(['status' => AssistantTask::DONE]);
+        $tool->handle(new Request(['brief' => 'A letter.', 'kind' => 'writing']));
+        $writing = AssistantTask::latest('id')->first();
+
+        PersonalAssistant::fake(['Built.', 'Written.']);
+        $build->update(['status' => AssistantTask::QUEUED]);
+        (new RunAssistantTask($build))->handle();
+        (new RunAssistantTask($writing))->handle();
+
+        expect($build->fresh()->kind)->toBe('build')->and($build->fresh()->model)->toBe('anthropic/claude-opus-5-5')
+            ->and($writing->fresh()->model)->toBe('hetzner/zai-org/GLM-5.3-Flash');
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench.' && $prompt->agent->maxTokens() === 32000);
+    });
+});

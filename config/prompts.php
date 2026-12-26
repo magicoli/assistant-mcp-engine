@@ -311,7 +311,8 @@ return [
         'start_task' => 'Hand a long job to a background task of yours: a build or a correction to one, anything with '
             .'many steps or several minutes of work. It runs on its own with your tools, talks to the person who asked '
             .'while it works, and its report comes back to this conversation. One task at a time.',
-        'list_tasks' => 'Your latest background tasks: their state and report.',
+        'kinds' => 'Kinds of work, each run on the model your owner chose for it; pick the one that fits, or none for the rest:',
+        'list_tasks' => 'Your latest background tasks: their kind, model, state and report.',
         'cancel_task' => 'Stop one of your open background tasks.',
         'wait' => 'Wait a few seconds (at most 60) for something in-world to settle: a rez, a script, a teleport.',
     ],

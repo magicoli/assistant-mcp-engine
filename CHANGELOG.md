@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: kinds of background work defined by the owner (name and when to use it), each with its own model row (« Task : Build »…); a kind without one runs on the Task row, then the conversation's; the task keeps its kind and model
 - fix: without a model row, an assistant gets the user's own model, then the app's (its designated row, then its Settings), as the Models tab now shows in two lines, Default and Fallback
 - update: the assistant profile says less: helper sentences a label or a value already says are gone
 - feat: `assistant:running-turns [--wait=N]` counts the in-world turns running and waits for them to end, for deploys

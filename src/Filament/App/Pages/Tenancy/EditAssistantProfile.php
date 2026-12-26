@@ -75,7 +75,7 @@ class EditAssistantProfile extends EditTenantProfile
                                 AssistantContextFields::visitorNotes('options.ai.visitor_notes'),
                             ]),
                         Tab::make(__('assistants.models.title'))
-                            ->schema([...$this->withoutRows(), $this->modelsTable()]),
+                            ->schema([...$this->withoutRows(), $this->modelsTable(), $this->expertsTable()]),
                         Tab::make(__('assistants.keys.title'))
                             ->schema([$this->keysTable()]),
                         Tab::make(__('assistants.profile.web_title'))
@@ -191,7 +191,7 @@ class EditAssistantProfile extends EditTenantProfile
             ])
             ->schema([
                 Select::make('use')
-                    ->options(ModelUse::class)
+                    ->options(fn (Get $get): array => $this->uses($get('../../experts') ?? []))
                     ->required()
                     ->selectablePlaceholder(false)
                     ->native(false),
@@ -348,6 +348,45 @@ class EditAssistantProfile extends EditTenantProfile
      *
      * @param  array{0: ?string, 1: ?string}|null  $result
      */
+    /**
+     * The uses a model row may take: the built-in ones, then one per kind of background work.
+     *
+     * @param  array<int, array{name?: string, key?: string}>  $experts
+     * @return array<string, string>
+     */
+    private function uses(array $experts): array
+    {
+        $uses = collect(ModelUse::cases())->mapWithKeys(fn (ModelUse $use): array => [$use->value => $use->getLabel()])->all();
+
+        foreach ($experts as $expert) {
+            if (filled($expert['name'] ?? null)) {
+                $uses[ResolveAiModel::kindUse(($expert['key'] ?? null) ?: Str::slug($expert['name']))] = ModelUse::Task->getLabel().' : '.$expert['name'];
+            }
+        }
+
+        return $uses;
+    }
+
+    /** The kinds of background work, each with when the assistant hands a task over as that kind. */
+    private function expertsTable(): Repeater
+    {
+        return Repeater::make('options.ai.experts')
+            ->label(__('assistants.models.experts'))
+            ->table([
+                TableColumn::make(__('assistants.models.expert_name')),
+                TableColumn::make(__('assistants.models.expert_description')),
+            ])
+            ->schema([
+                TextInput::make('name')->required()->maxLength(40),
+                TextInput::make('description')->required()->maxLength(300),
+                Hidden::make('key')->dehydrateStateUsing(fn (?string $state, Get $get): string => $state ?: Str::slug((string) $get('name'))),
+            ])
+            ->defaultItems(0)
+            ->reorderable(false)
+            ->live()
+            ->addActionLabel(__('assistants.models.add_expert'));
+    }
+
     /**
      * What a use without a row gets, as the turns resolve it (ResolveAiModel::withoutRow()): "Default" for
      * the conversation, "Fallback" for the failover.

@@ -36,7 +36,11 @@ class StartTask implements Tool
 
     public function description(): Stringable|string
     {
-        return config('prompts.task_tools.start_task');
+        $kinds = collect($this->assistant->experts())
+            ->map(fn (array $expert, string $key): string => "- {$key} ({$expert['name']}): {$expert['description']}")
+            ->implode("\n");
+
+        return config('prompts.task_tools.start_task').($kinds !== '' ? "\n".config('prompts.task_tools.kinds')."\n".$kinds : '');
     }
 
     public function schema(JsonSchema $schema): array
@@ -47,6 +51,9 @@ class StartTask implements Tool
                     .'their request in their own words, where, what stands around, size and style wishes; for a '
                     .'correction, what exists and exactly what to change.')
                 ->required(),
+            ...($this->assistant->experts() !== [] ? ['kind' => $schema->string()
+                ->enum(array_keys($this->assistant->experts()))
+                ->description('The kind of work, from the list in this tool\'s description.')] : []),
         ];
     }
 
@@ -65,6 +72,7 @@ class StartTask implements Tool
             'holder_type' => $this->holder?->getMorphClass(),
             'holder_id' => $this->holder?->getKey(),
             'brief' => trim($request->string('brief')),
+            'kind' => array_key_exists((string) $request->string('kind'), $this->assistant->experts()) ? (string) $request->string('kind') : null,
             'status' => AssistantTask::QUEUED,
         ]);
 

@@ -37,7 +37,7 @@ class ListTasks implements Tool
             return 'No task yet.';
         }
 
-        return $tasks->map(fn (AssistantTask $task): string => "#{$task->id} {$task->status}"
+        return $tasks->map(fn (AssistantTask $task): string => "#{$task->id}".($task->kind ? " ({$task->kind})" : '')." {$task->status}".($task->model ? ", on {$task->model}" : '')
             .($task->started_at ? ', started '.$task->started_at->diffForHumans() : '')
             ." — brief: ".str($task->brief)->limit(160)
             .($task->report ? "\n  report: ".str($task->report)->limit(600) : ''))

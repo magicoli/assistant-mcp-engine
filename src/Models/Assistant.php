@@ -156,6 +156,23 @@ class Assistant extends Model implements HasAvatar, HasMedia
     }
 
     /** What the assistant does: its roles give it their skills (its own ones aside, see skills()) and tools. */
+    /**
+     * The kinds of background work its owner defined (build, scripts, writing…), each with when to use it;
+     * each may have its own model row (see ResolveAiModel::task()).
+     *
+     * @return array<string, array{name: string, description: string}> by key
+     */
+    public function experts(): array
+    {
+        return collect((array) $this->option('ai.experts', []))
+            ->filter(fn ($expert): bool => is_array($expert) && filled($expert['name'] ?? null))
+            ->mapWithKeys(fn (array $expert): array => [($expert['key'] ?? null) ?: \Illuminate\Support\Str::slug($expert['name']) => [
+                'name' => (string) $expert['name'],
+                'description' => (string) ($expert['description'] ?? ''),
+            ]])
+            ->all();
+    }
+
     /** The background tasks it handed to itself (see StartTask). */
     public function tasks(): HasMany
     {
