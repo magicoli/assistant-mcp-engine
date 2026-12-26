@@ -53,7 +53,11 @@ return [
             'model' => "model niet beschikbaar",
             'quota' => "quotum bereikt",
         ],
-        'to_others' => "Mijn AI-aanbieder weigert mijn antwoorden voorlopig (:reason). :handler is op de hoogte.",
+        'to_visitors' => [
+            'female' => "Sorry, ik heb een klein technisch probleempje en kan je nu niet antwoorden. Het team weet ervan, kom straks nog eens langs 🙂",
+            'male' => "Sorry, ik heb een klein technisch probleempje en kan je nu niet antwoorden. Het team weet ervan, kom straks nog eens langs 🙂",
+            'other' => "Sorry, ik heb een klein technisch probleempje en kan je nu niet antwoorden. Het team weet ervan, kom straks nog eens langs 🙂",
+        ],
         'to_handler' => "Mijn AI-aanbieder weigert mijn antwoorden voorlopig (:reason). Ik laat het je weten zodra het weer werkt.",
         'alert' => "Waarschuwing: mijn AI-aanbieder weigert mijn antwoorden sinds :since UTC (:reason). Zijn bericht: \":words\". Ik zeg mensen dat ik voorlopig niet kan antwoorden, en ik laat het je weten zodra het weer werkt.",
         'back' => "Het werkt weer: mijn AI-aanbieder antwoordt opnieuw.",

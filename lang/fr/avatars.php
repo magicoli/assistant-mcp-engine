@@ -53,7 +53,11 @@ return [
             'model' => "modèle indisponible",
             'quota' => "quota atteint",
         ],
-        'to_others' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (:reason). :handler est prévenu.",
+        'to_visitors' => [
+            'female' => "Désolée, j'ai un petit souci technique et je ne peux pas te répondre pour l'instant. L'équipe est prévenue, repasse un peu plus tard 🙂",
+            'male' => "Désolé, j'ai un petit souci technique et je ne peux pas te répondre pour l'instant. L'équipe est prévenue, repasse un peu plus tard 🙂",
+            'other' => "Pardon, j'ai un petit souci technique et je ne peux pas te répondre pour l'instant. L'équipe est prévenue, repasse un peu plus tard 🙂",
+        ],
         'to_handler' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (:reason). Je te préviens dès que ça repart.",
         'alert' => "Alerte : mon fournisseur d'IA refuse mes réponses depuis :since UTC (:reason). Son message : « :words ». Je dis aux gens que je ne peux pas répondre pour l'instant, et je te préviens quand ça repart.",
         'back' => "C'est reparti : mon fournisseur d'IA répond de nouveau.",

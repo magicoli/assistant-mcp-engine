@@ -287,10 +287,10 @@ describe('the in-world turn', function () {
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains($context['answer'] ?? '', 'upstream returned 503'));
     });
 
-    test('a provider outage: a true line to the person, one alert to the handler, and word when it works again', function () {
+    test('a provider outage: the reason to the handler only, a technical hitch to others, one alert, and word when it works again', function () {
         [$avatar, $token] = connectedAvatar();
         config(['ai.providers.anthropic.key' => 'anthropic-key']);
-        $avatar->assistant->update(['options' => ['ai' => [
+        $avatar->assistant->update(['options' => ['gender' => 'female', 'ai' => [
             'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5'])->id)],
         ]]]);
         $avatar->assistant->owner->update(['locale' => 'fr']);
@@ -304,7 +304,7 @@ describe('the in-world turn', function () {
             && str_contains($pair[0]->data()['params']['arguments']['message'] ?? '', $words))->count();
 
         postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['status' => 'ok']);
-        postInWorld($avatar, $token, $visitor)->assertJson(['reply' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (crédit épuisé). Gudule est prévenu.", 'status' => 'failed']);
+        postInWorld($avatar, $token, $visitor)->assertJson(['reply' => "Désolée, j'ai un petit souci technique et je ne peux pas te répondre pour l'instant. L'équipe est prévenue, repasse un peu plus tard 🙂", 'status' => 'failed']);
         postInWorld($avatar, $token, $visitor)->assertJson(['status' => 'failed']);
 
         expect($ims("Alerte : mon fournisseur d'IA refuse mes réponses depuis"))->toBe(1)

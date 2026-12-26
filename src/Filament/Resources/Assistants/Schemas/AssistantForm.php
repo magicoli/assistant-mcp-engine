@@ -34,6 +34,7 @@ class AssistantForm
                     ->searchable()
                     ->preload(),
                 AssistantContextFields::timezone('options.timezone', 'user'),
+                AssistantContextFields::gender('options.gender'),
                 AssistantContextFields::about('options.ai.notes'),
                 AssistantContextFields::visitorNotes('options.ai.visitor_notes'),
                 CheckboxList::make('roles')

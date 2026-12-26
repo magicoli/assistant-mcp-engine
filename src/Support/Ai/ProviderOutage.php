@@ -49,14 +49,20 @@ class ProviderOutage
         }
     }
 
-    /** The line the person gets: what is wrong, and that the handler knows, or will hear when it works again. */
+    /**
+     * The line the person gets. The handler: what is wrong, and that they will hear when it works again.
+     * Anyone else: a small technical hitch, the team knows; never why (no « out of credit » to visitors), in
+     * the assistant's own gender.
+     */
     public static function reply(InWorldMessage $message, string $kind, ?string $locale): string
     {
-        $reason = __("avatars.outage.reasons.{$kind}", locale: $locale);
+        if ($message->fromHandler) {
+            return __('avatars.outage.to_handler', ['reason' => __("avatars.outage.reasons.{$kind}", locale: $locale)], $locale);
+        }
 
-        return $message->fromHandler
-            ? __('avatars.outage.to_handler', ['reason' => $reason], $locale)
-            : __('avatars.outage.to_others', ['reason' => $reason, 'handler' => self::handlerName($message->avatar)], $locale);
+        $gender = in_array($message->avatar->assistant->option('gender'), ['female', 'male'], true) ? $message->avatar->assistant->option('gender') : 'other';
+
+        return __("avatars.outage.to_visitors.{$gender}", locale: $locale);
     }
 
     /** The start of an outage alerts the handler once, unless the handler is the one who just heard it. */
@@ -110,14 +116,6 @@ class ProviderOutage
         } catch (Throwable $exception) {
             Log::warning("Avatar {$avatar->getKey()}: the handler was not told of the provider outage on Talk.", ['message' => $exception->getMessage()]);
         }
-    }
-
-    /** The name people know the handler by: the first name of the handler's account, else the owner's name. */
-    private static function handlerName(AssistantAvatar $avatar): string
-    {
-        $name = Cache::get(self::handlerKey($avatar))['name'] ?? null;
-
-        return $name ? strtok($name, ' ') : (string) $avatar->assistant->owner?->name;
     }
 
     private static function handlerKey(AssistantAvatar $avatar): string

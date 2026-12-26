@@ -13,6 +13,7 @@ return [
     'about' => 'Over deze assistent',
     'about_helper' => 'Wie hij is, zijn rol in een paar woorden, zijn thuis en plaatsen, de mensen voor wie hij werkt, hoe hij praat. Hij leest deze tekst bij elk gesprek; zijn vak komt van zijn rollen.',
     'visitor_notes' => "Voor bezoekers",
+    'gender' => 'Gender',
     'visitor_notes_helper' => "In-world, gelezen wanneer iemand anders dan de beheerder met de assistent praat, in plaats van je herinneringen en notities: wat te zeggen over de plek en de projecten, welke links te geven, wat te weigeren.",
     'roles' => 'Rollen',
     'roles_helper' => 'Wat deze assistent doet: elke rol geeft hem zijn vaardigheden en tools.',

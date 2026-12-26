@@ -2,8 +2,9 @@
 
 ## Unreleased
 
+- feat: an assistant's gender (profile), for the fixed lines that agree with it
 - feat: `sender.member` from the connector: a member of the avatar's group keeps the full tools and instructions like the handler, in a conversation of its own; only strangers get the visitor turn
-- feat: a provider outage in-world (credit, access, model, quota) gets a true line to the person, one alert to the handler (in-world IM, and Talk) with the provider's words, and word when it works again; the OpenSim connector's own wording
+- feat: a provider outage in-world (credit, access, model, quota) gets a true line to the person, the reason for the handler only, a small technical hitch for anyone else, one alert to the handler (in-world IM, and Talk) with the provider's words, and word when it works again
 - feat: a visitor's instructions: the assistant's text, "For visitors" (new field) and the grid's rules, never the owner's notes, memories or skills
 - feat: `assistant:conversation-summary <assistant> [--avatar= --key=] [--file=]` sets the summary a conversation starts from, to carry one over from another harness
 - feat: web search per assistant (Web tab), through the AI provider, never for a visitor

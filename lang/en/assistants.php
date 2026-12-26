@@ -13,6 +13,7 @@ return [
     'about' => 'About this assistant',
     'about_helper' => 'Who it is, its role in a few words, its home and places, the people it works for, how it talks. It reads this text at every conversation; its trade comes from its roles.',
     'visitor_notes' => "For visitors",
+    'gender' => 'Gender',
     'visitor_notes_helper' => "In-world, read when someone other than its handler talks to it, in place of your memories and notes: what to say about the place and the projects, the links to give, what to refuse.",
     'roles' => 'Roles',
     'roles_helper' => 'What this assistant does: each role gives it its skills and tools.',

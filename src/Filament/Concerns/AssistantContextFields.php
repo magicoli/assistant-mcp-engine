@@ -81,6 +81,19 @@ class AssistantContextFields
             ->autosize();
     }
 
+    /** The assistant's own gender, for the few fixed lines that agree with it (« Désolée »). */
+    public static function gender(string $field): Select
+    {
+        return Select::make($field)
+            ->label(__('assistants.gender'))
+            ->options([
+                'female' => __('users.gender_female'),
+                'male' => __('users.gender_male'),
+                'other' => __('users.gender_other'),
+            ])
+            ->placeholder(__('users.gender_placeholder'));
+    }
+
     /**
      * What the assistant knows and says when visitors talk to it in-world (anyone but its handler): read
      * only for their messages, with nothing else of its owner's.
