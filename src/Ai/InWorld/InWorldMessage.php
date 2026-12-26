@@ -28,6 +28,7 @@ final class InWorldMessage
         public readonly bool $note = false,
         public readonly ?string $context = null,
         public readonly bool $announces = false,
+        public readonly bool $retry = false,
     ) {}
 
     /**

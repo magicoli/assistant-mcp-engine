@@ -564,6 +564,38 @@ describe('the in-world turn', function () {
         expect($conversation->refresh()->pending)->toBeNull();
     });
 
+    test('a message sent again after a cut stream gets its first answer, never a second turn', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['Je marche vers la fontaine.']);
+
+        postInWorld($avatar, $token, ['text' => 'Va à la fontaine.'])->assertJson(['reply' => 'Je marche vers la fontaine.', 'status' => 'ok']);
+        postInWorld($avatar, $token, ['text' => 'Va à la fontaine.', 'retry' => true])->assertJson(['reply' => 'Je marche vers la fontaine.', 'status' => 'ok']);
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Va à la fontaine.'));
+        expect(DB::table('agent_conversation_messages')->where('role', 'assistant')->count())->toBe(1);
+    });
+
+    test('a message sent again while its first turn still runs is not held for a second answer', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.in_world.tools_until' => 1]);
+        $conversation = $avatar->conversations()->create(['key' => 'local']);
+        $lock = Cache::lock("assistant-avatar-conversation:{$conversation->id}", 60);
+        $lock->get();
+
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'text' => 'Again', 'retry' => true])
+            ->assertJson(['reply' => '', 'status' => 'busy']);
+
+        expect($conversation->refresh()->pending)->toBeNull();
+        $lock->release();
+    });
+
+    test('a message sent again that its first turn never answered is answered now', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['Bonjour !']);
+
+        postInWorld($avatar, $token, ['text' => 'Salut', 'retry' => true])->assertJson(['reply' => 'Bonjour !', 'status' => 'ok']);
+    });
+
     test('a long conversation is summarised, its last messages kept verbatim', function () {
         [$avatar, $token] = connectedAvatar();
         config(['assistant-mcp-engine.in_world.compact_at' => 300, 'assistant-mcp-engine.in_world.keep' => 100]);

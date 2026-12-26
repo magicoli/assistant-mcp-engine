@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: an in-world message sent again by the connector after a cut stream (`retry: true`) gets the answer its first turn gave, or waits for that turn, and is never answered twice
 - fix: in-world, a model request waits up to 60 s for its answer (5 s to connect), never past the turn's end, and one that timed out is tried once more on the same provider before the fallback
 - feat: when the main provider and its fallback fail for different reasons, the handler hears both in one line
 - feat: a background task's connector tool calls carry `pamcp/task` in their request metadata, so the connector lets the task talk to the person who asked

@@ -38,6 +38,7 @@ class AvatarMessageController
             'sender.member' => ['sometimes', 'boolean'],
             'text' => ['required', 'string', 'max:20000'],
             'kind' => ['sometimes', 'in:message,note'],
+            'retry' => ['sometimes', 'boolean'],
             'context' => ['nullable', 'string', 'max:20000'],
         ]);
 
@@ -55,6 +56,7 @@ class AvatarMessageController
             note: ($data['kind'] ?? 'message') === 'note',
             context: $data['context'] ?? null,
             announces: $lines,
+            retry: (bool) ($data['retry'] ?? false),
         );
 
         if (! $lines) {

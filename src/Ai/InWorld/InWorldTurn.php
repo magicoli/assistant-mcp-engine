@@ -55,13 +55,25 @@ class InWorldTurn
             $this->noteHandlerLinks($conversation, $message);
             $lock = Cache::lock("assistant-avatar-conversation:{$conversation->getKey()}", $this->lockSeconds());
 
-            if (! $this->acquire($lock, $clock)) {
-                $this->hold($conversation, $message);
+            if (! $this->acquire($lock, $clock, $message->retry)) {
+                // A message sent again while its first turn still runs: that turn answers it.
+                if (! $message->retry) {
+                    $this->hold($conversation, $message);
+                }
 
                 return $this->result('', 'busy', $conversation, $clock);
             }
 
             try {
+                // A message sent again after its stream was cut: the answer its first turn gave, if it gave one.
+                $answered = $message->retry ? Cache::get($this->answerKey($conversation, $message)) : null;
+
+                if ($answered) {
+                    Log::info('An in-world message sent again was already answered; that answer is returned.', ['conversation' => $conversation->getKey()]);
+
+                    return $this->result($answered['reply'], $answered['status'], $conversation, $clock);
+                }
+
                 return $this->run($conversation->refresh(), $message, $clock, $firstLine);
             } finally {
                 $lock->release();
@@ -175,8 +187,16 @@ class InWorldTurn
 
         $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response, $firstLine && app()->bound(FirstLine::class) ? app(FirstLine::class)->sentSteps() : []));
         $reply = $this->alreadySent($response, $reply) ? '' : $reply;
+        $status = $clock->toolsClosed() ? 'late' : 'ok';
+        Cache::put($this->answerKey($conversation, $message), ['reply' => $reply, 'status' => $status], now()->addMinutes(5));
 
-        return $this->result($reply, $clock->toolsClosed() ? 'late' : 'ok', $conversation, $clock);
+        return $this->result($reply, $status, $conversation, $clock);
+    }
+
+    /** Where a turn's answer is kept a few minutes, for the same message sent again (see the connector's retry). */
+    private function answerKey(AssistantAvatarConversation $conversation, InWorldMessage $message): string
+    {
+        return "assistant-avatar-answer:{$conversation->getKey()}:".sha1($message->prompt());
     }
 
     /**
@@ -199,10 +219,10 @@ class InWorldTurn
         return (int) config('assistant-mcp-engine.in_world.finish_by', 170) + 10;
     }
 
-    /** Waits for the conversation's running turn, at most half the time left for tools. */
-    private function acquire(Lock $lock, TurnClock $clock): bool
+    /** Waits for the conversation's running turn, at most half the time left for tools (all of it for a retry). */
+    private function acquire(Lock $lock, TurnClock $clock, bool $retry = false): bool
     {
-        $wait = intdiv($clock->secondsUntilToolsClose(), 2);
+        $wait = $retry ? $clock->secondsUntilToolsClose() : intdiv($clock->secondsUntilToolsClose(), 2);
 
         if ($wait < 1) {
             return (bool) $lock->get();
