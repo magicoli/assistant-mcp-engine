@@ -12,6 +12,7 @@ use Laravel\Ai\Models\Conversation;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\TaskCancelled;
+use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTask;
@@ -60,6 +61,7 @@ class RunAssistantTask implements ShouldQueue
         $task->update(['model' => collect($providers)->map(fn (?string $model, string $provider): string => $model ? "{$provider}/{$model}" : $provider)->first()]);
         self::registerCancellation();
         self::$running = $task->getKey();
+        app()->instance(AvatarTool::TASK, $task->getKey());
 
         try {
             $agent = (new PersonalAssistant($owner, $assistant))
@@ -85,6 +87,7 @@ class RunAssistantTask implements ShouldQueue
             $this->finish($task, AssistantTask::FAILED, 'Stopped: '.($reason ?? class_basename($exception)).'.');
         } finally {
             self::$running = null;
+            app()->forgetInstance(AvatarTool::TASK);
         }
     }
 

@@ -135,7 +135,7 @@ function stepsAnthropic(Assistant $assistant, array $steps): void
 {
     config(['ai.providers.anthropic.key' => 'anthropic-key']);
     $assistant->update(['options' => array_replace_recursive($assistant->options ?? [], ['ai' => [
-        'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id)],
+        'models' => [modelRow('conversation', AssistantAiModelOption::firstOrCreate(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5'], ['label' => 'Sonnet'])->id)],
     ]])]);
     $sequence = Http::sequence();
 

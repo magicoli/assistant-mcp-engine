@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: a background task's connector tool calls carry `pamcp/task` in their request metadata, so the connector lets the task talk to the person who asked
 - feat: every line the avatar writes before a tool call goes out at once (not only the first), so it comments on the way; the reply does not say them again
 - feat: in-world, the avatar knows its final reply ends its work: it finishes, hands the rest to something that keeps running, or says where it stopped
 - feat: kinds of background work defined by the owner (name and when to use it), each with its own model row (« Task : Build »…); a kind without one runs on the Task row, then the conversation's; the task keeps its kind and model

@@ -164,3 +164,20 @@ describe('kinds of work', function () {
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench.' && $prompt->agent->maxTokens() === 32000);
     });
 });
+
+test('a task\'s tool calls say which task they are for, so the connector lets it talk to the person who asked', function () {
+    [$assistant, $avatar] = taskAssistant();
+    config(['ai.providers.anthropic.key' => 'anthropic-key']);
+    $task = $assistant->tasks()->create(['assistant_avatar_id' => $avatar->id, 'brief' => 'Walk around.', 'status' => AssistantTask::QUEUED,
+        'requester' => ['name' => 'Gudule Lapointe', 'id' => GUDULE, 'channel' => 'im']]);
+    stepsAnthropic($assistant, [['On y va.', 'chat'], ['Fini.']]);
+    $options = $assistant->fresh()->options;
+    $options['ai']['models'] = [$options['ai']['models'][0]];
+    $assistant->update(['options' => $options]);
+
+    (new RunAssistantTask($task))->handle();
+
+    expect($task->refresh()->status)->toBe(AssistantTask::DONE);
+    Http::assertSent(fn (HttpRequest $request): bool => ($request->data()['params']['name'] ?? null) === 'chat'
+        && ($request->data()['params']['_meta']['pamcp/task'] ?? null) === $task->id);
+});

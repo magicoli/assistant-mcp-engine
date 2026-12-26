@@ -14,6 +14,9 @@ class AvatarTool extends McpServerTool
     /** The request metadata key of the owner's links. */
     public const HANDLER_URLS = 'pamcp/handler_urls';
 
+    /** The request metadata key of the background task a call is made for (see RunAssistantTask). */
+    public const TASK = 'pamcp/task';
+
     /**
      * @param  list<string>  $handlerUrls
      */
@@ -37,8 +40,14 @@ class AvatarTool extends McpServerTool
     /** @param  array<string, mixed>  $arguments */
     protected function callTool(array $arguments): object
     {
-        return $this->client && $this->handlerUrls !== []
-            ? $this->client->callToolWithMeta($this->tool, $arguments, [self::HANDLER_URLS => $this->handlerUrls])
+        $meta = array_filter([
+            self::HANDLER_URLS => $this->handlerUrls ?: null,
+            // A background task talks to the person who asked with these tools: it has no reply of its own.
+            self::TASK => app()->bound(self::TASK) ? app(self::TASK) : null,
+        ]);
+
+        return $this->client && $meta !== []
+            ? $this->client->callToolWithMeta($this->tool, $arguments, $meta)
             : parent::callTool($arguments);
     }
 }
