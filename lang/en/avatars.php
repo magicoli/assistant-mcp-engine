@@ -54,9 +54,9 @@ return [
             'quota' => "quota reached",
         ],
         'to_visitors' => [
-            'female' => "Sorry, I've got a small technical hitch and can't answer you right now. The team knows, come back a bit later 🙂",
-            'male' => "Sorry, I've got a small technical hitch and can't answer you right now. The team knows, come back a bit later 🙂",
-            'other' => "Sorry, I've got a small technical hitch and can't answer you right now. The team knows, come back a bit later 🙂",
+            'female' => "Sorry, I have a small technical problem and can't answer you right now. The team has been told, come back a little later 🙂",
+            'male' => "Sorry, I have a small technical problem and can't answer you right now. The team has been told, come back a little later 🙂",
+            'other' => "Sorry, I have a small technical problem and can't answer you right now. The team has been told, come back a little later 🙂",
         ],
         'to_handler' => "My AI provider is refusing my answers for now (:reason). I'll tell you as soon as it works again.",
         'alert' => "Alert: my AI provider has been refusing my answers since :since UTC (:reason). Its message: \":words\". I tell people I can't answer for now, and I'll tell you when it works again.",
