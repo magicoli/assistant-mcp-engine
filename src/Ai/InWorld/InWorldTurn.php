@@ -45,6 +45,10 @@ class InWorldTurn
      */
     public function handle(InWorldMessage $message, ?Closure $firstLine = null): array
     {
+        if ($message->routeProgress()) {
+            return app(RouteRemark::class)->handle($message);
+        }
+
         $clock = TurnClock::start();
         app()->instance(TurnClock::class, $clock);
         ProviderOutage::noteHandler($message);
@@ -128,6 +132,7 @@ class InWorldTurn
             : $agent->forParticipant($participant);
 
         $prompt = $this->promptText($held, $message);
+        $prompt = $message->routeEnd() ? RouteRemark::finish($conversation, $message).$prompt : $prompt;
         $cut = InFlight::note($conversation);
         $prompt = $cut ? $cut."\n\n".config('prompts.in_world_now')."\n\n".$prompt : $prompt;
         $inFlight = InFlight::start($conversation, $prompt);

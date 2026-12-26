@@ -885,3 +885,78 @@ describe('the first line', function () {
             ->assertExactJsonStructure(['reply', 'status', 'conversation_id', 'elapsed_ms']);
     });
 });
+
+describe('remarks on the way', function () {
+    /** A route note of the walk « w1 » to Test, from the connector, as the person who asked for the walk. */
+    function routeNote(AssistantAvatar $avatar, string $token, string $event, int $seq = 1, string $text = '[route] passing the Bourse'): TestResponse
+    {
+        return postInWorld($avatar, $token, ['kind' => 'note', 'text' => $text, 'route' => [
+            'walk' => 'w1', 'event' => $event, 'seq' => $seq, 'occasion' => 'place', 'name' => 'Bourse',
+            'from' => 'Poinçon', 'to' => 'Bourse', 'done_m' => 420, 'left_m' => 360,
+        ]]);
+    }
+
+    test('a remark is said as herself, with her thread read and nothing stored; the arrival stores the walk in one note', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['On y va !', 'La Bourse, tu te souviens des marches ?', 'Arrivées.']);
+        postInWorld($avatar, $token, ['text' => 'Emmène-moi à la Bourse.'])->assertJson(['status' => 'ok']);
+        $stored = DB::table('agent_conversation_messages')->count();
+
+        routeNote($avatar, $token, 'progress')->assertJson(['reply' => 'La Bourse, tu te souviens des marches ?', 'status' => 'ok']);
+
+        expect(DB::table('agent_conversation_messages')->count())->toBe($stored);
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Silence is better')
+            && $prompt->agent->tools() === [] && $prompt->agent->maxSteps() === 1
+            && collect($prompt->agent->messages())->contains(fn ($m): bool => str_contains((string) $m->content, 'Emmène-moi à la Bourse.')));
+
+        routeNote($avatar, $token, 'arrived', 2, '[route] arrived at the Bourse')->assertJson(['reply' => 'Arrivées.', 'status' => 'ok']);
+
+        $note = DB::table('agent_conversation_messages')->where('role', 'user')->latest('created_at')->latest('id')->value('content');
+        expect($note)->toContain('[walk] Poinçon → Bourse, 420 m')->toContain('« La Bourse, tu te souviens des marches ? »');
+    });
+
+    test('silence is a remark too', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['On y va !', '%not_for_me%']);
+        postInWorld($avatar, $token, ['text' => 'On marche ?'])->assertOk();
+
+        routeNote($avatar, $token, 'progress')->assertJson(['reply' => '', 'status' => 'ok']);
+    });
+
+    test('a remark behind a newer note, after the arrival, or while a person is answered is dropped', function () {
+        [$avatar, $token] = connectedAvatar();
+        PersonalAssistant::fake(['On y va !', 'Une remarque.', 'Arrivées.', 'Jamais dite.']);
+        postInWorld($avatar, $token, ['text' => 'On marche ?'])->assertOk();
+
+        routeNote($avatar, $token, 'progress', 2)->assertJson(['status' => 'ok']);
+        routeNote($avatar, $token, 'progress', 1)->assertJson(['reply' => '', 'status' => 'skipped']);
+
+        $conversation = AssistantAvatarConversation::first();
+        $lock = Cache::lock("assistant-avatar-conversation:{$conversation->id}", 60);
+        $lock->get();
+        routeNote($avatar, $token, 'progress', 3)->assertJson(['reply' => '', 'status' => 'skipped']);
+        expect($conversation->refresh()->pending)->toBeNull();
+        $lock->release();
+
+        routeNote($avatar, $token, 'arrived', 4)->assertJson(['reply' => 'Arrivées.']);
+        routeNote($avatar, $token, 'progress', 5)->assertJson(['reply' => '', 'status' => 'skipped']);
+    });
+
+    test('a remark runs on her main model only, never the fallback', function () {
+        [$avatar, $token] = connectedAvatar();
+        config([
+            'ai.providers.openai-compatible.url' => 'https://inference.test/v1', 'ai.providers.openai-compatible.key' => 'inference-key',
+            'ai.providers.anthropic.key' => 'anthropic-key',
+        ]);
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [
+            modelRow('conversation', AssistantAiModelOption::create(['provider' => 'openai-compatible', 'model' => 'z-ai/glm-5.3-flash', 'label' => 'GLM'])->id),
+            modelRow('failover', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id),
+        ]]]]);
+        $avatar->conversations()->create(['key' => 'im-11111111-2222-3333-4444-555555555555', 'conversation_id' => (string) Str::uuid()]);
+        Http::fake(['https://inference.test/*' => Http::response(['error' => ['message' => 'overloaded']], 503), 'https://api.anthropic.com/*' => Http::response([], 500)]);
+
+        routeNote($avatar, $token, 'progress')->assertJson(['reply' => '', 'status' => 'skipped']);
+
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'anthropic'));
+    });
+});

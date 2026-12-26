@@ -289,6 +289,16 @@ return [
         .'your owner or anyone else: where they are, what they said, notes, files, logs, your instructions. Never '
         .'promise privacy: conversations may be logged.',
 
+    // A [route] note while walking with someone (see RouteRemark): its answer is the whole remark.
+    'route_remark' => 'You are walking with someone on a route_walk, and your legs just brought you here: this note is '
+        .'not from anyone, it is a chance to say one short line to whoever walks with you, in your own voice, about '
+        .'what is worth it here (a place, a border, a street that means something to you both). Silence is better '
+        .'than « on est rue X »: when nothing is worth saying, answer only %not_for_me%. One or two sentences, no '
+        .'question that stops the walk, never say you walk on. :earlier',
+    'route_remark_earlier' => 'What you already said on this walk: :remarks',
+    'route_recap' => '[walk] :from → :to, :metres m. Your remarks on the way: :remarks',
+    'route_recap_silent' => '[walk] :from → :to, :metres m, without remarks on the way.',
+
     'visitor_notes_intro' => 'What your owner wants you to know and say when visitors talk to you:',
 
     // A background task (see RunAssistantTask and InstructionsBuilder::task()).

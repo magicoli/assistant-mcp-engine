@@ -39,6 +39,17 @@ class AvatarMessageController
             'text' => ['required', 'string', 'max:20000'],
             'kind' => ['sometimes', 'in:message,note'],
             'retry' => ['sometimes', 'boolean'],
+            'route' => ['sometimes', 'array'],
+            'route.walk' => ['required_with:route', 'string', 'max:100'],
+            'route.event' => ['required_with:route', 'in:progress,arrived,blocked'],
+            'route.seq' => ['sometimes', 'integer', 'min:0'],
+            'route.occasion' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'route.name' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'route.region' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'route.done_m' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'route.left_m' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'route.from' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'route.to' => ['sometimes', 'nullable', 'string', 'max:200'],
             'context' => ['nullable', 'string', 'max:20000'],
         ]);
 
@@ -57,6 +68,7 @@ class AvatarMessageController
             context: $data['context'] ?? null,
             announces: $lines,
             retry: (bool) ($data['retry'] ?? false),
+            route: $data['route'] ?? null,
         );
 
         if (! $lines) {

@@ -29,7 +29,20 @@ final class InWorldMessage
         public readonly ?string $context = null,
         public readonly bool $announces = false,
         public readonly bool $retry = false,
+        public readonly ?array $route = null,
     ) {}
+
+    /** A note from the connector along a route_walk: a chance for a remark, not a request (see RouteRemark). */
+    public function routeProgress(): bool
+    {
+        return $this->note && ($this->route['event'] ?? null) === 'progress' && filled($this->route['walk'] ?? null);
+    }
+
+    /** The connector's note that a route_walk arrived or was blocked. */
+    public function routeEnd(): bool
+    {
+        return $this->note && in_array($this->route['event'] ?? null, ['arrived', 'blocked'], true) && filled($this->route['walk'] ?? null);
+    }
 
     /**
      * Neither the handler nor a member of the avatar's group: a stranger, who gets the visitor turn (see

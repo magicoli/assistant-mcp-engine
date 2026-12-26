@@ -100,6 +100,22 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     /** @var list<string> */
     protected array $webFetchDomains = [];
 
+    /** A remark on the way (see RouteRemark): one step, no tools, nothing stored. */
+    protected bool $remark = false;
+
+    public function asRemark(): static
+    {
+        $this->remark = true;
+
+        return $this;
+    }
+
+    /** A remark reads its conversation without belonging to it, so laravel/ai stores nothing of it. */
+    public function currentConversation(): ?string
+    {
+        return $this->remark ? null : $this->conversationId;
+    }
+
     /** The background task this agent runs, when it runs one (see RunAssistantTask). */
     protected ?AssistantTask $task = null;
 
@@ -275,6 +291,10 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
      */
     public function tools(): iterable
     {
+        if ($this->remark) {
+            return [];
+        }
+
         $assistant = $this->chatAssistant ?? Filament::getTenant();
 
         if ($this->inWorld?->fromVisitor()) {
@@ -456,6 +476,10 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     /** In-world, a bounded number of model steps (see InWorldTurn); elsewhere laravel/ai's default. */
     public function maxSteps(): ?int
     {
+        if ($this->remark) {
+            return 1;
+        }
+
         if ($this->task) {
             return (int) config('assistant-mcp-engine.tasks.max_steps', 150);
         }

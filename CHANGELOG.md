@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: remarks on the way: a connector [route] progress note gives the avatar one short line as itself (one step, no tools, main model only, nothing stored), dropped when stale or while a person is answered; the arrival turn stores the walk and its remarks in one note
 - feat: route_walk is loaded by default and in-world assistants are told to use it for a trip over the streets (walk_to for a few metres, route_plan for the way only)
 - fix: a [resume] note after a restart is not a request: at most one short line, no movement and no tool but get_status, unless a job was cut
 - feat: an in-world message sent again by the connector after a cut stream (`retry: true`) gets the answer its first turn gave, or waits for that turn, and is never answered twice

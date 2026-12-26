@@ -110,6 +110,7 @@ return [
         'finish_by' => (int) env('IN_WORLD_FINISH_BY', 170),
         'connect_timeout' => (int) env('IN_WORLD_CONNECT_TIMEOUT', 5),
         'retry_min' => (int) env('IN_WORLD_RETRY_MIN', 20),
+        'remark_timeout' => (int) env('IN_WORLD_REMARK_TIMEOUT', 20),
         'max_steps' => (int) env('IN_WORLD_MAX_STEPS', 30),
         'max_tokens' => (int) env('IN_WORLD_MAX_TOKENS', 4096),
         'compact_at' => (int) env('IN_WORLD_COMPACT_AT', 240000),
