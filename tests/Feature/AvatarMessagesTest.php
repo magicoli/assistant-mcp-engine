@@ -266,7 +266,7 @@ describe('the in-world turn', function () {
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains(json_encode($context), 'the precise reason'));
     });
 
-    test('when the main provider fails and its fallback too, the owner learns the main reason and both answers are logged', function () {
+    test('when the main provider fails and its fallback too, the handler learns both reasons and both answers are logged', function () {
         [$avatar, $token] = connectedAvatar();
         config(['ai.providers.anthropic.key' => 'anthropic-key', 'ai.providers.openrouter.key' => 'openrouter-key']);
         $avatar->assistant->update(['options' => ['ai' => [
@@ -281,11 +281,28 @@ describe('the in-world turn', function () {
         $avatar->assistant->owner->update(['locale' => 'fr']);
 
         postInWorld($avatar, $token, ['sender' => ['handler' => true]])
-            ->assertJson(['reply' => "Mon fournisseur d'IA refuse mes réponses pour l'instant (crédit épuisé). Je te préviens dès que ça repart.", 'status' => 'failed']);
+            ->assertJson(['reply' => "Pardon, je n'ai pas pu répondre : Anthropic n'a plus de crédit, et mon secours est surchargé. Je reprends ton message à ton prochain mot.", 'status' => 'failed']);
 
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => ($context['provider'] ?? null) === 'anthropic'
             && str_contains($context['answer'], 'credit balance is too low'));
         Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []): bool => str_contains($context['answer'] ?? '', 'upstream returned 503'));
+    });
+
+    test('a slow main provider and a fallback without credit: the handler hears both, not « out of credit » alone', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['ai.providers.anthropic.key' => 'anthropic-key', 'ai.providers.openrouter.key' => 'openrouter-key']);
+        $avatar->assistant->update(['options' => ['ai' => [
+            'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id),
+                modelRow('failover', AssistantAiModelOption::create(['provider' => 'openrouter', 'model' => 'anthropic/claude-sonnet-5.5', 'label' => 'OR Sonnet'])->id)],
+        ]]]);
+        Http::fake([
+            'https://api.anthropic.com/*' => Http::failedConnection('cURL error 28: Operation timed out after 60001 milliseconds with 0 bytes received'),
+            'https://openrouter.ai/*' => Http::response(['error' => ['message' => 'This request requires more credits, or fewer max_tokens.', 'code' => 402]], 402),
+        ]);
+        $avatar->assistant->owner->update(['locale' => 'fr']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])
+            ->assertJson(['reply' => "Pardon, je n'ai pas pu répondre : Anthropic n'a pas répondu à temps, et mon secours n'a plus de crédit. Je reprends ton message à ton prochain mot.", 'status' => 'failed']);
     });
 
     test('a provider outage: the reason to the handler only, a technical hitch to others, one alert, and word when it works again', function () {

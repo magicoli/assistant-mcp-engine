@@ -45,6 +45,16 @@ return [
         'failed_rate_limited' => 'Sorry, my AI provider is limiting my requests right now. I will take your message again at your next word.',
         'failed_provider_overloaded' => 'Sorry, my AI provider is overloaded right now. I will take your message again at your next word.',
         'failed_auth_failed' => 'Sorry, my AI provider refused my key: it needs checking in my settings.',
+        'failed_both' => 'Sorry, I could not answer: :provider :first, and my fallback :second. I\'ll pick your message up again with your next one.',
+        'causes' => [
+            'timeout' => 'did not answer in time',
+            'credit' => 'has no credit left',
+            'access' => 'refused my key',
+            'model' => 'no longer has this model',
+            'quota' => 'is limiting my requests',
+            'overloaded' => 'is overloaded',
+            'other' => 'got stuck',
+        ],
     ],
     'outage' => [
         'reasons' => [

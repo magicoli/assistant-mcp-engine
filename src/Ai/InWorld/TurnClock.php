@@ -32,6 +32,12 @@ final class TurnClock
         return $this->elapsed() >= config('assistant-mcp-engine.in_world.answer_by', 145);
     }
 
+    /** Seconds left before every request of the turn must have ended. */
+    public function secondsUntilFinish(): float
+    {
+        return config('assistant-mcp-engine.in_world.finish_by', 170) - $this->elapsed();
+    }
+
     /** Seconds left before tool calls close, for waiting on a busy conversation. */
     public function secondsUntilToolsClose(): int
     {

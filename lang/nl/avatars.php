@@ -45,6 +45,16 @@ return [
         'failed_rate_limited' => 'Sorry, mijn AI-aanbieder beperkt mijn verzoeken nu. Ik neem je bericht terug bij je volgende woord.',
         'failed_provider_overloaded' => 'Sorry, mijn AI-aanbieder is nu overbelast. Ik neem je bericht terug bij je volgende woord.',
         'failed_auth_failed' => 'Sorry, mijn AI-aanbieder weigerde mijn sleutel: die moet in mijn instellingen worden nagekeken.',
+        'failed_both' => 'Sorry, ik kon niet antwoorden: :provider :first, en mijn reserve :second. Ik pak je bericht weer op bij je volgende.',
+        'causes' => [
+            'timeout' => 'antwoordde niet op tijd',
+            'credit' => 'heeft geen tegoed meer',
+            'access' => 'weigerde mijn sleutel',
+            'model' => 'heeft dit model niet meer',
+            'quota' => 'beperkt mijn verzoeken',
+            'overloaded' => 'is overbelast',
+            'other' => 'liep vast',
+        ],
     ],
     'outage' => [
         'reasons' => [

@@ -45,6 +45,16 @@ return [
         'failed_rate_limited' => 'Pardon, mon fournisseur d\'IA limite mes demandes en ce moment. Je reprends ton message à ton prochain mot.',
         'failed_provider_overloaded' => 'Pardon, mon fournisseur d\'IA est surchargé en ce moment. Je reprends ton message à ton prochain mot.',
         'failed_auth_failed' => 'Pardon, mon fournisseur d\'IA a refusé ma clé : il faut la vérifier dans mes réglages.',
+        'failed_both' => "Pardon, je n'ai pas pu répondre : :provider :first, et mon secours :second. Je reprends ton message à ton prochain mot.",
+        'causes' => [
+            'timeout' => "n'a pas répondu à temps",
+            'credit' => "n'a plus de crédit",
+            'access' => 'a refusé ma clé',
+            'model' => "n'a plus ce modèle",
+            'quota' => 'limite mes demandes',
+            'overloaded' => 'est surchargé',
+            'other' => 'a coincé',
+        ],
     ],
     'outage' => [
         'reasons' => [

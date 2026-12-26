@@ -17,9 +17,13 @@ class ProviderFailures
     /** @var list<Throwable> */
     private array $failures = [];
 
+    /** @var list<string> */
+    private array $providers = [];
+
     public function handle(ProviderFailedOver $event): void
     {
         $this->failures[] = $event->exception;
+        $this->providers[] = $event->provider->name();
 
         Log::error('An AI provider failed, the next one is tried.', [
             'provider' => $event->provider->name(),
@@ -37,6 +41,25 @@ class ProviderFailures
     public function firstSince(int $mark): ?Throwable
     {
         return $this->failures[$mark] ?? null;
+    }
+
+    /** The name of the provider that failed first after the mark, without its per-assistant suffix. */
+    public function firstProviderSince(int $mark): ?string
+    {
+        return isset($this->providers[$mark]) ? preg_replace('/-assistant-\d+$/', '', $this->providers[$mark]) : null;
+    }
+
+    /** Why a provider failed, in one word: timeout, credit, access, model, quota, overloaded or other. */
+    public static function cause(Throwable $exception): string
+    {
+        $words = self::answer($exception);
+
+        return match (true) {
+            ClassifyAiException::reason($exception) === 'provider_overloaded' => 'overloaded',
+            ($kind = ProviderOutage::kind($exception)) !== null => $kind,
+            preg_match('/timed out|timeout/i', $words) === 1 => 'timeout',
+            default => 'other',
+        };
     }
 
     /**

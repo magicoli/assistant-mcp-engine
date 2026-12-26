@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
@@ -35,7 +36,8 @@ use Throwable;
 class InWorldTurn
 {
     /** The HTTP factory the cutoff is registered on: a new application has a new factory. */
-    private static ?int $cutoffFactory = null;
+    /** @var \WeakMap<object, true>|null HTTP factories the cutoff is registered on. */
+    private static ?\WeakMap $cutoffFactories = null;
 
     /**
      * @param  (Closure(string): void)|null  $firstLine  gets the text the model writes before its tools, at once
@@ -146,7 +148,18 @@ class InWorldTurn
 
             if ($outage) {
                 ProviderOutage::started($message, $outage, $main, $owner?->locale);
+            }
 
+            // The handler hears both reasons when the fallback failed for another one than the main provider.
+            if ($message->fromHandler && $main !== $exception && ProviderFailures::cause($main) !== ProviderFailures::cause($exception)) {
+                return $this->result(__('avatars.in_world.failed_both', [
+                    'provider' => Str::headline((string) $failures->firstProviderSince($mark)),
+                    'first' => __('avatars.in_world.causes.'.ProviderFailures::cause($main), locale: $locale),
+                    'second' => __('avatars.in_world.causes.'.ProviderFailures::cause($exception), locale: $locale),
+                ], $locale), 'failed', $conversation, $clock);
+            }
+
+            if ($outage) {
                 return $this->result(ProviderOutage::reply($message, $outage, $owner?->locale), 'failed', $conversation, $clock);
             }
 
@@ -183,8 +196,7 @@ class InWorldTurn
 
     private function lockSeconds(): int
     {
-        return (int) config('assistant-mcp-engine.in_world.answer_by', 145)
-            + (int) config('assistant-mcp-engine.in_world.model_timeout', 30) + 10;
+        return (int) config('assistant-mcp-engine.in_world.finish_by', 170) + 10;
     }
 
     /** Waits for the conversation's running turn, at most half the time left for tools. */
@@ -282,12 +294,14 @@ class InWorldTurn
      */
     private static function registerHttpCutoff(): void
     {
-        $factory = spl_object_id(Http::getFacadeRoot());
+        $factory = Http::getFacadeRoot();
+        self::$cutoffFactories ??= new \WeakMap;
 
-        if (self::$cutoffFactory === $factory) {
+        if (isset(self::$cutoffFactories[$factory])) {
             return;
         }
 
+        Http::globalMiddleware(TurnHttp::middleware());
         Http::globalRequestMiddleware(function ($request) {
             if (app()->bound(TurnClock::class) && app(TurnClock::class)->outOfTime()) {
                 throw new OutOfTime('The in-world turn is out of time.');
@@ -296,7 +310,7 @@ class InWorldTurn
             return $request;
         });
 
-        self::$cutoffFactory = $factory;
+        self::$cutoffFactories[$factory] = true;
     }
 
     /**

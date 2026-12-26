@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: in-world, a model request waits up to 60 s for its answer (5 s to connect), never past the turn's end, and one that timed out is tried once more on the same provider before the fallback
+- feat: when the main provider and its fallback fail for different reasons, the handler hears both in one line
 - feat: a background task's connector tool calls carry `pamcp/task` in their request metadata, so the connector lets the task talk to the person who asked
 - feat: every line the avatar writes before a tool call goes out at once (not only the first), so it comments on the way; the reply does not say them again
 - feat: in-world, the avatar knows its final reply ends its work: it finishes, hands the rest to something that keeps running, or says where it stopped
