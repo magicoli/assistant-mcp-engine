@@ -102,7 +102,11 @@ class RouteRemark
         ])."\n\n".$message->prompt();
 
         try {
-            return InWorldMessage::withoutHeader($agent->prompt($prompt, provider: $providers, timeout: (int) config('assistant-mcp-engine.in_world.remark_timeout', 20))->text);
+            $response = $agent->prompt($prompt, provider: $providers, timeout: (int) config('assistant-mcp-engine.in_world.remark_timeout', 20));
+            // Not stored in any conversation: its cost is only seen here.
+            Log::info('A remark on the way.', ['conversation' => $conversation->getKey(), 'usage' => $response->usage->toArray()]);
+
+            return InWorldMessage::withoutHeader($response->text);
         } catch (Throwable $exception) {
             Log::info('A remark on the way was skipped.', ['conversation' => $conversation->getKey(), 'answer' => $exception->getMessage()]);
 
