@@ -153,7 +153,7 @@ return [
     'tool_search' => [
         'threshold' => (int) env('TOOL_SEARCH_THRESHOLD', 80),
         'loaded' => array_filter(explode(',', (string) env('TOOL_SEARCH_LOADED',
-            'eyes_look,look_at,walk_to,fly_to,teleport_to,sit_on_prim,stand,prim_list_nearby,prim_find_by_name,inventory_list,appearance_list_worn,appearance_wear_outfit'))),
+            'eyes_look,look_at,walk_to,route_walk,fly_to,teleport_to,sit_on_prim,stand,prim_list_nearby,prim_find_by_name,inventory_list,appearance_list_worn,appearance_wear_outfit'))),
     ],
 
     /*

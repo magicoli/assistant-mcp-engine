@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat: route_walk is loaded by default and in-world assistants are told to use it for a trip over the streets (walk_to for a few metres, route_plan for the way only)
+- fix: a [resume] note after a restart is not a request: at most one short line, no movement and no tool but get_status, unless a job was cut
 - feat: an in-world message sent again by the connector after a cut stream (`retry: true`) gets the answer its first turn gave, or waits for that turn, and is never answered twice
 - fix: in-world, a model request waits up to 60 s for its answer (5 s to connect), never past the turn's end, and one that timed out is tried once more on the same provider before the fallback
 - feat: when the main provider and its fallback fail for different reasons, the handler hears both in one line

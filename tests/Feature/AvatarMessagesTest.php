@@ -708,6 +708,13 @@ describe('tool search', function () {
     });
 });
 
+test('a trip over the streets is one obvious call, and a restart note moves no one', function () {
+    expect(config('assistant-mcp-engine.tool_search.loaded'))->toContain('route_walk', 'walk_to')
+        ->not->toContain('route_plan')
+        ->and(config('prompts.in_world_acting'))->toContain('use route_walk')
+        ->and(config('prompts.in_world_rules'))->toContain('Never move, walk or start anything because of it');
+});
+
 describe('tool search without the provider\'s own', function () {
     test('find_tools finds the tools that wait, call_tool runs one', function () {
         [$avatar, $token] = connectedAvatar();
