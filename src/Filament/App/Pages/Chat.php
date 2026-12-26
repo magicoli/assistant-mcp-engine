@@ -379,7 +379,7 @@ class Chat extends Page
         // fallback: this whole turn is about to run inside a queue worker (see
         // PersonalAssistant's own constructor docblock), where neither facade resolves anything.
         $limits = ResolveAiModel::limits($this->getAssistant(), ModelScope::Chat);
-        $agent = (new PersonalAssistant(auth()->user(), $this->getAssistant()))->limitOutput($limits['output']);
+        $agent = (new PersonalAssistant(auth()->user(), $this->getAssistant()))->withRowLimits($limits);
         $providers = $this->providersWithFailover();
         $channels = $this->channels();
 

@@ -51,6 +51,7 @@ return [
         'inherited' => 'Sans ligne : conversation :conversation, secours :failover. Le résumé reprend les modèles de la conversation.',
         'input_limit' => 'Limite d\'entrée',
         'output_limit' => 'Limite de sortie',
+        'reasoning_effort' => 'Effort de raisonnement',
         'tokens' => 'tokens',
         'limit_default' => 'Par défaut',
     ],

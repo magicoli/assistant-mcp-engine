@@ -64,7 +64,7 @@ class RunAssistantTask implements ShouldQueue
         try {
             $agent = (new PersonalAssistant($owner, $assistant))
                 ->forTask($task)
-                ->limitOutput(ResolveAiModel::limits($assistant, ModelScope::InWorld, ModelUse::Task)['output']);
+                ->withRowLimits(ResolveAiModel::limits($assistant, ModelScope::InWorld, ModelUse::Task));
             $agent->forParticipant($task);
 
             $response = $agent->prompt(

@@ -51,6 +51,7 @@ return [
         'inherited' => 'Zonder rij: gesprek :conversation, reserve :failover. Een samenvatting gebruikt de modellen van het gesprek.',
         'input_limit' => 'Invoerlimiet',
         'output_limit' => 'Uitvoerlimiet',
+        'reasoning_effort' => 'Redeneerinspanning',
         'tokens' => 'tokens',
         'limit_default' => 'Standaard',
     ],

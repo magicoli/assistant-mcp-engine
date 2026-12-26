@@ -193,6 +193,7 @@ class EditAssistantProfile extends EditTenantProfile
                 TableColumn::make(__('common.model')),
                 TableColumn::make(__('assistants.models.input_limit')),
                 TableColumn::make(__('assistants.models.output_limit')),
+                TableColumn::make(__('assistants.models.reasoning_effort')),
             ])
             ->schema([
                 Select::make('use')
@@ -243,6 +244,10 @@ class EditAssistantProfile extends EditTenantProfile
                     ->placeholder(__('assistants.models.limit_default'))
                     ->suffix(__('assistants.models.tokens'))
                     // A blank limit is no key at all: the row keeps its default.
+                    ->dehydrated(fn (?string $state): bool => filled($state)),
+                Select::make('reasoning_effort')
+                    ->options(['low' => 'low', 'medium' => 'medium', 'high' => 'high'])
+                    ->placeholder(__('assistants.models.limit_default'))
                     ->dehydrated(fn (?string $state): bool => filled($state)),
             ])
             ->defaultItems(0)

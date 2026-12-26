@@ -51,6 +51,7 @@ return [
         'inherited' => 'Without a row: conversation :conversation, failover :failover. A summary uses the conversation models.',
         'input_limit' => 'Input limit',
         'output_limit' => 'Output limit',
+        'reasoning_effort' => 'Reasoning effort',
         'tokens' => 'tokens',
         'limit_default' => 'Default',
     ],

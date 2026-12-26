@@ -665,6 +665,21 @@ describe('model limits', function () {
         ConversationSummary::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->agent->instructions(), '## People and voice'));
     });
 
+    test('the reasoning effort of the row goes to its own OpenAI-compatible provider only', function () {
+        [$avatar, $token] = connectedAvatar();
+        $glm = AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id;
+        $sonnet = AssistantAiModelOption::create(['provider' => 'openrouter', 'model' => 'anthropic/claude-sonnet-5.5'])->id;
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [
+            [...modelRow('conversation', $glm), 'reasoning_effort' => 'low'], modelRow('failover', $sonnet),
+        ]]]]);
+        PersonalAssistant::fake(['Ok.']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertOk();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => ($prompt->agent->providerOptions('hetzner')['reasoning_effort'] ?? null) === 'low'
+            && ! array_key_exists('reasoning_effort', $prompt->agent->providerOptions('openrouter')));
+    });
+
     test('without limits, the configured bounds hold', function () {
         config(['assistant-mcp-engine.in_world.compact_at' => 300, 'assistant-mcp-engine.in_world.keep' => 100]);
 

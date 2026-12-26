@@ -87,7 +87,7 @@ class TalkTurn implements ShouldQueue
         $limits = ResolveAiModel::limits($assistant, ModelScope::Talk);
         ConversationCompactor::compact($chat, $main, ResolveAiModel::summary($providers, $user, $assistant, ModelScope::Talk), $assistant, $limits['input']);
 
-        $agent = (new PersonalAssistant($user, $assistant))->limitOutput($limits['output']);
+        $agent = (new PersonalAssistant($user, $assistant))->withRowLimits($limits);
         $main ? $agent->continue($main, as: $chat) : $agent->forParticipant($chat);
 
         $since = $agent->lastMessageId();

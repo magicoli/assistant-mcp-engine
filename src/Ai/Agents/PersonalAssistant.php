@@ -421,6 +421,24 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         return $this;
     }
 
+    /** The reasoning effort the assistant's model row asks of its own provider, when that is OpenAI-compatible. */
+    protected ?string $effort = null;
+
+    protected ?string $effortProvider = null;
+
+    /**
+     * The limits of the assistant's model row (see ResolveAiModel::limits()): its output limit and reasoning effort.
+     *
+     * @param  array{output?: ?int, effort?: ?string, provider?: ?string}  $limits
+     */
+    public function withRowLimits(array $limits): static
+    {
+        $this->effort = $limits['effort'] ?? null;
+        $this->effortProvider = $limits['provider'] ?? null;
+
+        return $this->limitOutput($limits['output'] ?? null);
+    }
+
     /** In-world, a bounded number of model steps (see InWorldTurn); elsewhere laravel/ai's default. */
     public function maxSteps(): ?int
     {
@@ -455,9 +473,12 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     {
         $config = app(AiManager::class)->getInstanceConfig($provider instanceof Lab ? $provider->value : $provider);
 
+        $name = $provider instanceof Lab ? $provider->value : $provider;
+
         return [
             ...($config['driver'] === Lab::Anthropic->value ? ['cache_control' => ['type' => 'ephemeral', 'ttl' => self::CACHE_TTL]] : []),
             ...($config['options'] ?? []),
+            ...($this->effort && $name === $this->effortProvider && $config['driver'] === 'openai-compatible' ? ['reasoning_effort' => $this->effort] : []),
         ];
     }
 

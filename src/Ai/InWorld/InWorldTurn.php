@@ -98,7 +98,7 @@ class InWorldTurn
         config(['ai.conversations.generate_title' => false]);
 
         $agent = (new PersonalAssistant($owner, $assistant, $message, $holder->summary, $holder->summarized_until))
-            ->limitOutput($limits['output'])
+            ->withRowLimits($limits)
             ->allowWebFetchOn($conversation->web_fetch_domains ?? [], array_keys($providers));
 
         if ($thread) {

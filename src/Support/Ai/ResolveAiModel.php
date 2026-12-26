@@ -99,16 +99,22 @@ class ResolveAiModel
     /**
      * The token limits of the assistant's row for this use and channel (else its row for every
      * channel): 'input' bounds what a turn sends (the conversation is summarised before it passes
-     * it), 'output' bounds an answer. Null where the row sets none, or without a row.
+     * it), 'output' bounds an answer, 'effort' is the reasoning effort asked of an OpenAI-compatible
+     * 'provider' (the row's own). Null where the row sets none, or without a row.
      *
-     * @return array{input: ?int, output: ?int}
+     * @return array{input: ?int, output: ?int, effort: ?string, provider: ?string}
      */
     public static function limits(?Assistant $assistant = null, ModelScope $scope = ModelScope::All, ModelUse $use = ModelUse::Conversation): array
     {
         $row = self::row($use, $scope, $assistant);
         $limit = fn (string $key): ?int => filled($row[$key] ?? null) && (int) $row[$key] > 0 ? (int) $row[$key] : null;
 
-        return ['input' => $limit('input_limit'), 'output' => $limit('output_limit')];
+        return [
+            'input' => $limit('input_limit'),
+            'output' => $limit('output_limit'),
+            'effort' => filled($row['reasoning_effort'] ?? null) ? (string) $row['reasoning_effort'] : null,
+            'provider' => filled($row['option_id'] ?? null) ? AssistantAiModelOption::find($row['option_id'])?->provider : null,
+        ];
     }
 
     /**
