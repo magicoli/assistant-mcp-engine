@@ -234,12 +234,16 @@ class EditAssistantProfile extends EditTenantProfile
                     ->integer()
                     ->minValue(1000)
                     ->placeholder(__('assistants.models.limit_default'))
-                    ->suffix(__('assistants.models.tokens')),
+                    ->suffix(__('assistants.models.tokens'))
+                    // A blank limit is no key at all: the row keeps its default.
+                    ->dehydrated(fn (?string $state): bool => filled($state)),
                 TextInput::make('output_limit')
                     ->integer()
                     ->minValue(256)
                     ->placeholder(__('assistants.models.limit_default'))
-                    ->suffix(__('assistants.models.tokens')),
+                    ->suffix(__('assistants.models.tokens'))
+                    // A blank limit is no key at all: the row keeps its default.
+                    ->dehydrated(fn (?string $state): bool => filled($state)),
             ])
             ->defaultItems(0)
             ->reorderable(false)

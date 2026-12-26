@@ -91,7 +91,8 @@ class AssistantContextFields
                 'male' => __('users.gender_male'),
                 'other' => __('users.gender_other'),
             ])
-            ->placeholder(__('users.gender_placeholder'));
+            ->placeholder(__('users.gender_placeholder'))
+            ->dehydrated(fn (?string $state): bool => filled($state));
     }
 
     /**
@@ -104,7 +105,9 @@ class AssistantContextFields
             ->label(__('assistants.visitor_notes'))
             ->helperText(__('assistants.visitor_notes_helper'))
             ->rows(5)
-            ->autosize();
+            ->autosize()
+            // Blank: no key, as before the field existed.
+            ->dehydrated(fn (?string $state): bool => filled($state));
     }
 
     /**
