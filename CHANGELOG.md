@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: a disabled avatar needs no password and no connector: it only says who the assistant is in-world
 - feat: in-world, an assistant knows its owner's other assistants (avatars, grid, roles, pronoun), for every turn, visitors' included
 - feat: an assistant's gender (profile), for the fixed lines that agree with it
 - feat: `sender.member` from the connector: a member of the avatar's group keeps the full tools and instructions like the handler, in a conversation of its own; only strangers get the visitor turn

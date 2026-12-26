@@ -24,6 +24,7 @@ class AvatarForm
                     ->schema([
                         Toggle::make('enabled')
                             ->label(__('avatars.enabled'))
+                            ->live()
                             ->default(true),
                         TextInput::make('login_uri')
                             ->label(__('avatars.login_uri'))
@@ -65,7 +66,7 @@ class AvatarForm
                             ->label(__('avatars.connector_url'))
                             ->placeholder('http://connector.example.org:8999/mcp')
                             ->url()
-                            ->required()
+                            ->required(fn (Get $get): bool => (bool) $get('enabled'))
                             ->maxLength(255),
                         static::secretInput('connector_token', __('avatars.connector_token'), required: false),
                     ]),
@@ -117,7 +118,8 @@ class AvatarForm
             ->password()
             ->revealable()
             ->autocomplete('new-password')
-            ->required(fn (string $operation): bool => $required && $operation === 'create')
+            // Only an enabled avatar logs in: a disabled one may only say who the assistant is in-world.
+            ->required(fn (string $operation, Get $get, $record): bool => $required && $get('enabled') && ($operation === 'create' || blank($record?->{$name})))
             ->dehydrated(fn (?string $state): bool => filled($state))
             ->placeholder(fn (string $operation): ?string => $operation === 'create' ? null : __('avatars.secret_placeholder'));
     }

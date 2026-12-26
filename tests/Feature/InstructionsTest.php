@@ -117,7 +117,8 @@ test('in-world, an assistant knows every colleague of its owner, with their avat
     [$owner, $assistant] = assistantWithOwner();
     $gudz = AssistantAvatar::factory()->for($assistant)->create(['first_name' => 'Gudz', 'last_name' => 'Turing']);
     $pam = Assistant::factory()->create(['owner_id' => $owner->id, 'name' => 'Pam', 'options' => ['gender' => 'female']]);
-    AssistantAvatar::factory()->for($pam)->create(['first_name' => 'Pam', 'last_name' => 'Molly', 'login_uri' => 'http://speculoos.world:8002']);
+    // An account driven by hand: a disabled row, with no password and no connector.
+    AssistantAvatar::create(['assistant_id' => $pam->id, 'first_name' => 'Pam', 'last_name' => 'Molly', 'login_uri' => 'http://speculoos.world:8002', 'enabled' => false]);
     $pam->roles()->attach(AssistantRole::create(['owner_user_id' => $owner->id, 'name' => 'Personal assistant', 'slug' => 'personal-assistant'])->id);
     Assistant::factory()->create(['owner_id' => $owner->id, 'name' => 'Nelly Turing']);
     $line = '- Pam — in-world: Pam Molly (speculoos.world), she; roles: Personal assistant';
