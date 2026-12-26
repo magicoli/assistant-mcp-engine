@@ -337,12 +337,13 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
         $loaded = [...McpTool::query()->where('always', true)->pluck('name')->all(), ...config('assistant-mcp-engine.tool_search.loaded', [])];
         [$kept, $later] = collect($tools)->partition(fn (McpServerTool $tool): bool => $tool instanceof AvatarTool && in_array($tool->connectorName(), $loaded, true));
-        $later = $later->values()->all();
+        [$kept, $later] = [$kept->values()->all(), $later->values()->all()];
 
         // A main provider without its own tool search would get every tool: two tools find and run them instead.
+        // They know the loaded tools too, so a tool that moved from one side to the other is never lost.
         return $this->providerSearchesTools()
-            ? [...$kept->values()->all(), new ToolSearch($later, 'bm25')]
-            : [...$kept->values()->all(), new FindTools($later), new CallTool($later)];
+            ? [...$kept, new ToolSearch($later, 'bm25')]
+            : [...$kept, new FindTools($later, $kept), new CallTool($later, $kept)];
     }
 
     /** The turn's main provider has its own tool search (Anthropic, OpenAI); unknown: assume it does. */

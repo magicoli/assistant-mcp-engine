@@ -9,16 +9,18 @@ use Stringable;
 
 /**
  * For a provider without its own tool search: finds the tools that wait behind it, by words of their
- * name or description, and gives their input schema, for call_tool.
+ * name or description, and gives their input schema, for call_tool. A loaded tool that matches is named
+ * as such, to be called directly.
  */
 class FindTools implements Tool
 {
     public const MAX_RESULTS = 8;
 
     /**
-     * @param  list<McpServerTool>  $tools
+     * @param  list<McpServerTool>  $tools  The tools that wait behind the search.
+     * @param  list<McpServerTool>  $loaded  The tools the model already has.
      */
-    public function __construct(protected array $tools) {}
+    public function __construct(protected array $tools, protected array $loaded = []) {}
 
     public function name(): string
     {
@@ -39,7 +41,9 @@ class FindTools implements Tool
     {
         $words = collect(preg_split('/[^\pL\pN]+/u', mb_strtolower($request->string('query')), -1, PREG_SPLIT_NO_EMPTY));
 
-        $found = collect($this->tools)
+        $loaded = collect($this->loaded)->map->name()->all();
+
+        $found = collect([...$this->tools, ...$this->loaded])
             ->map(function (McpServerTool $tool) use ($words): array {
                 $name = mb_strtolower($tool->name());
                 $text = $name.' '.mb_strtolower((string) $tool->description());
@@ -49,11 +53,13 @@ class FindTools implements Tool
             ->filter(fn (array $pair): bool => $pair[1] > 0)
             ->sortByDesc(fn (array $pair): int => $pair[1])
             ->take(self::MAX_RESULTS)
-            ->map(fn (array $pair): array => [
-                'name' => $pair[0]->name(),
-                'description' => (string) $pair[0]->description(),
-                'input_schema' => $pair[0]->inputSchema(),
-            ])
+            ->map(fn (array $pair): array => in_array($pair[0]->name(), $loaded, true)
+                ? ['name' => $pair[0]->name(), 'loaded' => 'Already in your tools: call it directly.']
+                : [
+                    'name' => $pair[0]->name(),
+                    'description' => (string) $pair[0]->description(),
+                    'input_schema' => $pair[0]->inputSchema(),
+                ])
             ->values();
 
         return $found->isEmpty()

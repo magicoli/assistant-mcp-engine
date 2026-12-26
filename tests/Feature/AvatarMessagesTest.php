@@ -736,6 +736,27 @@ describe('tool search without the provider\'s own', function () {
                 && str_contains($ran, 'called terrain_terraform');
         });
     });
+
+    test('a loaded tool asked through them is never lost', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.tool_search.threshold' => 3, 'assistant-mcp-engine.tool_search.loaded' => ['walk_to']]);
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [
+            modelRow('conversation', AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id),
+        ]]]]);
+        PersonalAssistant::fake(['Ok.']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertOk();
+
+        PersonalAssistant::assertPrompted(function (AgentPrompt $prompt): bool {
+            $tools = collect($prompt->agent->tools())->keyBy(fn ($tool): string => $tool->name());
+            $found = json_decode((string) $tools['find_tools']->handle(new \Laravel\Ai\Tools\Request(['query' => 'walk_to'])), true);
+            $ran = (string) $tools['call_tool']->handle(new \Laravel\Ai\Tools\Request(['name' => 'walk_to', 'arguments' => ['x' => 1, 'y' => 2]]));
+
+            return $tools->has('walk_to')
+                && ($found[0]['name'] ?? null) === 'walk_to' && isset($found[0]['loaded']) && ! isset($found[0]['input_schema'])
+                && str_contains($ran, 'called walk_to');
+        });
+    });
 });
 
 describe('web search', function () {

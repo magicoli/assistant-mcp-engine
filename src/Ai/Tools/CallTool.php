@@ -9,14 +9,15 @@ use Stringable;
 
 /**
  * For a provider without its own tool search: runs one of the tools that wait behind it, by name, with
- * the arguments find_tools showed the schema of.
+ * the arguments find_tools showed the schema of. A loaded tool called this way runs too.
  */
 class CallTool implements Tool
 {
     /**
-     * @param  list<McpServerTool>  $tools
+     * @param  list<McpServerTool>  $tools  The tools that wait behind the search.
+     * @param  list<McpServerTool>  $loaded  The tools the model already has.
      */
-    public function __construct(protected array $tools) {}
+    public function __construct(protected array $tools, protected array $loaded = []) {}
 
     public function name(): string
     {
@@ -39,7 +40,7 @@ class CallTool implements Tool
     public function handle(Request $request): Stringable|string
     {
         $name = (string) $request->string('name');
-        $tool = collect($this->tools)->first(fn (McpServerTool $tool): bool => $tool->name() === $name);
+        $tool = collect([...$this->tools, ...$this->loaded])->first(fn (McpServerTool $tool): bool => $tool->name() === $name);
 
         if (! $tool) {
             return "No tool named {$name} here: find it with find_tools first.";
