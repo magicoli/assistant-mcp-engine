@@ -75,7 +75,7 @@ class EditAssistantProfile extends EditTenantProfile
                                 AssistantContextFields::visitorNotes('options.ai.visitor_notes'),
                             ]),
                         Tab::make(__('assistants.models.title'))
-                            ->schema([$this->modelsTable()]),
+                            ->schema([...$this->withoutRows(), $this->modelsTable()]),
                         Tab::make(__('assistants.keys.title'))
                             ->schema([$this->keysTable()]),
                         Tab::make(__('assistants.profile.web_title'))
@@ -88,18 +88,16 @@ class EditAssistantProfile extends EditTenantProfile
                                     ->nestedRecursiveRules(['regex:/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i'])
                                     ->dehydrateStateUsing(fn (?array $state): ?array => array_values(array_unique(array_map(strtolower(...), $state ?? []))) ?: null),
                                 Toggle::make('options.ai.web_search')
-                                    ->label(__('assistants.profile.web_search'))
-                                    ->helperText(__('assistants.profile.web_search_helper')),
+                                    ->label(__('assistants.profile.web_search')),
                             ]),
                         Tab::make(__('assistants.profile.files_title'))
                             ->inlineLabel()
                             ->schema([
-                                Text::make(__('assistants.profile.files_helper')),
                                 TextInput::make('nextcloud_login')
                                     ->label(__('assistants.profile.nextcloud_login')),
                                 TextInput::make('nextcloud_password')
                                     ->label(__('assistants.profile.nextcloud_password'))
-                                    ->helperText(__('assistants.profile.nextcloud_password_helper'))
+                                    ->placeholder(__('assistants.profile.unchanged'))
                                     ->password()
                                     ->dehydrated(fn (?string $state): bool => filled($state)),
                             ]),
@@ -182,10 +180,6 @@ class EditAssistantProfile extends EditTenantProfile
     {
         return Repeater::make('options.ai.models')
             ->hiddenLabel()
-            ->helperText(fn (): string => __('assistants.models.inherited', [
-                'conversation' => $this->inheritedModelLabel(ResolveAiModel::default(auth()->user(), null)),
-                'failover' => $this->inheritedModelLabel(ResolveAiModel::failover(auth()->user(), null)),
-            ]))
             ->table([
                 TableColumn::make(__('assistants.models.use')),
                 TableColumn::make(__('assistants.models.scope')),
@@ -285,7 +279,6 @@ class EditAssistantProfile extends EditTenantProfile
     {
         return Repeater::make('keys')
             ->hiddenLabel()
-            ->helperText(__('assistants.keys.helper'))
             ->table([
                 TableColumn::make(__('common.ai_provider')),
                 TableColumn::make(__('assistants.keys.status')),
@@ -355,6 +348,20 @@ class EditAssistantProfile extends EditTenantProfile
      *
      * @param  array{0: ?string, 1: ?string}|null  $result
      */
+    /**
+     * What a use without a row gets, as the turns resolve it (ResolveAiModel::withoutRow()): "Default" for
+     * the conversation, "Fallback" for the failover.
+     *
+     * @return list<Text>
+     */
+    private function withoutRows(): array
+    {
+        return [
+            Text::make(fn (): string => __('assistants.models.default', ['model' => $this->inheritedModelLabel(ResolveAiModel::withoutRow(ModelUse::Conversation, auth()->user()))])),
+            Text::make(fn (): string => __('assistants.models.fallback', ['model' => $this->inheritedModelLabel(ResolveAiModel::withoutRow(ModelUse::Failover, auth()->user()))])),
+        ];
+    }
+
     private function inheritedModelLabel(?array $result): string
     {
         if ($result === null || $result[0] === null) {

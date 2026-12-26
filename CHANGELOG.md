@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: without a model row, an assistant gets the user's own model, then the app's (its designated row, then its Settings), as the Models tab now shows in two lines, Default and Fallback
+- update: the assistant profile says less: helper sentences a label or a value already says are gone
 - feat: `assistant:running-turns [--wait=N]` counts the in-world turns running and waits for them to end, for deploys
 - feat: an in-world turn keeps its message and its tool calls while it runs; a turn cut short (a restart) leaves them, and the next turn picks up from there
 - feat: past the tool threshold, a provider without its own tool search (Hetzner, OpenRouter…) gets `find_tools` and `call_tool` instead of every tool definition

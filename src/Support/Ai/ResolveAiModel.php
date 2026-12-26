@@ -148,7 +148,6 @@ class ResolveAiModel
         $ids = [
             ...array_map(fn (ModelScope $each) => $rows->firstWhere('scope', $each->value)['option_id'] ?? null, $scope->lookup()),
             $rows->firstWhere('scope', ModelScope::All->value)['option_id'] ?? null,
-            isset(self::USER_OPTIONS[$use->value]) ? $user?->option(self::USER_OPTIONS[$use->value]) : null,
         ];
 
         foreach (array_filter($ids, 'filled') as $id) {
@@ -157,7 +156,80 @@ class ResolveAiModel
             }
         }
 
-        return [$fallback?->provider, $fallback?->model];
+        return self::beyondRows($use, $fallback, $user);
+    }
+
+    /**
+     * What an assistant without a row for $use gets, the same resolution its turns go through: the user's
+     * own choice, then the app's (its designated model row, then its settings). Shown on the assistant's
+     * Models table as "Default" and "Fallback".
+     *
+     * @return array{0: ?string, 1: ?string} [provider, model], [null, null] when nothing is set anywhere
+     */
+    public static function withoutRow(ModelUse $use, ?AssistantUser $user = null): array
+    {
+        $fallback = match ($use) {
+            ModelUse::Conversation => AssistantAiModelOption::default(),
+            ModelUse::Failover => AssistantAiModelOption::failoverOption(),
+            default => null,
+        };
+
+        return self::beyondRows($use, $fallback, $user ?? auth()->user());
+    }
+
+    /**
+     * @return array{0: ?string, 1: ?string}
+     */
+    private static function beyondRows(ModelUse $use, ?AssistantAiModelOption $fallback, ?AssistantUser $user): array
+    {
+        $chosen = isset(self::USER_OPTIONS[$use->value]) ? AssistantAiModelOption::find($user?->option(self::USER_OPTIONS[$use->value])) : null;
+
+        if ($chosen) {
+            return [$chosen->provider, $chosen->model];
+        }
+
+        // The conversation model a user or the app picked by provider and model (Settings), not as a model row.
+        if ($use === ModelUse::Conversation && ($picked = self::picked((array) ($user?->option('ai') ?? [])))) {
+            return $picked;
+        }
+
+        if ($fallback) {
+            return [$fallback->provider, $fallback->model];
+        }
+
+        if ($use === ModelUse::Conversation && ($picked = self::picked((array) data_get(self::appSettings(), 'ai', [])))) {
+            return $picked;
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * A provider and its model as the Settings forms keep them: 'default', then 'models'[provider] or 'model'.
+     *
+     * @param  array<string, mixed>  $ai
+     * @return array{0: string, 1: ?string}|null
+     */
+    private static function picked(array $ai): ?array
+    {
+        $provider = $ai['default'] ?? null;
+
+        if (blank($provider)) {
+            return null;
+        }
+
+        $model = $ai['models'][$provider] ?? $ai['model'] ?? null;
+
+        return [$provider, filled($model) ? $model : null];
+    }
+
+    private static function appSettings(): ?object
+    {
+        try {
+            return app(config('assistant-mcp-engine.general_settings_class', 'App\\Settings\\GeneralSettings'));
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private static function currentTenant(): ?Assistant
