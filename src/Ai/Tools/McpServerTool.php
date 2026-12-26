@@ -33,6 +33,16 @@ class McpServerTool extends McpTool
         return $this->prefix.$this->tool->name;
     }
 
+    /**
+     * The tool's input schema as its server gives it, for find_tools.
+     *
+     * @return array<string, mixed>
+     */
+    public function inputSchema(): array
+    {
+        return (array) ($this->tool->inputSchema ?? []);
+    }
+
     /** The tool's own name on its server, without the prefix. */
     public function connectorName(): string
     {

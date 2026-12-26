@@ -302,6 +302,11 @@ return [
         'chat' => ':requester asked from outside the world: your report reaches them, so make it complete.',
     ],
 
+    // A provider without its own tool search (see PersonalAssistant::deferred()).
+    'find_tools' => 'You have :count more tools than the ones listed here (building, objects, inventory, appearance, land, '
+        .'groups, servers…). Find the ones you need by what you want to do; then run one with call_tool.',
+    'call_tool' => 'Runs one of the tools find_tools found, with its arguments as its input schema asks.',
+
     'task_tools' => [
         'start_task' => 'Hand a long job to a background task of yours: a build or a correction to one, anything with '
             .'many steps or several minutes of work. It runs on its own with your tools, talks to the person who asked '

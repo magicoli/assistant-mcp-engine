@@ -35,6 +35,8 @@ use Magicoli\AssistantMcpEngine\Ai\Tasks\StartTask;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\Wait;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
+use Magicoli\AssistantMcpEngine\Ai\Tools\CallTool;
+use Magicoli\AssistantMcpEngine\Ai\Tools\FindTools;
 use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTool;
 use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
@@ -315,8 +317,20 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
         $loaded = [...McpTool::query()->where('always', true)->pluck('name')->all(), ...config('assistant-mcp-engine.tool_search.loaded', [])];
         [$kept, $later] = collect($tools)->partition(fn (McpServerTool $tool): bool => $tool instanceof AvatarTool && in_array($tool->connectorName(), $loaded, true));
+        $later = $later->values()->all();
 
-        return [...$kept->values()->all(), new ToolSearch($later->values()->all(), 'bm25')];
+        // A main provider without its own tool search would get every tool: two tools find and run them instead.
+        return $this->providerSearchesTools()
+            ? [...$kept->values()->all(), new ToolSearch($later, 'bm25')]
+            : [...$kept->values()->all(), new FindTools($later), new CallTool($later)];
+    }
+
+    /** The turn's main provider has its own tool search (Anthropic, OpenAI); unknown: assume it does. */
+    protected function providerSearchesTools(): bool
+    {
+        $main = $this->webFetchProviders[0] ?? null;
+
+        return $main === null || in_array(config("ai.providers.{$main}.driver"), ['anthropic', 'openai', 'azure'], true);
     }
 
     /**

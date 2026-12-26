@@ -64,7 +64,8 @@ class RunAssistantTask implements ShouldQueue
         try {
             $agent = (new PersonalAssistant($owner, $assistant))
                 ->forTask($task)
-                ->withRowLimits(ResolveAiModel::limits($assistant, ModelScope::InWorld, ModelUse::Task));
+                ->withRowLimits(ResolveAiModel::limits($assistant, ModelScope::InWorld, ModelUse::Task))
+                ->allowWebFetchOn([], array_keys($providers));
             $agent->forParticipant($task);
 
             $response = $agent->prompt(

@@ -629,6 +629,29 @@ describe('tool search', function () {
     });
 });
 
+describe('tool search without the provider\'s own', function () {
+    test('find_tools finds the tools that wait, call_tool runs one', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.tool_search.threshold' => 3, 'assistant-mcp-engine.tool_search.loaded' => []]);
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [
+            modelRow('conversation', AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id),
+        ]]]]);
+        PersonalAssistant::fake(['Ok.']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertOk();
+
+        PersonalAssistant::assertPrompted(function (AgentPrompt $prompt): bool {
+            $tools = collect($prompt->agent->tools())->keyBy(fn ($tool): string => $tool->name());
+            $found = (string) $tools['find_tools']->handle(new \Laravel\Ai\Tools\Request(['query' => 'delete prim']));
+            $ran = (string) $tools['call_tool']->handle(new \Laravel\Ai\Tools\Request(['name' => 'terrain_terraform', 'arguments' => ['message' => 'flat']]));
+
+            return ! $tools->has('prim_delete') && ! $tools->contains(fn ($tool): bool => $tool instanceof ToolSearch)
+                && str_contains($found, 'prim_delete') && str_contains($found, 'input_schema')
+                && str_contains($ran, 'called terrain_terraform');
+        });
+    });
+});
+
 describe('web search', function () {
     test('an assistant with web search on searches for its handler, never for a visitor', function () {
         [$avatar, $token] = connectedAvatar();
