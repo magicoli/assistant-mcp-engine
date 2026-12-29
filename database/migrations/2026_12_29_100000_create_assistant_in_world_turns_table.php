@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('assistant_in_world_turns', function (Blueprint $table) {
             $table->ulid('id')->primary();
-            $table->foreignId('assistant_avatar_conversation_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('assistant_avatar_conversation_id')->constrained(indexName: 'in_world_turns_conversation_foreign')->cascadeOnDelete();
             $table->string('message_id', 100)->nullable();
             $table->json('message');
             $table->string('status', 20)->default('queued');
