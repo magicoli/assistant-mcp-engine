@@ -53,6 +53,20 @@ class AssistantTask extends Model
     }
 
     /** Queued or running. */
+    /**
+     * Its end makes the avatar answer by itself, where the task was asked: an in-world requester, on an avatar
+     * whose connector takes pushed lines (see RunInWorldTurn), instead of a report kept for the next turn.
+     */
+    public function answersByItself(): bool
+    {
+        return $this->avatar !== null
+            && filled($this->requester['key'] ?? null)
+            && in_array($this->requester['channel'] ?? null, ['im', 'local', 'group'], true)
+            && AssistantInWorldTurn::query()->where('created_at', '>=', now()->subDays(7))
+                ->whereHas('conversation', fn (Builder $query) => $query->where('assistant_avatar_id', $this->assistant_avatar_id))
+                ->exists();
+    }
+
     public function scopeOpen(Builder $query): void
     {
         $query->whereIn('status', [self::QUEUED, self::RUNNING]);

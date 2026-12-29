@@ -77,6 +77,20 @@ class RunInWorldTurn implements ShouldQueue
         $conversation = $turn->conversation;
         $owner = (string) Str::ulid();
 
+        // One avatar never takes every worker: past 'per_avatar' turns at once, its message waits for one of them.
+        if ($this->avatarBusy($conversation)) {
+            return;
+        }
+
+        try {
+            $this->run($runner, $conversation, $owner);
+        } finally {
+            $this->wakeAvatar($conversation);
+        }
+    }
+
+    private function run(InWorldTurn $runner, AssistantAvatarConversation $conversation, string $owner): void
+    {
         while ($conversation->claim($owner)) {
             $this->finishAnswered($conversation);
             $batch = $conversation->turns()
@@ -93,6 +107,31 @@ class RunInWorldTurn implements ShouldQueue
                 return;
             }
         }
+    }
+
+    /** The avatar runs 'in_world.queued.per_avatar' turns already, in its other conversations. */
+    private function avatarBusy(AssistantAvatarConversation $conversation): bool
+    {
+        $others = AssistantAvatarConversation::query()
+            ->where('assistant_avatar_id', $conversation->assistant_avatar_id)
+            ->whereKeyNot($conversation->getKey())
+            ->whereNotNull('turn_owner')
+            ->where('turn_beat_at', '>=', now()->subSeconds((int) config('assistant-mcp-engine.in_world.queued.stale_after', 600)))
+            ->count();
+
+        return $others >= max(1, (int) config('assistant-mcp-engine.in_world.queued.per_avatar', 2));
+    }
+
+    /** A turn of the avatar ended: its messages waiting in conversations no turn holds get their job. */
+    private function wakeAvatar(AssistantAvatarConversation $conversation): void
+    {
+        AssistantInWorldTurn::query()
+            ->where('status', AssistantInWorldTurn::HELD)
+            ->whereHas('conversation', fn ($query) => $query->where('assistant_avatar_id', $conversation->assistant_avatar_id)
+                ->whereKeyNot($conversation->getKey())->whereNull('turn_owner'))
+            ->get()
+            ->unique('assistant_avatar_conversation_id')
+            ->each(fn (AssistantInWorldTurn $held) => self::dispatch($held->getKey()));
     }
 
     /** Messages whose reply is written but whose turn ended before it went out: it goes, with no new turn. */
@@ -116,8 +155,7 @@ class RunInWorldTurn implements ShouldQueue
         app()->instance(TurnBeat::class, new TurnBeat($conversation, $owner));
 
         try {
-            $result = $runner->handleQueued($conversation, $message, $earlier,
-                fn (string $text) => TurnOutput::add($last, ['type' => 'text', 'text' => $text]));
+            $result = $runner->handleQueued($conversation, $message, $earlier);
         } catch (Throwable $exception) {
             report($exception);
             $result = ['reply' => self::excuse($last), 'status' => 'failed'];

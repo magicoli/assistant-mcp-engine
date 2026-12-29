@@ -101,11 +101,42 @@ class RunAssistantTask implements ShouldQueue
         }
 
         $task->update(['status' => $status, 'report' => $report, 'finished_at' => $task->finished_at ?? now()]);
+
+        // The avatar answers by itself where it was asked; a cancelled task was stopped by someone who knows.
+        if ($status !== AssistantTask::CANCELLED && $task->answersByItself()) {
+            $this->answerRequester($task);
+
+            return;
+        }
+
         $this->noteInHolder($task);
 
         if ($status === AssistantTask::FAILED) {
             $this->tellRequester($task);
         }
+    }
+
+    /** A turn of the avatar, in the conversation the task was asked from, that tells the result (see RunInWorldTurn). */
+    private function answerRequester(AssistantTask $task): void
+    {
+        $requester = $task->requester;
+        $conversation = $task->avatar->conversations()->firstOrCreate(['key' => $requester['key']]);
+        $message = new InWorldMessage(
+            avatar: $task->avatar,
+            key: $requester['key'],
+            channel: $requester['channel'],
+            senderName: $requester['name'] ?? '',
+            senderId: $requester['id'] ?? null,
+            text: strtr(config('prompts.task_ended'), [
+                ':id' => $task->id, ':kind' => $task->kind ?? 'general', ':requester' => $requester['name'] ?? '',
+                ':status' => $task->status, ':report' => $task->report,
+            ]),
+            fromHandler: (bool) ($requester['handler'] ?? $task->holder instanceof AssistantChat),
+            fromMember: (bool) ($requester['member'] ?? false),
+            note: true,
+        );
+
+        RunInWorldTurn::accept($message, "task-{$task->id}");
     }
 
     /** A task that failed cannot say so itself: its avatar tells the person who asked, by IM. */

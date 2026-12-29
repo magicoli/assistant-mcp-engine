@@ -50,15 +50,14 @@ function pushedLines(): array
 }
 
 describe('a message handed to the queue', function () {
-    test('is taken at once, answered on the queue, and its lines go back to the connector in order', function () {
+    test('is taken at once, answered on the queue, and its reply alone goes back to the connector', function () {
         [$avatar, $token] = pushAvatar();
         stepsAnthropic($avatar->assistant, [['Je trace le chemin.', 'get_status'], ['Le chemin est fait.']]);
 
         $turn = pushInWorld($avatar, $token)->assertStatus(202)->assertJson(['status' => 'queued'])->json('turn');
 
         expect(collect(pushedLines())->map(fn (array $line): array => array_intersect_key($line, array_flip(['turn', 'seq', 'type', 'text', 'reply', 'status', 'messages', 'conversation', 'channel'])))->all())->toBe([
-            ['turn' => $turn, 'seq' => 1, 'conversation' => PUSH_KEY, 'channel' => 'im', 'type' => 'text', 'text' => 'Je trace le chemin.'],
-            ['turn' => $turn, 'seq' => 2, 'conversation' => PUSH_KEY, 'channel' => 'im', 'type' => 'reply', 'reply' => 'Le chemin est fait.', 'status' => 'ok', 'messages' => ['msg-1']],
+            ['turn' => $turn, 'seq' => 1, 'conversation' => PUSH_KEY, 'channel' => 'im', 'type' => 'reply', 'reply' => 'Le chemin est fait.', 'status' => 'ok', 'messages' => ['msg-1']],
         ])->and(AssistantInWorldTurn::sole()->status)->toBe(AssistantInWorldTurn::DONE)
             ->and(AssistantAvatarConversation::sole()->turn_owner)->toBeNull();
 
@@ -159,6 +158,70 @@ describe('while the conversation runs a turn', function () {
 
         PersonalAssistant::assertNeverPrompted();
         expect(pushedLines())->toHaveCount(1)->and($turn->fresh()->status)->toBe(AssistantInWorldTurn::DONE);
+    });
+});
+
+describe('a background task', function () {
+    test('started in an IM, it is announced once, and its result comes back by itself where it was asked', function () {
+        [$avatar, $token] = pushAvatar();
+        $assistant = $avatar->assistant;
+        $glm = \Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption::firstOrCreate(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id;
+        $assistant->update(['options' => ['ai' => ['models' => [modelRow('conversation', $glm), modelRow('task', $glm)]]]]);
+        PersonalAssistant::fake([
+            new ToolCall('call-1', 'start_task', ['brief' => 'A bench of 2 m at 120,130.']),
+            'Je lance la construction du banc, je te dis quand il est prêt.',
+            'Bench built at 120,130, 2 m, neo-deco.',
+            'Ton banc est prêt, au 120,130.',
+        ]);
+
+        Queue::fake([\Magicoli\AssistantMcpEngine\Jobs\RunAssistantTask::class]);
+
+        pushInWorld($avatar, $token, ['text' => 'Build me a bench.', 'id' => 'msg-1'])->assertStatus(202);
+        $task = \Magicoli\AssistantMcpEngine\Models\AssistantTask::sole();
+        expect(collect(pushedLines())->pluck('reply')->all())->toBe(['Je lance la construction du banc, je te dis quand il est prêt.']);
+
+        // The task runs on its worker, and its end makes the avatar answer, with no new message from the person.
+        (new \Magicoli\AssistantMcpEngine\Jobs\RunAssistantTask($task))->handle();
+        $task->refresh();
+        expect($task->status)->toBe(\Magicoli\AssistantMcpEngine\Models\AssistantTask::DONE)
+            ->and($task->answersByItself())->toBeTrue()
+            ->and(collect(pushedLines())->where('type', 'reply')->pluck('reply')->all())
+            ->toBe(['Je lance la construction du banc, je te dis quand il est prêt.', 'Ton banc est prêt, au 120,130.'])
+            ->and(collect(pushedLines())->last()['messages'])->toBe(["task-{$task->id}"]);
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Its report:')
+            && str_contains($prompt->prompt, 'Bench built at 120,130'));
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench of 2 m at 120,130.'
+            && str_contains((string) $prompt->agent->instructions(), 'your report reaches them by itself'));
+    });
+});
+
+describe('the rule for announcements', function () {
+    test('the avatar works silently and announces only a job handed to a background task', function () {
+        expect(config('prompts.in_world_announce.text'))->toBe(config('prompts.in_world_announce.tool'))
+            ->toContain('Never announce what you are about to do')->toContain('start_task')
+            ->not->toContain('comment on the way');
+    });
+});
+
+describe('workers', function () {
+    test('an avatar never runs more turns at once than its share; the next waits, then goes', function () {
+        [$avatar, $token] = pushAvatar();
+        config(['assistant-mcp-engine.in_world.queued.per_avatar' => 1]);
+        PersonalAssistant::fake(['Bonjour.', 'Bonjour encore.']);
+        $local = $avatar->conversations()->create(['key' => 'local']);
+        $local->claim('long-turn');
+
+        pushInWorld($avatar, $token)->assertStatus(202);
+        expect(AssistantInWorldTurn::sole()->status)->toBe(AssistantInWorldTurn::HELD);
+        PersonalAssistant::assertNeverPrompted();
+
+        // The long turn of the same avatar ends, and its job wakes the waiting message.
+        $local->releaseClaim('long-turn');
+        AssistantInWorldTurn::create(['assistant_avatar_conversation_id' => $local->id, 'status' => AssistantInWorldTurn::QUEUED,
+            'message' => ['key' => 'local', 'channel' => 'local', 'sender_name' => 'Bob', 'text' => 'Hi.']]);
+        (new RunInWorldTurn(AssistantInWorldTurn::where('assistant_avatar_conversation_id', $local->id)->value('id')))->handle(app(\Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldTurn::class));
+
+        expect(AssistantInWorldTurn::pluck('status')->unique()->all())->toBe([AssistantInWorldTurn::DONE]);
     });
 });
 

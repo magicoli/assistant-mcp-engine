@@ -3,7 +3,6 @@
 namespace Magicoli\AssistantMcpEngine\Ai\InWorld;
 
 use Carbon\CarbonInterface;
-use Closure;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
@@ -41,10 +40,9 @@ class InWorldTurn
     private static ?\WeakMap $cutoffFactories = null;
 
     /**
-     * @param  (Closure(string): void)|null  $firstLine  gets the text the model writes before its tools, at once
      * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
      */
-    public function handle(InWorldMessage $message, ?Closure $firstLine = null): array
+    public function handle(InWorldMessage $message): array
     {
         if ($message->routeProgress()) {
             return app(RouteRemark::class)->handle($message);
@@ -79,25 +77,22 @@ class InWorldTurn
                     return $this->result($answered['reply'], $answered['status'], $conversation, $clock);
                 }
 
-                return $this->run($conversation->refresh(), $message, $clock, $firstLine);
+                return $this->run($conversation->refresh(), $message, $clock);
             } finally {
                 $lock->release();
             }
         } finally {
             app()->forgetInstance(TurnClock::class);
-            app()->forgetInstance(FirstLine::class);
         }
     }
 
     /**
-     * A queued turn (see RunInWorldTurn): the caller holds the conversation, the turn has no limit of its own,
-     * and $firstLine pushes each line back to the connector.
+     * A queued turn (see RunInWorldTurn): the caller holds the conversation and the turn has no limit of its own.
      *
      * @param  list<string>  $held  messages that came while the conversation was busy, answered with this one
-     * @param  Closure(string): void  $firstLine
      * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
      */
-    public function handleQueued(AssistantAvatarConversation $conversation, InWorldMessage $message, array $held, Closure $firstLine): array
+    public function handleQueued(AssistantAvatarConversation $conversation, InWorldMessage $message, array $held): array
     {
         $clock = TurnClock::queued();
         app()->instance(TurnClock::class, $clock);
@@ -107,10 +102,9 @@ class InWorldTurn
         try {
             $this->noteHandlerLinks($conversation, $message);
 
-            return $this->run($conversation->refresh(), $message, $clock, $firstLine, $held);
+            return $this->run($conversation->refresh(), $message, $clock, $held);
         } finally {
             app()->forgetInstance(TurnClock::class);
-            app()->forgetInstance(FirstLine::class);
         }
     }
 
@@ -118,7 +112,7 @@ class InWorldTurn
      * @param  list<string>  $alsoHeld  messages held by the queue, after the conversation's own held ones
      * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
      */
-    private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock, ?Closure $firstLine, array $alsoHeld = []): array
+    private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock, array $alsoHeld = []): array
     {
         $avatar = $message->avatar;
         $assistant = $avatar->assistant;
@@ -148,10 +142,6 @@ class InWorldTurn
 
         if ($thread) {
             $agent->inMainThread();
-        }
-
-        if ($firstLine) {
-            app()->instance(FirstLine::class, new FirstLine($agent, $firstLine));
         }
 
         $conversationId
@@ -219,7 +209,7 @@ class InWorldTurn
         ProviderOutage::ended($avatar, $owner?->locale);
         $this->compactLater($holder, $agent->currentConversation(), ResolveAiModel::summary($providers, $owner, $assistant, $scope), $assistant, $limits['input']);
 
-        $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response, $firstLine && app()->bound(FirstLine::class) ? app(FirstLine::class)->sentSteps() : []));
+        $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response));
         $reply = $this->alreadySent($response, $reply) ? '' : $reply;
         $status = $clock->toolsClosed() ? 'late' : 'ok';
         Cache::put($this->answerKey($conversation, $message), ['reply' => $reply, 'status' => $status], now()->addMinutes(5));

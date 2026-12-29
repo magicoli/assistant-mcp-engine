@@ -18,9 +18,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * turn), timeout or failed (reply is a short excuse). kind "note" marks the connector's own note,
  * context its part around a message.
  *
- * A connector that accepts application/x-ndjson reads the answer line by line: at most one
- * {"type":"text","text":...}, the text the model wrote before its tools, as soon as it is written,
- * then {"type":"reply",...} with the fields above.
+ * A connector that accepts application/x-ndjson reads the answer as one {"type":"reply",...} line with the
+ * fields above (text lines are no longer sent: the reply carries everything).
  *
  * With "delivery": "push" (and the connector's own message "id"), the message is answered on the queue, with
  * no limit on the turn: 202 {"status":"queued","turn":...} at once, and the turn's lines go back to the
@@ -98,7 +97,7 @@ class AvatarMessageController
                 flush();
             };
 
-            $result = $turn->handle($message, fn (string $text) => $write(['type' => 'text', 'text' => $text]));
+            $result = $turn->handle($message);
 
             $write(['type' => 'reply', ...$result]);
         }, 200, ['Content-Type' => self::LINES, 'Cache-Control' => 'no-cache', 'X-Accel-Buffering' => 'no']);

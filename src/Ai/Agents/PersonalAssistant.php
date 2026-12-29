@@ -399,7 +399,8 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
                 ? AssistantChat::between($assistant->owner, $assistant)
                 : $message->avatar->conversations()->firstOrCreate(['key' => $message->key]);
             $start = new StartTask($assistant, $message->avatar,
-                ['name' => $message->senderName, 'id' => $message->senderId, 'channel' => $message->channel, 'key' => $message->key], $holder);
+                ['name' => $message->senderName, 'id' => $message->senderId, 'channel' => $message->channel, 'key' => $message->key,
+                    'handler' => $message->fromHandler, 'member' => $message->fromMember], $holder);
         } else {
             $start = new StartTask($assistant, $assistant->avatars()->where('enabled', true)->orderBy('id')->first(),
                 ['name' => $user?->name, 'id' => null, 'channel' => 'chat', 'key' => null], $user ? AssistantChat::between($user, $assistant) : null);

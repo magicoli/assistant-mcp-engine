@@ -144,7 +144,9 @@ class InstructionsBuilder
             $task->avatar ? config('prompts.in_world_looking') : '',
             strtr(config('prompts.task'), [
                 ':requester' => $requester['name'] ?? ($user?->name ?? ''),
-                ':contact_sentence' => strtr(config("prompts.task_contact.{$channel}", config('prompts.task_contact.chat')), [
+                ':contact_sentence' => strtr($task->answersByItself()
+                    ? strtr(config('prompts.task_contact_followed'), [':how' => config("prompts.task_contact_how.{$channel}", '')])
+                    : config("prompts.task_contact.{$channel}", config('prompts.task_contact.chat')), [
                     ':requester' => $requester['name'] ?? '',
                     ':requester_id' => $requester['id'] ?? '',
                 ]),

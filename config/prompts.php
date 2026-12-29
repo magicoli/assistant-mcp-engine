@@ -151,14 +151,18 @@ return [
         .'reply when the conversation is over; never in an IM or a group chat. :announce_sentence You know the world only through your '
         .'tools: check before you describe it.',
 
-    // How the avatar says it heard before a long task: in a line the connector sends at once, or with a tool.
+    // The avatar works silently and answers once; it announces only a job handed to a background task.
     'in_world_announce' => [
-        'text' => 'Before a task that takes more than a few seconds, first write one short line saying what '
-            .'you are about to do, then call your tools in the same answer: that line reaches the person '
-            .'at once. Any short line you write before a later tool call goes out at once too: comment on '
-            .'the way as you go, and keep working. Your reply after the tools gives the result without repeating it.',
-        'tool' => 'Before a task that takes more than a few seconds, tell the person first with the chat or '
-            .'IM tool, then work.',
+        'text' => 'Never announce what you are about to do: no « je regarde », no plan, no comment between your '
+            .'tools, and no chat or IM tool to say it; the person sees you typing while you work. Do the work, then '
+            .'put everything they need in your final reply: what you write before a tool reaches no one. The one '
+            .'exception is a job you hand to start_task: your reply then says in one sentence what you launched and '
+            .'that the result will follow.',
+        'tool' => 'Never announce what you are about to do: no « je regarde », no plan, no comment between your '
+            .'tools, and no chat or IM tool to say it; the person sees you typing while you work. Do the work, then '
+            .'put everything they need in your final reply: what you write before a tool reaches no one. The one '
+            .'exception is a job you hand to start_task: your reply then says in one sentence what you launched and '
+            .'that the result will follow.',
     ],
 
     // In-world only: act on a request instead of asking again or reciting rules.
@@ -319,6 +323,21 @@ return [
             .'you are on it, one line per real stage, and a last line when it is done.',
         'chat' => ':requester asked from outside the world: your report reaches them, so make it complete.',
     ],
+
+    // A task whose end makes the avatar answer by itself (see AssistantTask::answersByItself()).
+    'task_contact_followed' => 'You already told :requester what you launched, and your report reaches them by itself when '
+        .'you end: never tell them that you start or that you are done. Write to them :how only at a real stage of a long '
+        .'job, in one short line, at most a few times.',
+    'task_contact_how' => [
+        'im' => 'by IM, with send_instant_message to :requester_id,',
+        'group' => 'by IM, with send_instant_message to :requester_id,',
+        'local' => 'in local chat, with chat, starting with their first name,',
+    ],
+
+    // The note that starts the avatar's turn when one of its background tasks ends (see RunAssistantTask).
+    'task_ended' => "Your background task #:id (:kind) for :requester ended: :status. Its report:\n:report\n\n"
+        .'Tell :requester the result now, in your own words and briefly: what is done, what is left, where to see it. '
+        .'Not a word about tasks, reports or notes.',
 
     // A provider without its own tool search (see PersonalAssistant::deferred()).
     'find_tools' => 'You have :count more tools than the ones listed here (building, objects, inventory, appearance, land, '

@@ -840,17 +840,16 @@ describe('model limits', function () {
     });
 });
 
-describe('the first line', function () {
-    test('a connector reading lines gets what the model wrote before its tools at once, then the reply', function () {
+describe('the reply', function () {
+    test('a connector reading lines gets the reply alone: what the model wrote before its tools is not sent', function () {
         [$avatar, $token] = connectedAvatar();
         twoStepAnthropic($avatar->assistant, 'get_status', before: "[im] Gudule Lapointe :\nJe regarde ça, un instant.");
 
         $lines = streamInWorld($avatar, $token);
 
-        expect($lines)->toHaveCount(2)
-            ->and($lines[0])->toBe(['type' => 'text', 'text' => 'Je regarde ça, un instant.'])
-            ->and($lines[1])->toMatchArray(['type' => 'reply', 'reply' => 'Voici les images.', 'status' => 'ok'])
-            ->and($lines[1])->toHaveKeys(['conversation_id', 'elapsed_ms']);
+        expect($lines)->toHaveCount(1)
+            ->and($lines[0])->toMatchArray(['type' => 'reply', 'reply' => 'Voici les images.', 'status' => 'ok'])
+            ->and($lines[0])->toHaveKeys(['conversation_id', 'elapsed_ms']);
     });
 
     test('no first line when nothing was written before the tools, or a tool already said it', function (string $before, array $input) {
@@ -867,7 +866,7 @@ describe('the first line', function () {
         'only markers' => ['%not_for_me%', []],
     ]);
 
-    test('every line written before a tool goes out at once, the reply only gives the result', function () {
+    test('the lines written between tools reach no one: the person gets the result', function () {
         [$avatar, $token] = connectedAvatar();
         stepsAnthropic($avatar->assistant, [
             ['On y va, je trace la route.', 'get_status'],
@@ -878,10 +877,10 @@ describe('the first line', function () {
         $lines = streamInWorld($avatar, $token, ['sender' => ['handler' => true]]);
 
         expect(collect($lines)->map(fn (array $line): string => $line['text'] ?? $line['reply'])->all())
-            ->toBe(['On y va, je trace la route.', 'On remonte ta rue en la quittant.', 'On y est : 1, petite rue des Bouchers.']);
+            ->toBe(['On y est : 1, petite rue des Bouchers.']);
     });
 
-    test('a connector reading lines is asked to write that line, another to announce with a tool', function () {
+    test('every connector\'s avatar is told to work silently and announce only a background task', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake(['Oui.', 'Oui.']);
 
@@ -889,9 +888,9 @@ describe('the first line', function () {
         postInWorld($avatar, $token, ['text' => 'JSON?'])->assertOk();
 
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_ends_with($prompt->prompt, 'Lines?')
-            && str_contains((string) $prompt->agent->instructions(), 'first write one short line saying what you are about to do'));
+            && str_contains((string) $prompt->agent->instructions(), 'Never announce what you are about to do'));
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_ends_with($prompt->prompt, 'JSON?')
-            && str_contains((string) $prompt->agent->instructions(), 'tell the person first with the chat or IM tool'));
+            && str_contains((string) $prompt->agent->instructions(), 'Never announce what you are about to do'));
     });
 
     test('a last step that is only a tool record: the step before answers, never twice', function (bool $lines, array $expected) {
@@ -909,15 +908,15 @@ describe('the first line', function () {
         expect($texts)->toBe($expected);
     })->with([
         'JSON' => [false, ['Voici mon plan. Je rédige les trois ?']],
-        'lines' => [true, ['Je regarde.', 'Voici mon plan. Je rédige les trois ?', '']],
+        'lines' => [true, ['Voici mon plan. Je rédige les trois ?']],
     ]);
 
-    test('a last step that is only a tool record after the first line: nothing is said twice', function () {
+    test('a last step that is only a tool record after a first line: that line is the reply, said once', function () {
         [$avatar, $token] = connectedAvatar();
-        stepsAnthropic($avatar->assistant, [['Je regarde.', 'get_status'], ['⟦tools used: get_status()⟧']]);
+        stepsAnthropic($avatar->assistant, [['Le banc est au 120,130.', 'get_status'], ['⟦tools used: get_status()⟧']]);
 
         expect(collect(streamInWorld($avatar, $token))->map(fn (array $line): string => $line['text'] ?? $line['reply'])->all())
-            ->toBe(['Je regarde.', '']);
+            ->toBe(['Le banc est au 120,130.']);
     });
 
     test('a call to a tool it does not have is told so, and the turn goes on', function () {

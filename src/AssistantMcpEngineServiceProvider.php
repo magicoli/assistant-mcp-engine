@@ -15,7 +15,6 @@ use Laravel\Ai\Events\ToolInvoked;
 use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
-use Magicoli\AssistantMcpEngine\Ai\InWorld\FirstLine;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\TurnBeat;
 use Magicoli\AssistantMcpEngine\Console\AssistantNextcloudCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantProviderKeyCommand;
@@ -143,8 +142,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         $this->app->scoped(AssistantImages::class);
 
         Event::listen([AgentPrompted::class, AgentStreamed::class], [MemoryClaims::class, 'handle']);
-        Event::listen(StepCompleted::class, fn (StepCompleted $event) => FirstLine::listen($event));
-        Event::listen([StepCompleted::class, ToolInvoked::class], [TurnBeat::class, 'listen']);
+        Event::listen([StepCompleted::class, ToolInvoked::class], fn (StepCompleted|ToolInvoked $event) => TurnBeat::listen($event));
 
         $this->app->scoped(ProviderFailures::class);
         // laravel/ai's agents fire the subclass, which listeners of the parent do not hear.

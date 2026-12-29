@@ -79,7 +79,7 @@ class StartTask implements Tool
         RunAssistantTask::dispatch($task);
 
         return "Task #{$task->id} started in the background. It talks to ".($this->requester['name'] ?? 'the person')
-            .' by itself while it works, and its report comes back to this conversation. Tell them in a few words '
-            .'that you are on it; do not do the task yourself.';
+            .' by itself while it works, and its result comes back to them by itself when it ends. Tell them in one '
+            .'sentence what you launched and that the result will follow; do not do the task yourself.';
     }
 }
