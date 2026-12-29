@@ -173,6 +173,16 @@ class InWorldTurn
 
             return $this->result(__('avatars.in_world.out_of_time', locale: $locale), 'timeout', $conversation, $clock);
         } catch (Throwable $exception) {
+            // Too big, even when a tool's request was the one stopped: the record stays, and the next turn of
+            // the conversation goes on from where this one stopped.
+            if (self::causedBy($exception, TurnTooBig::class)) {
+                app()->forgetInstance(InFlight::class);
+                $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
+                Log::warning('A queued in-world turn grew too big and was stopped.', ['conversation' => $conversation->getKey(), 'memory_mb' => (int) (memory_get_usage(true) / 1048576)]);
+
+                return $this->result(__('avatars.in_world.too_big', locale: $locale), 'failed', $conversation, $clock);
+            }
+
             $inFlight->stop();
 
             // The provider's own words, for the connector's logs only: the reply is the excuse the person reads.
@@ -302,6 +312,18 @@ class InWorldTurn
         return config('prompts.in_world_held')."\n\n".implode("\n\n", $held)."\n\n".config('prompts.in_world_now')."\n\n".$message->prompt();
     }
 
+    /** @param  class-string<Throwable>  $class */
+    private static function causedBy(Throwable $exception, string $class): bool
+    {
+        for ($cause = $exception; $cause; $cause = $cause->getPrevious()) {
+            if ($cause instanceof $class) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** The reply was already sent in-world, word for word, by one of the turn's own tool calls. */
     private function alreadySent(AgentResponse $response, string $reply): bool
     {
@@ -349,7 +371,8 @@ class InWorldTurn
 
     /**
      * Cuts every outgoing HTTP request once an in-world turn is out of time, so no model step starts
-     * after 'answer_by'. Registered once per application; inactive outside a turn.
+     * after 'answer_by', or once a queued turn holds too much memory. Registered once per application;
+     * inactive outside a turn.
      */
     private static function registerHttpCutoff(): void
     {
@@ -364,6 +387,10 @@ class InWorldTurn
         Http::globalRequestMiddleware(function ($request) {
             if (app()->bound(TurnClock::class) && app(TurnClock::class)->outOfTime()) {
                 throw new OutOfTime('The in-world turn is out of time.');
+            }
+
+            if (app()->bound(TurnClock::class) && app(TurnClock::class)->tooBig()) {
+                throw new TurnTooBig('The in-world turn holds too much memory.');
             }
 
             return $request;

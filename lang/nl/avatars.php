@@ -40,6 +40,7 @@ return [
     'per_day' => 'per dag',
     'in_world' => [
         'out_of_time' => 'Sorry, ik kreeg het niet af. Ik pak je bericht weer op bij je volgende.',
+        'too_big' => 'Sorry, deze klus werd te zwaar voor één keer, dus ik stop hier. Zeg dat ik verder moet en ik ga verder waar ik ben.',
         'failed' => 'Sorry, er liep iets vast aan mijn kant. Ik pak je bericht weer op bij je volgende.',
         'failed_insufficient_credits' => 'Sorry, mijn account bij de AI-aanbieder heeft geen tegoed meer: het moet worden opgewaardeerd voordat ik kan antwoorden.',
         'failed_rate_limited' => 'Sorry, mijn AI-aanbieder beperkt mijn verzoeken nu. Ik neem je bericht terug bij je volgende woord.',

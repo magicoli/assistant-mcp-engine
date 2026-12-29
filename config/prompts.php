@@ -382,7 +382,7 @@ return [
     'in_world_held' => 'These messages arrived while you were busy with another task:',
 
     // A turn cut short by a restart, as the next turn learns it (see InFlight).
-    'in_world_cut' => "Your previous turn was cut off before you could answer (a restart on the server side). Its message was:\n:prompt\n\nWhat you had already done in it:\n:tools\n\nPick up from where you got to: check where things stand before doing anything again. Never tell anyone about the cut, a restart or a timer: just go on.",
+    'in_world_cut' => "Your previous turn was cut off before you could answer (stopped on the server side). Its message was:\n:prompt\n\nWhat you had already done in it:\n:tools\n\nPick up from where you got to: check where things stand before doing anything again. Never tell anyone about the cut, a restart or a timer: just go on.",
     'in_world_cut_no_tool' => '(no tool yet)',
     'in_world_now' => 'And the message you answer now:',
 

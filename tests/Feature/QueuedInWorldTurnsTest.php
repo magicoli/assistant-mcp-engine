@@ -217,6 +217,31 @@ describe('the rule for announcements', function () {
     });
 });
 
+describe('memory', function () {
+    test('a step keeps no copy of the request it sent', function () {
+        $raw = new \Illuminate\Http\Client\Response(new \GuzzleHttp\Psr7\Response(200, [], '{}'));
+        $raw->transferStats = new \GuzzleHttp\TransferStats(new \GuzzleHttp\Psr7\Request('POST', 'https://api.example/v1', [], str_repeat('x', 1_000_000)));
+        $step = (new \Laravel\Ai\Gateway\StepResponse('Ok.', [], \Laravel\Ai\Responses\Data\FinishReason::Stop,
+            new \Laravel\Ai\Responses\Data\TextUsage, new \Laravel\Ai\Responses\Data\Meta))->withRawResponse($raw);
+
+        event(new \Laravel\Ai\Events\StepCompleted('inv', 1, Mockery::mock(\Laravel\Ai\Contracts\Agent::class),
+            Mockery::mock(\Laravel\Ai\Contracts\Providers\TextProvider::class), 'model', true, $step, 0.1));
+
+        expect($raw->transferStats)->toBeNull()->and($raw->body())->toBe('{}');
+    });
+
+    test('a turn grown too big stops cleanly, says so as the system, and the next one goes on', function () {
+        [$avatar, $token] = pushAvatar();
+        config(['assistant-mcp-engine.in_world.queued.memory_mb' => 1]);
+        stepsAnthropic($avatar->assistant, [['', 'get_status'], ['Fini.']]);
+
+        pushInWorld($avatar, $token)->assertStatus(202);
+
+        expect(collect(pushedLines())->last())->toMatchArray(['type' => 'reply', 'status' => 'failed', 'system' => true, 'reply' => __('avatars.in_world.too_big')])
+            ->and(AssistantAvatarConversation::sole()->pending)->toBe(["[im] Gudule Lapointe (11111111-2222-3333-4444-555555555555, owner):\nBuild the path."]);
+    });
+});
+
 describe('workers', function () {
     test('an avatar never runs more turns at once than its share; the next waits, then goes', function () {
         [$avatar, $token] = pushAvatar();

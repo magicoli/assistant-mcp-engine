@@ -38,6 +38,12 @@ final class TurnClock
         return ! $this->queued && $this->elapsed() >= config('assistant-mcp-engine.in_world.answer_by', 145);
     }
 
+    /** A queued turn holds more memory than 'in_world.queued.memory_mb': it stops before its next request. */
+    public function tooBig(): bool
+    {
+        return $this->queued && memory_get_usage(true) > (int) config('assistant-mcp-engine.in_world.queued.memory_mb', 160) * 1048576;
+    }
+
     /** Seconds left before every request of the turn must have ended. */
     public function secondsUntilFinish(): float
     {

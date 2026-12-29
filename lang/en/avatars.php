@@ -40,6 +40,7 @@ return [
     'per_day' => 'per day',
     'in_world' => [
         'out_of_time' => 'Sorry, I couldn\'t finish. I\'ll pick your message up again with your next one.',
+        'too_big' => 'Sorry, this job got too heavy for one go, so I stopped here. Tell me to go on and I\'ll pick it up where I am.',
         'failed' => 'Sorry, something got stuck on my side. I\'ll pick your message up again with your next one.',
         'failed_insufficient_credits' => 'Sorry, my AI provider account has run out of credit: it needs topping up before I can answer.',
         'failed_rate_limited' => 'Sorry, my AI provider is limiting my requests right now. I will take your message again at your next word.',

@@ -143,6 +143,13 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
 
         Event::listen([AgentPrompted::class, AgentStreamed::class], [MemoryClaims::class, 'handle']);
         Event::listen([StepCompleted::class, ToolInvoked::class], fn (StepCompleted|ToolInvoked $event) => TurnBeat::listen($event));
+        // laravel/ai keeps each step's raw HTTP response, whose transfer stats hold the request sent: the whole
+        // conversation, images included. Over a long turn that adds up; nothing reads them afterwards.
+        Event::listen(StepCompleted::class, function (StepCompleted $event): void {
+            if ($event->response->raw !== null) {
+                $event->response->raw->transferStats = null;
+            }
+        });
 
         $this->app->scoped(ProviderFailures::class);
         // laravel/ai's agents fire the subclass, which listeners of the parent do not hear.
