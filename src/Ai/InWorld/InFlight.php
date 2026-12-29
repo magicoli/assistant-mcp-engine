@@ -21,10 +21,13 @@ class InFlight
 
     public function __construct(private AssistantAvatarConversation $conversation) {}
 
-    /** Starts the record of a turn and keeps each tool call of this process in it, until stop(). */
-    public static function start(AssistantAvatarConversation $conversation, string $prompt): self
+    /**
+     * Starts the record of a turn and keeps each tool call of this process in it, until stop(). A $queued turn
+     * runs on a worker, which a deploy lets finish: the deploy does not wait for it (see RunningTurnsCommand).
+     */
+    public static function start(AssistantAvatarConversation $conversation, string $prompt, bool $queued = false): self
     {
-        $conversation->update(['in_flight' => ['prompt' => $prompt, 'started_at' => now()->toIso8601String(), 'tools' => []]]);
+        $conversation->update(['in_flight' => ['prompt' => $prompt, 'started_at' => now()->toIso8601String(), 'queued' => $queued, 'tools' => []]]);
         $record = new self($conversation);
         app()->instance(self::class, $record);
         self::listen();

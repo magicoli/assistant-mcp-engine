@@ -34,11 +34,16 @@ class RunningTurnsCommand extends Command
         }
     }
 
-    /** Turns whose record is fresh enough to still run (older ones were cut and wait for their next turn). */
+    /**
+     * Turns within a request whose record is fresh enough to still run (older ones were cut and wait for their
+     * next turn). Queued turns are left out: their worker ends them on the old release.
+     */
     private function running(): int
     {
         $longest = (int) config('assistant-mcp-engine.in_world.answer_by', 145) + (int) config('assistant-mcp-engine.in_world.model_timeout', 30) + 10;
 
-        return AssistantAvatarConversation::whereNotNull('in_flight')->where('updated_at', '>=', now()->subSeconds($longest))->count();
+        return AssistantAvatarConversation::whereNotNull('in_flight')->where('updated_at', '>=', now()->subSeconds($longest))->get()
+            ->reject(fn (AssistantAvatarConversation $conversation): bool => (bool) ($conversation->in_flight['queued'] ?? false))
+            ->count();
     }
 }

@@ -107,6 +107,23 @@ A connector that sends `Accept: application/x-ndjson` reads the answer line by l
 so the person hears from the avatar before a long task; then `{"type": "reply", …}` with the
 fields above. The model is asked to write that line instead of announcing the task with a chat tool.
 
+A connector that adds `"delivery": "push"` and its own message `"id"` gets `202 {"status": "queued",
+"turn": "…"}` at once: the turn runs on the queue as long as the work takes, with no limit of its own
+(each model step and each tool keep theirs; an emergency stop after an hour), and its lines come back to
+the connector's MCP tool `pamcp_turn_output` (never shown to the model):
+`{"turn", "seq", "conversation", "channel", "type": "text"|"reply", "text", "reply", "status": "ok"|"failed",
+"messages": [ids answered]}`, in order, from 1 per turn, tried again for ten minutes when the connector
+does not answer. The same `id` sent again gets the same turn. A message that comes while its
+conversation runs a turn is answered as soon as that turn ends, with the others that came meanwhile, in
+one reply. A `[route]` progress note is still answered in the request.
+
+The queued turns need their own worker, on several processes so a long turn never makes another avatar
+wait, on a connection whose `retry_after` is longer than the emergency stop:
+`php artisan queue:work <connection> --queue=in-world --timeout=3600` (`IN_WORLD_QUEUE_CONNECTION`,
+`IN_WORLD_QUEUE`, `IN_WORLD_QUEUED_TIMEOUT`). A stop lets a running turn end first (supervisor
+`stopwaitsecs` of the same hour); `php artisan assistant:in-world-recover` starts again the messages a
+dead worker left waiting.
+
 Environment:
 
 - `OPENAI_COMPATIBLE_URL`, `OPENAI_COMPATIBLE_API_KEY`, `OPENAI_COMPATIBLE_REASONING_EFFORT`: an

@@ -8,11 +8,17 @@ namespace Magicoli\AssistantMcpEngine\Ai\InWorld;
  */
 final class TurnClock
 {
-    public function __construct(private readonly float $startedAt) {}
+    public function __construct(private readonly float $startedAt, private readonly bool $queued = false) {}
 
     public static function start(): self
     {
         return new self((float) (defined('LARAVEL_START') ? LARAVEL_START : microtime(true)));
+    }
+
+    /** A queued turn: no limit on the turn, only each request's own and the emergency stop ('in_world.queued.timeout'). */
+    public static function queued(): self
+    {
+        return new self(microtime(true), true);
     }
 
     public function elapsed(): float
@@ -23,19 +29,19 @@ final class TurnClock
     /** No more avatar tool call: the model must answer now. */
     public function toolsClosed(): bool
     {
-        return $this->elapsed() >= config('assistant-mcp-engine.in_world.tools_until', 80);
+        return ! $this->queued && $this->elapsed() >= config('assistant-mcp-engine.in_world.tools_until', 80);
     }
 
     /** No more model step: the turn ends without the model. */
     public function outOfTime(): bool
     {
-        return $this->elapsed() >= config('assistant-mcp-engine.in_world.answer_by', 145);
+        return ! $this->queued && $this->elapsed() >= config('assistant-mcp-engine.in_world.answer_by', 145);
     }
 
     /** Seconds left before every request of the turn must have ended. */
     public function secondsUntilFinish(): float
     {
-        return config('assistant-mcp-engine.in_world.finish_by', 170) - $this->elapsed();
+        return ($this->queued ? config('assistant-mcp-engine.in_world.queued.timeout', 3600) : config('assistant-mcp-engine.in_world.finish_by', 170)) - $this->elapsed();
     }
 
     /** Seconds left before tool calls close, for waiting on a busy conversation. */

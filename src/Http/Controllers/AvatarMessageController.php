@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldTurn;
+use Magicoli\AssistantMcpEngine\Jobs\RunInWorldTurn;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,6 +21,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * A connector that accepts application/x-ndjson reads the answer line by line: at most one
  * {"type":"text","text":...}, the text the model wrote before its tools, as soon as it is written,
  * then {"type":"reply",...} with the fields above.
+ *
+ * With "delivery": "push" (and the connector's own message "id"), the message is answered on the queue, with
+ * no limit on the turn: 202 {"status":"queued","turn":...} at once, and the turn's lines go back to the
+ * connector's tool pamcp_turn_output (see RunInWorldTurn and TurnOutput). A [route] progress note is still
+ * answered in the request.
  */
 class AvatarMessageController
 {
@@ -51,6 +57,8 @@ class AvatarMessageController
             'route.from' => ['sometimes', 'nullable', 'string', 'max:200'],
             'route.to' => ['sometimes', 'nullable', 'string', 'max:200'],
             'context' => ['nullable', 'string', 'max:20000'],
+            'delivery' => ['sometimes', 'in:push'],
+            'id' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
 
         $lines = in_array(self::LINES, $request->getAcceptableContentTypes(), true);
@@ -70,6 +78,10 @@ class AvatarMessageController
             retry: (bool) ($data['retry'] ?? false),
             route: $data['route'] ?? null,
         );
+
+        if (($data['delivery'] ?? null) === 'push' && ! $message->routeProgress()) {
+            return response()->json(RunInWorldTurn::accept($message, $data['id'] ?? null), 202);
+        }
 
         if (! $lines) {
             return response()->json($turn->handle($message));

@@ -117,6 +117,10 @@ class RouteRemark
     /** A turn of this conversation is running: what a person says goes first. */
     private static function busy(AssistantAvatarConversation $conversation): bool
     {
+        if ($conversation->claimed()) {
+            return true;
+        }
+
         $lock = Cache::lock("assistant-avatar-conversation:{$conversation->getKey()}", 1);
 
         if (! $lock->get()) {

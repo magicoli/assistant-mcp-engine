@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: in-world turns without a timer: a connector that asks for `"delivery": "push"` gets its message taken at once (202) and answered on the `in-world` queue as long as the work takes; the lines go back to its tool `pamcp_turn_output`, in order, tried again when it does not answer; the same message id never starts two turns; a message that comes during a turn is answered as soon as it ends, with the others; a dead worker frees its conversation after `stale_after` and `assistant:in-world-recover` starts its messages again; deploys no longer wait for queued turns. The request mode stays as it was for connectors not updated yet
 - feat: in-world, a job not finished when the turn's tools close is handed to a background task (start_task) with what is done and what is left, and the person hears one short line that it goes on; replies never speak of a timer or a cut (prompts in_world_tools_closed, in_world_cut, the out-of-time reply)
 - feat: every avatar tool call carries the assistant's always-allowed websites in `pamcp/allowed_sites` (request metadata, the whole list every time, empty too), so the connector's web_fetch opens them and their subdomains without asking, whatever the model
 - fix: a model that calls a tool it does not have (a hidden one by its name after a failover, a made-up one) is told it does not exist and which tools it has, and goes on: no turn or background task stops on it (laravel/ai's RepairToolCalls)

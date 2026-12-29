@@ -487,6 +487,10 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             return (int) config('assistant-mcp-engine.tasks.max_steps', 150);
         }
 
+        if ($this->inWorld?->queued) {
+            return (int) config('assistant-mcp-engine.in_world.queued.max_steps', 150);
+        }
+
         return $this->inWorld ? (int) config('assistant-mcp-engine.in_world.max_steps', 30) : null;
     }
 

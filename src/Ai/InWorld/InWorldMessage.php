@@ -9,7 +9,8 @@ use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
  * A message an avatar received in-world, as its connector forwards it. $fromHandler is the
  * connector's word that the sender is the avatar's handler, $fromMember that they are a member of its group. A $note is the connector's own word
  * (presence, resume), which no one in-world said; $context is the connector's part around a message.
- * $announces: the connector sends at once what the model writes before its tools.
+ * $announces: the connector sends at once what the model writes before its tools. $queued: the turn runs on the
+ * queue, with no limit on its length, and its lines are pushed back to the connector (see RunInWorldTurn).
  */
 final class InWorldMessage
 {
@@ -30,7 +31,37 @@ final class InWorldMessage
         public readonly bool $announces = false,
         public readonly bool $retry = false,
         public readonly ?array $route = null,
+        public readonly bool $queued = false,
     ) {}
+
+    /** What a queued turn keeps of the message, to read it back on the queue (see fromPayload()). */
+    public function toPayload(): array
+    {
+        return [
+            'key' => $this->key, 'channel' => $this->channel, 'sender_name' => $this->senderName, 'sender_id' => $this->senderId,
+            'text' => $this->text, 'handler' => $this->fromHandler, 'member' => $this->fromMember, 'note' => $this->note,
+            'context' => $this->context, 'route' => $this->route,
+        ];
+    }
+
+    public static function fromPayload(AssistantAvatar $avatar, array $payload): self
+    {
+        return new self(
+            avatar: $avatar,
+            key: $payload['key'],
+            channel: $payload['channel'],
+            senderName: $payload['sender_name'],
+            senderId: $payload['sender_id'] ?? null,
+            text: $payload['text'],
+            fromHandler: (bool) ($payload['handler'] ?? false),
+            fromMember: (bool) ($payload['member'] ?? false),
+            note: (bool) ($payload['note'] ?? false),
+            context: $payload['context'] ?? null,
+            announces: true,
+            route: $payload['route'] ?? null,
+            queued: true,
+        );
+    }
 
     /** A note from the connector along a route_walk: a chance for a remark, not a request (see RouteRemark). */
     public function routeProgress(): bool

@@ -30,8 +30,9 @@ use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Throwable;
 
 /**
- * Answers one in-world message within the request: the agent runs on the stored conversation of the
- * message's key, in bounded time (see TurnClock), one turn at a time per conversation.
+ * Answers one in-world message: within the request, in bounded time (see TurnClock), or on the queue with
+ * no limit on the turn (handleQueued(), see RunInWorldTurn). The agent runs on the stored conversation of
+ * the message's key, one turn at a time per conversation.
  */
 class InWorldTurn
 {
@@ -89,9 +90,35 @@ class InWorldTurn
     }
 
     /**
+     * A queued turn (see RunInWorldTurn): the caller holds the conversation, the turn has no limit of its own,
+     * and $firstLine pushes each line back to the connector.
+     *
+     * @param  list<string>  $held  messages that came while the conversation was busy, answered with this one
+     * @param  Closure(string): void  $firstLine
      * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
      */
-    private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock, ?Closure $firstLine): array
+    public function handleQueued(AssistantAvatarConversation $conversation, InWorldMessage $message, array $held, Closure $firstLine): array
+    {
+        $clock = TurnClock::queued();
+        app()->instance(TurnClock::class, $clock);
+        ProviderOutage::noteHandler($message);
+        self::registerHttpCutoff();
+
+        try {
+            $this->noteHandlerLinks($conversation, $message);
+
+            return $this->run($conversation->refresh(), $message, $clock, $firstLine, $held);
+        } finally {
+            app()->forgetInstance(TurnClock::class);
+            app()->forgetInstance(FirstLine::class);
+        }
+    }
+
+    /**
+     * @param  list<string>  $alsoHeld  messages held by the queue, after the conversation's own held ones
+     * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
+     */
+    private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock, ?Closure $firstLine, array $alsoHeld = []): array
     {
         $avatar = $message->avatar;
         $assistant = $avatar->assistant;
@@ -107,7 +134,7 @@ class InWorldTurn
         $participant = $thread ?? $avatar;
         $conversationId = $thread ? $thread->mainConversationId() : $conversation->conversation_id;
 
-        $held = $conversation->pending ?? [];
+        $held = [...($conversation->pending ?? []), ...$alsoHeld];
         $conversation->update(['pending' => null]);
 
         $limits = ResolveAiModel::limits($assistant, $scope);
@@ -135,7 +162,7 @@ class InWorldTurn
         $prompt = $message->routeEnd() ? RouteRemark::finish($conversation, $message).$prompt : $prompt;
         $cut = InFlight::note($conversation);
         $prompt = $cut ? $cut."\n\n".config('prompts.in_world_now')."\n\n".$prompt : $prompt;
-        $inFlight = InFlight::start($conversation, $prompt);
+        $inFlight = InFlight::start($conversation, $prompt, $message->queued);
         $startedAt = now()->startOfSecond();
 
         $failures = app(ProviderFailures::class);
@@ -145,7 +172,9 @@ class InWorldTurn
             $response = $agent->prompt(
                 $prompt,
                 provider: $providers,
-                timeout: (int) config('assistant-mcp-engine.in_world.model_timeout', 30),
+                timeout: (int) ($message->queued
+                    ? config('assistant-mcp-engine.in_world.queued.step_timeout', 120)
+                    : config('assistant-mcp-engine.in_world.model_timeout', 60)),
             );
             $inFlight->stop();
         } catch (OutOfTime) {

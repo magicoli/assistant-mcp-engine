@@ -119,6 +119,23 @@ return [
         'keep_tokens' => (int) env('IN_WORLD_KEEP_TOKENS', 20000),
         'chars_per_token' => (float) env('IN_WORLD_CHARS_PER_TOKEN', 4),
         'summary_timeout' => (int) env('IN_WORLD_SUMMARY_TIMEOUT', 180),
+
+        // A connector that asks for delivery "push" gets its message answered on the queue, with no limit on the
+        // turn (see RunInWorldTurn): only each model step ('step_timeout') and each tool keep their own, and the
+        // turn stops at 'timeout' at the latest. Its worker must allow 'timeout' (`queue:work <connection>
+        // --queue=in-world --timeout=3600`), on a connection whose retry_after is longer still, and run on
+        // several processes, so a long turn never makes another avatar wait. A conversation whose turn gave
+        // no sign of life for 'stale_after' seconds is free again; lines the connector did not take are tried
+        // again for 'delivery_minutes'.
+        'queued' => [
+            'connection' => env('IN_WORLD_QUEUE_CONNECTION'),
+            'queue' => env('IN_WORLD_QUEUE', 'in-world'),
+            'timeout' => (int) env('IN_WORLD_QUEUED_TIMEOUT', 3600),
+            'step_timeout' => (int) env('IN_WORLD_STEP_TIMEOUT', 120),
+            'max_steps' => (int) env('IN_WORLD_QUEUED_MAX_STEPS', 150),
+            'stale_after' => (int) env('IN_WORLD_STALE_AFTER', 600),
+            'delivery_minutes' => (int) env('IN_WORLD_DELIVERY_MINUTES', 10),
+        ],
     ],
 
     /*

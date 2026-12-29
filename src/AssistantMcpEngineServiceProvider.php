@@ -11,16 +11,19 @@ use Laravel\Ai\Events\AgentPrompted;
 use Laravel\Ai\Events\AgentStreamed;
 use Laravel\Ai\Events\ProviderFailedOver;
 use Laravel\Ai\Events\StepCompleted;
+use Laravel\Ai\Events\ToolInvoked;
 use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\FirstLine;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\TurnBeat;
 use Magicoli\AssistantMcpEngine\Console\AssistantNextcloudCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantProviderKeyCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Console\CameraCommand;
 use Magicoli\AssistantMcpEngine\Console\ConversationSummaryCommand;
+use Magicoli\AssistantMcpEngine\Console\InWorldRecoverCommand;
 use Magicoli\AssistantMcpEngine\Console\RunningTurnsCommand;
 use Magicoli\AssistantMcpEngine\Console\RolesCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
@@ -109,12 +112,13 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_26_120000_make_password_and_connector_optional_on_assistant_avatars',
                 '2026_12_26_130000_add_in_flight_to_assistant_avatar_conversations',
                 '2026_12_26_140000_add_kind_and_model_to_assistant_tasks',
+                '2026_12_29_100000_create_assistant_in_world_turns_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
             ->hasRoute('channels')
             ->hasRoute('web')
-            ->hasCommands([AvatarTokenCommand::class, CameraCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class, RolesCommand::class, ConversationSummaryCommand::class, RunningTurnsCommand::class]);
+            ->hasCommands([AvatarTokenCommand::class, CameraCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class, RolesCommand::class, ConversationSummaryCommand::class, RunningTurnsCommand::class, InWorldRecoverCommand::class]);
     }
 
     /**
@@ -140,6 +144,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
 
         Event::listen([AgentPrompted::class, AgentStreamed::class], [MemoryClaims::class, 'handle']);
         Event::listen(StepCompleted::class, fn (StepCompleted $event) => FirstLine::listen($event));
+        Event::listen([StepCompleted::class, ToolInvoked::class], [TurnBeat::class, 'listen']);
 
         $this->app->scoped(ProviderFailures::class);
         // laravel/ai's agents fire the subclass, which listeners of the parent do not hear.

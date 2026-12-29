@@ -52,6 +52,8 @@ class AvatarTools
         }
 
         return $tools
+            // The connector's own tools for PamCP (the lines of a queued turn): never the model's.
+            ->reject(fn (Tool $tool): bool => str_starts_with($tool->name, 'pamcp_'))
             ->map(fn (Tool $tool): AvatarTool => new AvatarTool(
                 $tool,
                 $prefixed ? $avatar->toolPrefix() : '',
