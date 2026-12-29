@@ -88,13 +88,14 @@ describe('a message handed to the queue', function () {
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->agent->maxSteps() === (int) config('assistant-mcp-engine.in_world.queued.max_steps'));
     });
 
-    test('a failed model gets the excuse, as a failed reply', function () {
+    test('a failed model gets the excuse, as a failed reply with the provider\'s words for the connector', function () {
         [$avatar, $token] = pushAvatar();
         PersonalAssistant::fake(fn () => throw new RuntimeException('down'));
 
         pushInWorld($avatar, $token)->assertStatus(202);
 
-        expect(collect(pushedLines())->last())->toMatchArray(['type' => 'reply', 'status' => 'failed'])
+        expect(collect(pushedLines())->last())->toMatchArray(['type' => 'reply', 'status' => 'failed', 'conversation' => PUSH_KEY, 'channel' => 'im'])
+            ->and(collect(pushedLines())->last()['error'])->toContain('down')
             ->and(AssistantInWorldTurn::sole()->status)->toBe(AssistantInWorldTurn::FAILED);
     });
 

@@ -158,12 +158,14 @@ class RunInWorldTurn implements ShouldQueue
             $result = $runner->handleQueued($conversation, $message, $earlier);
         } catch (Throwable $exception) {
             report($exception);
-            $result = ['reply' => self::excuse($last), 'status' => 'failed'];
+            $result = ['reply' => self::excuse($last), 'status' => 'failed', 'error' => Str::limit($exception->getMessage(), 500)];
         } finally {
             app()->forgetInstance(TurnBeat::class);
         }
 
-        TurnOutput::add($last, ['type' => 'reply', 'reply' => $result['reply'], 'status' => $result['status'] === 'failed' ? 'failed' : 'ok'], self::messageIds($batch));
+        $failed = $result['status'] === 'failed';
+        TurnOutput::add($last, array_filter(['type' => 'reply', 'reply' => $result['reply'], 'status' => $failed ? 'failed' : 'ok',
+            'error' => $failed ? ($result['error'] ?? null) : null], fn (mixed $value): bool => $value !== null), self::messageIds($batch));
         AssistantInWorldTurn::whereKey($batch->modelKeys())->update(['status' => $result['status'] === 'failed' ? AssistantInWorldTurn::FAILED : AssistantInWorldTurn::DONE]);
     }
 
@@ -180,7 +182,8 @@ class RunInWorldTurn implements ShouldQueue
         $batch = AssistantInWorldTurn::where('answered_by', $answering->getKey())->get()->push($answering)->unique('id');
 
         if (! collect($answering->outputs ?? [])->contains('type', 'reply')) {
-            TurnOutput::add($answering, ['type' => 'reply', 'reply' => self::excuse($answering), 'status' => 'failed'], self::messageIds($batch));
+            TurnOutput::add($answering, ['type' => 'reply', 'reply' => self::excuse($answering), 'status' => 'failed',
+                'error' => Str::limit($exception?->getMessage() ?? 'The turn stopped.', 500)], self::messageIds($batch));
         } else {
             TurnOutput::deliver($answering);
         }

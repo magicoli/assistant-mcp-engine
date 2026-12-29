@@ -174,34 +174,10 @@ class InWorldTurn
             return $this->result(__('avatars.in_world.out_of_time', locale: $locale), 'timeout', $conversation, $clock);
         } catch (Throwable $exception) {
             $inFlight->stop();
-            report($exception);
-            Log::error('The model provider refused an in-world turn.', ['answer' => ProviderFailures::answer($exception)]);
-            $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
 
-            // The main provider's reason is the one to act on, not its fallback's.
-            $main = $failures->firstSince($mark) ?? $exception;
-            $outage = ProviderOutage::kind($main);
-
-            if ($outage) {
-                ProviderOutage::started($message, $outage, $main, $owner?->locale);
-            }
-
-            // The handler hears both reasons when the fallback failed for another one than the main provider.
-            if ($message->fromHandler && $main !== $exception && ProviderFailures::cause($main) !== ProviderFailures::cause($exception)) {
-                return $this->result(__('avatars.in_world.failed_both', [
-                    'provider' => Str::headline((string) $failures->firstProviderSince($mark)),
-                    'first' => __('avatars.in_world.causes.'.ProviderFailures::cause($main), locale: $locale),
-                    'second' => __('avatars.in_world.causes.'.ProviderFailures::cause($exception), locale: $locale),
-                ], $locale), 'failed', $conversation, $clock);
-            }
-
-            if ($outage) {
-                return $this->result(ProviderOutage::reply($message, $outage, $owner?->locale), 'failed', $conversation, $clock);
-            }
-
-            $reason = $message->fromHandler ? ClassifyAiException::reason($main) : null;
-
-            return $this->result(__($reason ? "avatars.in_world.failed_{$reason}" : 'avatars.in_world.failed', locale: $locale), 'failed', $conversation, $clock);
+            // The provider's own words, for the connector's logs only: the reply is the excuse the person reads.
+            return [...$this->failure($exception, $message, $conversation, $thread, $participant, $held, $prompt, $startedAt, $failures, $mark, $owner, $locale, $clock),
+                'error' => Str::limit(ProviderFailures::answer($exception), 500)];
         }
 
         $conversation->update(['conversation_id' => $agent->currentConversation()]);
@@ -330,6 +306,45 @@ class InWorldTurn
     private function alreadySent(AgentResponse $response, string $reply): bool
     {
         return trim(str_replace(['%not_for_me%', '%quit%'], '', $reply)) !== '' && FirstLine::saidBy($response->toolCalls, $reply);
+    }
+
+    /**
+     * After a turn the model provider refused: the turn is kept for the next one, and the reply is the excuse
+     * for the main provider's reason (or both, for the handler, when the fallback failed for another).
+     *
+     * @param  array<int, string>  $held
+     * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
+     */
+    private function failure(Throwable $exception, InWorldMessage $message, AssistantAvatarConversation $conversation, ?AssistantChat $thread, Model $participant, array $held, string $prompt, CarbonInterface $startedAt, ProviderFailures $failures, int $mark, ?Model $owner, ?string $locale, TurnClock $clock): array
+    {
+        report($exception);
+        Log::error('The model provider refused an in-world turn.', ['answer' => ProviderFailures::answer($exception)]);
+        $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
+
+        // The main provider's reason is the one to act on, not its fallback's.
+        $main = $failures->firstSince($mark) ?? $exception;
+        $outage = ProviderOutage::kind($main);
+
+        if ($outage) {
+            ProviderOutage::started($message, $outage, $main, $owner?->locale);
+        }
+
+        // The handler hears both reasons when the fallback failed for another one than the main provider.
+        if ($message->fromHandler && $main !== $exception && ProviderFailures::cause($main) !== ProviderFailures::cause($exception)) {
+            return $this->result(__('avatars.in_world.failed_both', [
+                'provider' => Str::headline((string) $failures->firstProviderSince($mark)),
+                'first' => __('avatars.in_world.causes.'.ProviderFailures::cause($main), locale: $locale),
+                'second' => __('avatars.in_world.causes.'.ProviderFailures::cause($exception), locale: $locale),
+            ], $locale), 'failed', $conversation, $clock);
+        }
+
+        if ($outage) {
+            return $this->result(ProviderOutage::reply($message, $outage, $owner?->locale), 'failed', $conversation, $clock);
+        }
+
+        $reason = $message->fromHandler ? ClassifyAiException::reason($main) : null;
+
+        return $this->result(__($reason ? "avatars.in_world.failed_{$reason}" : 'avatars.in_world.failed', locale: $locale), 'failed', $conversation, $clock);
     }
 
     /**

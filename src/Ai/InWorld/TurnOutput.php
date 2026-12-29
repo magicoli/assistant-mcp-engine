@@ -11,7 +11,8 @@ use Throwable;
 
 /**
  * The lines a queued in-world turn sends back to its connector, through the connector's own tool
- * TOOL: "text" (a line written before tools, said at once) and "reply" (the end of the turn), numbered
+ * TOOL: "text" (kept in the contract, not sent today) and "reply" (the end of the turn; a failed one also
+ * carries "error", the provider's own words for the connector's logs, never shown), numbered
  * from 1 per turn and kept on the turn. They go in order; one the connector did not take is tried again,
  * with the ones after it, for 'in_world.queued.delivery_minutes' (see DeliverInWorldOutput). The
  * connector takes a (turn, seq) it already has without saying it again.
@@ -78,6 +79,7 @@ final class TurnOutput
             'text' => $line['text'] ?? null,
             'reply' => $line['reply'] ?? null,
             'status' => $line['status'] ?? null,
+            'error' => $line['error'] ?? null,
             'messages' => $line['messages'] ?? [],
         ], fn (mixed $value): bool => $value !== null && $value !== []);
 

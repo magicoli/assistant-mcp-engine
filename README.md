@@ -113,7 +113,8 @@ A connector that adds `"delivery": "push"` and its own message `"id"` gets `202 
 the connector's MCP tool `pamcp_turn_output` (never shown to the model; `"type": "text"` is kept in the
 contract, not sent today):
 `{"turn", "seq", "conversation", "channel", "type": "text"|"reply", "text", "reply", "status": "ok"|"failed",
-"messages": [ids answered]}`, in order, from 1 per turn, tried again for ten minutes when the connector
+"error", "messages": [ids answered]}` (a failed reply's `error` holds the provider's own words, for the
+connector's logs only; `reply` is already the excuse to say), in order, from 1 per turn, tried again for ten minutes when the connector
 does not answer. The same `id` sent again gets the same turn. A message that comes while its
 conversation runs a turn is answered as soon as that turn ends, with the others that came meanwhile, in
 one reply. A `[route]` progress note is still answered in the request.
