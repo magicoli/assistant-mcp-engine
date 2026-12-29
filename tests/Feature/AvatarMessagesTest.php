@@ -389,6 +389,28 @@ describe('the in-world turn', function () {
         Http::assertNotSent(fn (Request $request): bool => ($request->data()['method'] ?? null) === 'tools/call');
     });
 
+    test('a job not done when tools close goes on in a background task, and no one hears of a timer', function () {
+        \Illuminate\Support\Facades\Queue::fake();
+        [$avatar, $token] = connectedAvatar();
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [
+            modelRow('task', AssistantAiModelOption::firstOrCreate(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id),
+        ]]]]);
+        config(['assistant-mcp-engine.in_world.tools_until' => 0]);
+        PersonalAssistant::fake([
+            new ToolCall('call-1', 'walk_to', ['x' => 1]),
+            new ToolCall('call-2', 'start_task', ['brief' => 'Finish the path: 3 of 8 tiles laid, 5 left.']),
+            'Je continue le chemin, je te dis quand c\'est fini.',
+        ]);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])
+            ->assertJson(['reply' => 'Je continue le chemin, je te dis quand c\'est fini.', 'status' => 'late']);
+
+        expect(\Magicoli\AssistantMcpEngine\Models\AssistantTask::sole()->brief)->toBe('Finish the path: 3 of 8 tiles laid, 5 left.')
+            ->and(config('prompts.in_world_tools_closed'))->toContain('start_task')->toContain('Never speak of time, a timer')
+            ->and(config('prompts.in_world_cut'))->toContain('Never tell anyone about the cut');
+        Http::assertNotSent(fn (Request $request): bool => ($request->data()['method'] ?? null) === 'tools/call');
+    });
+
     test('an in-world turn saves a memory of its assistant', function () {
         [$avatar, $token] = connectedAvatar();
         PersonalAssistant::fake([

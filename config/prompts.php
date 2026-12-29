@@ -363,13 +363,15 @@ return [
     'in_world_held' => 'These messages arrived while you were busy with another task:',
 
     // A turn cut short by a restart, as the next turn learns it (see InFlight).
-    'in_world_cut' => "Your previous turn was cut off before you could answer (a restart on the server side). Its message was:\n:prompt\n\nWhat you had already done in it:\n:tools\n\nPick up from where you got to: check where things stand before doing anything again.",
+    'in_world_cut' => "Your previous turn was cut off before you could answer (a restart on the server side). Its message was:\n:prompt\n\nWhat you had already done in it:\n:tools\n\nPick up from where you got to: check where things stand before doing anything again. Never tell anyone about the cut, a restart or a timer: just go on.",
     'in_world_cut_no_tool' => '(no tool yet)',
     'in_world_now' => 'And the message you answer now:',
 
     // An avatar tool's answer once the turn's time for tools is over (see TurnClock).
-    'in_world_tools_closed' => 'Time is up for tools in this turn: call no more tools. Answer the '
-        .'person now with what you have, and say what is left to do.',
+    'in_world_tools_closed' => 'No more avatar tools in this turn. If the job is not finished and you have start_task, '
+        .'hand what is left to it now: a self-contained brief of the request, what is already done and what remains. '
+        .'Then tell the person in one short line that you are still on it. Without start_task, answer with what you have '
+        .'and say what you will do next. Never speak of time, a timer, a limit or being cut off: say what you do.',
 
     'memories_intro' => 'Your own memories (no other assistant sees them): things you\'ve remembered about this person, their topics, projects, '
         .'and the people around them — grouped by category below. Skim the categories that '

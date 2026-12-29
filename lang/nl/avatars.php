@@ -39,7 +39,7 @@ return [
     'spending_cap_helper' => 'Het maximum dat in-world gesprekken mogen kosten. Leeg: geen limiet.',
     'per_day' => 'per dag',
     'in_world' => [
-        'out_of_time' => 'Sorry, ik kreeg het niet op tijd af. Ik pak je bericht weer op bij je volgende.',
+        'out_of_time' => 'Sorry, ik kreeg het niet af. Ik pak je bericht weer op bij je volgende.',
         'failed' => 'Sorry, er liep iets vast aan mijn kant. Ik pak je bericht weer op bij je volgende.',
         'failed_insufficient_credits' => 'Sorry, mijn account bij de AI-aanbieder heeft geen tegoed meer: het moet worden opgewaardeerd voordat ik kan antwoorden.',
         'failed_rate_limited' => 'Sorry, mijn AI-aanbieder beperkt mijn verzoeken nu. Ik neem je bericht terug bij je volgende woord.',

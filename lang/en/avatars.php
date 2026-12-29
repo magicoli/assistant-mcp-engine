@@ -39,7 +39,7 @@ return [
     'spending_cap_helper' => 'The most in-world conversations may cost. Empty: no cap.',
     'per_day' => 'per day',
     'in_world' => [
-        'out_of_time' => 'Sorry, I couldn\'t finish in time. I\'ll pick your message up again with your next one.',
+        'out_of_time' => 'Sorry, I couldn\'t finish. I\'ll pick your message up again with your next one.',
         'failed' => 'Sorry, something got stuck on my side. I\'ll pick your message up again with your next one.',
         'failed_insufficient_credits' => 'Sorry, my AI provider account has run out of credit: it needs topping up before I can answer.',
         'failed_rate_limited' => 'Sorry, my AI provider is limiting my requests right now. I will take your message again at your next word.',

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: in-world, a job not finished when the turn's tools close is handed to a background task (start_task) with what is done and what is left, and the person hears one short line that it goes on; replies never speak of a timer or a cut (prompts in_world_tools_closed, in_world_cut, the out-of-time reply)
 - feat: every avatar tool call carries the assistant's always-allowed websites in `pamcp/allowed_sites` (request metadata, the whole list every time, empty too), so the connector's web_fetch opens them and their subdomains without asking, whatever the model
 - fix: a model that calls a tool it does not have (a hidden one by its name after a failover, a made-up one) is told it does not exist and which tools it has, and goes on: no turn or background task stops on it (laravel/ai's RepairToolCalls)
 - fix: find_tools and call_tool also know the tools already loaded: call_tool runs one asked by name, find_tools names it as loaded, so a tool moved into the loaded list is never « gone » for a model that used to find it
