@@ -58,6 +58,7 @@ class AvatarTools
                 $prefixed ? $avatar->label : null,
                 $client,
                 $handlerUrls,
+                $avatar->assistant?->webFetchDomains() ?? [],
             ))
             ->values()
             ->all();

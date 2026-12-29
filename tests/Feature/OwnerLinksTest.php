@@ -83,3 +83,21 @@ describe('owner links', function () {
         expect(handlerLinksSent(User::factory()->create(), $assistant, [], 'Lis https://example.org/article'))->toBeNull();
     });
 });
+
+describe('always-allowed websites', function () {
+    test('every avatar tool call carries the assistant\'s always-allowed websites', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        $assistant->update(['options' => ['ai' => ['web_fetch_domains' => ['sketchfab.com', 'api.sketchfab.com']]]]);
+        AssistantAvatar::factory()->for($assistant)->create(['connector_url' => 'http://connector.test/mcp']);
+        fakeConnector('http://connector.test/mcp');
+
+        $chat = collect((new PersonalAssistant($owner, $assistant))->allowWebFetchOn([], ['hetzner'])->tools())
+            ->first(fn (mixed $tool): bool => $tool instanceof AvatarTool && $tool->name() === 'chat');
+        $chat->handle(new ToolRequest(['message' => 'Hello']));
+
+        $call = Http::recorded(fn (Request $request): bool => ($request->data()['method'] ?? null) === 'tools/call')->first()[0];
+
+        expect($call->data()['params']['_meta'][AvatarTool::WEB_FETCH_SITES] ?? null)->toBe(['sketchfab.com', 'api.sketchfab.com'])
+            ->and($call->data()['params']['_meta'])->not->toHaveKey(AvatarTool::HANDLER_URLS);
+    });
+});

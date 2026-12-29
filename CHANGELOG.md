@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: every avatar tool call carries the assistant's always-allowed websites in `pamcp/web_fetch_sites` (request metadata), so the connector's web_fetch opens them without asking, whatever the model
 - fix: a model that calls a tool it does not have (a hidden one by its name after a failover, a made-up one) is told it does not exist and which tools it has, and goes on: no turn or background task stops on it (laravel/ai's RepairToolCalls)
 - fix: find_tools and call_tool also know the tools already loaded: call_tool runs one asked by name, find_tools names it as loaded, so a tool moved into the loaded list is never « gone » for a model that used to find it
 - feat: remarks on the way: a connector [route] progress note gives the avatar one short line as itself (one step, no tools, main model only, nothing stored), dropped when stale or while a person is answered; the arrival turn stores the walk and its remarks in one note

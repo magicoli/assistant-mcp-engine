@@ -8,17 +8,22 @@ namespace Magicoli\AssistantMcpEngine\Ai\Tools;
  *
  * A call carries the links the assistant's owner gave in the conversation (see OwnerLinks), as request
  * metadata the model never writes: the connector opens them like the links its handler writes in-world.
+ * It also carries the assistant's always-allowed websites, which the connector opens like its own sites.
  */
 class AvatarTool extends McpServerTool
 {
     /** The request metadata key of the owner's links. */
     public const HANDLER_URLS = 'pamcp/handler_urls';
 
+    /** The request metadata key of the assistant's always-allowed websites (domains, subdomains included). */
+    public const WEB_FETCH_SITES = 'pamcp/web_fetch_sites';
+
     /** The request metadata key of the background task a call is made for (see RunAssistantTask). */
     public const TASK = 'pamcp/task';
 
     /**
      * @param  list<string>  $handlerUrls
+     * @param  list<string>  $webFetchSites
      */
     public function __construct(
         object $tool,
@@ -26,6 +31,7 @@ class AvatarTool extends McpServerTool
         protected ?string $avatarLabel = null,
         protected ?ConnectorClient $client = null,
         protected array $handlerUrls = [],
+        protected array $webFetchSites = [],
     ) {
         parent::__construct($tool, $prefix);
     }
@@ -42,6 +48,7 @@ class AvatarTool extends McpServerTool
     {
         $meta = array_filter([
             self::HANDLER_URLS => $this->handlerUrls ?: null,
+            self::WEB_FETCH_SITES => $this->webFetchSites ?: null,
             // A background task talks to the person who asked with these tools: it has no reply of its own.
             self::TASK => app()->bound(self::TASK) ? app(self::TASK) : null,
         ]);
