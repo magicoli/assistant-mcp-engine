@@ -80,6 +80,7 @@ final class TurnOutput
             'reply' => $line['reply'] ?? null,
             'status' => $line['status'] ?? null,
             'error' => $line['error'] ?? null,
+            'system' => ($line['system'] ?? false) ?: null,
             'messages' => $line['messages'] ?? [],
         ], fn (mixed $value): bool => $value !== null && $value !== []);
 

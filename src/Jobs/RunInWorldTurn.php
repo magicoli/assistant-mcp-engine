@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldTurn;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\SystemNote;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\TurnBeat;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\TurnOutput;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
@@ -163,9 +164,14 @@ class RunInWorldTurn implements ShouldQueue
             app()->forgetInstance(TurnBeat::class);
         }
 
+        // A failed turn's reply is PamCP's excuse, not the model's words: marked as such, and noted in the thread.
         $failed = $result['status'] === 'failed';
         TurnOutput::add($last, array_filter(['type' => 'reply', 'reply' => $result['reply'], 'status' => $failed ? 'failed' : 'ok',
-            'error' => $failed ? ($result['error'] ?? null) : null], fn (mixed $value): bool => $value !== null), self::messageIds($batch));
+            'error' => $failed ? ($result['error'] ?? null) : null, 'system' => $failed ?: null], fn (mixed $value): bool => $value !== null), self::messageIds($batch));
+
+        if ($failed) {
+            SystemNote::record($last, $result['reply']);
+        }
         AssistantInWorldTurn::whereKey($batch->modelKeys())->update(['status' => $result['status'] === 'failed' ? AssistantInWorldTurn::FAILED : AssistantInWorldTurn::DONE]);
     }
 
@@ -182,8 +188,9 @@ class RunInWorldTurn implements ShouldQueue
         $batch = AssistantInWorldTurn::where('answered_by', $answering->getKey())->get()->push($answering)->unique('id');
 
         if (! collect($answering->outputs ?? [])->contains('type', 'reply')) {
-            TurnOutput::add($answering, ['type' => 'reply', 'reply' => self::excuse($answering), 'status' => 'failed',
+            TurnOutput::add($answering, ['type' => 'reply', 'reply' => self::excuse($answering), 'status' => 'failed', 'system' => true,
                 'error' => Str::limit($exception?->getMessage() ?? 'The turn stopped.', 500)], self::messageIds($batch));
+            SystemNote::record($answering, self::excuse($answering));
         } else {
             TurnOutput::deliver($answering);
         }

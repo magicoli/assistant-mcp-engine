@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: a queued in-world reply PamCP wrote itself (the excuse of a failed turn) carries `system: true`, and the agent's thread notes that the system sent it in its name
 - feat: a failed in-world reply carries `error`, the provider's own words, for the connector's logs (never shown)
 - feat: in-world, the avatar works silently and answers once: no line before or between its tools any more (the connector shows it typing), and it announces only a job handed to a background task
 - feat: a background task asked in-world, on a connector with delivery "push", makes the avatar answer by itself where it was asked when it ends (done or failed), instead of a report kept for the next turn; the task no longer says that it starts or ends

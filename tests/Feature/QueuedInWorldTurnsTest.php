@@ -99,6 +99,19 @@ describe('a message handed to the queue', function () {
             ->and(AssistantInWorldTurn::sole()->status)->toBe(AssistantInWorldTurn::FAILED);
     });
 
+    test('PamCP\'s own excuse is marked as system, and the agent finds it in its thread next time', function () {
+        [$avatar, $token] = pushAvatar();
+        PersonalAssistant::fake(['Ok.', fn () => throw new RuntimeException('down')]);
+
+        pushInWorld($avatar, $token, ['id' => 'msg-1'])->assertStatus(202);
+        pushInWorld($avatar, $token, ['id' => 'msg-2', 'text' => 'Again.'])->assertStatus(202);
+
+        expect(collect(pushedLines())->first())->not->toHaveKey('system')
+            ->and(collect(pushedLines())->last())->toMatchArray(['status' => 'failed', 'system' => true]);
+        $note = \Laravel\Ai\Models\ConversationMessage::query()->where('role', 'user')->latest('id')->value('content');
+        expect($note)->toStartWith('[system] At ')->toContain('the system sent to Gudule Lapointe, in your name: «[auto] ')->toEndWith('You did not write it.');
+    });
+
     test('the connector\'s own pamcp tools are never the model\'s', function () {
         [$avatar, $token] = pushAvatar();
         PersonalAssistant::fake(['Ok.']);

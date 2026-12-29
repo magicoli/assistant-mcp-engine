@@ -137,6 +137,8 @@ return [
             'stale_after' => (int) env('IN_WORLD_STALE_AFTER', 600),
             'delivery_minutes' => (int) env('IN_WORLD_DELIVERY_MINUTES', 10),
             'per_avatar' => (int) env('IN_WORLD_PER_AVATAR', 2),
+            // The connector's mark before a text sent without the model, as the agent's thread notes it.
+            'system_mark' => env('IN_WORLD_SYSTEM_MARK', '[auto]'),
         ],
     ],
 

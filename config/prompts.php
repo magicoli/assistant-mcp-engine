@@ -386,6 +386,9 @@ return [
     'in_world_cut_no_tool' => '(no tool yet)',
     'in_world_now' => 'And the message you answer now:',
 
+    // A text sent in the avatar's name without the model, as its thread notes it (see SystemNote).
+    'in_world_system_sent' => '[system] At :time UTC the system sent to :name, in your name: «:text». You did not write it.',
+
     // An avatar tool's answer once the turn's time for tools is over (see TurnClock).
     'in_world_tools_closed' => 'No more avatar tools in this turn. If the job is not finished and you have start_task, '
         .'hand what is left to it now: a self-contained brief of the request, what is already done and what remains. '
