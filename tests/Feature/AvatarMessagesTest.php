@@ -898,6 +898,15 @@ describe('the first line', function () {
             ->toBe(['Je regarde.', '']);
     });
 
+    test('a call to a tool it does not have is told so, and the turn goes on', function () {
+        [$avatar, $token] = connectedAvatar();
+        stepsAnthropic($avatar->assistant, [['', 'no_such_tool'], ['Pardon, je repars de get_status.']]);
+
+        expect(postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertOk()->json('reply'))->toBe('Pardon, je repars de get_status.');
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'anthropic.com')
+            && str_contains($request->body(), "Tool 'no_such_tool' does not exist. Available tools:") && str_contains($request->body(), 'get_status'));
+    });
+
     test('a connector that does not ask for lines gets one JSON answer', function () {
         [$avatar, $token] = connectedAvatar();
         twoStepAnthropic($avatar->assistant, 'get_status');

@@ -6,6 +6,7 @@ use Filament\Facades\Filament;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Attributes\CacheInstructions;
 use Laravel\Ai\Attributes\CacheToolDefinitions;
+use Laravel\Ai\Attributes\RepairToolCalls;
 use Laravel\Ai\Attributes\WithoutBroadcasting;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
@@ -64,6 +65,7 @@ use Stringable;
 #[WithoutBroadcasting(ToolResult::class, ProviderToolEvent::class)]
 #[CacheInstructions(ttl: self::CACHE_TTL)]
 #[CacheToolDefinitions(ttl: self::CACHE_TTL)]
+#[RepairToolCalls]
 class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProviderOptions, HasTools
 {
     use Promptable, RemembersConversations {
