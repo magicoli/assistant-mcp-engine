@@ -97,7 +97,21 @@ describe('always-allowed websites', function () {
 
         $call = Http::recorded(fn (Request $request): bool => ($request->data()['method'] ?? null) === 'tools/call')->first()[0];
 
-        expect($call->data()['params']['_meta'][AvatarTool::WEB_FETCH_SITES] ?? null)->toBe(['sketchfab.com', 'api.sketchfab.com'])
+        expect($call->data()['params']['_meta'][AvatarTool::ALLOWED_SITES] ?? null)->toBe(['sketchfab.com', 'api.sketchfab.com'])
             ->and($call->data()['params']['_meta'])->not->toHaveKey(AvatarTool::HANDLER_URLS);
+    });
+
+    test('an assistant without any sends an empty list, so the connector forgets the last one', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        AssistantAvatar::factory()->for($assistant)->create(['connector_url' => 'http://connector.test/mcp']);
+        fakeConnector('http://connector.test/mcp');
+
+        $chat = collect((new PersonalAssistant($owner, $assistant))->allowWebFetchOn([], ['hetzner'])->tools())
+            ->first(fn (mixed $tool): bool => $tool instanceof AvatarTool && $tool->name() === 'chat');
+        $chat->handle(new ToolRequest(['message' => 'Hello']));
+
+        $call = Http::recorded(fn (Request $request): bool => ($request->data()['method'] ?? null) === 'tools/call')->first()[0];
+
+        expect($call->data()['params']['_meta'][AvatarTool::ALLOWED_SITES] ?? null)->toBe([]);
     });
 });

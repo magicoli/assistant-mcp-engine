@@ -15,15 +15,18 @@ class AvatarTool extends McpServerTool
     /** The request metadata key of the owner's links. */
     public const HANDLER_URLS = 'pamcp/handler_urls';
 
-    /** The request metadata key of the assistant's always-allowed websites (domains, subdomains included). */
-    public const WEB_FETCH_SITES = 'pamcp/web_fetch_sites';
+    /**
+     * The request metadata key of the assistant's always-allowed websites (subdomains included). The whole list
+     * goes with every call, empty too: the connector keeps the last one it got.
+     */
+    public const ALLOWED_SITES = 'pamcp/allowed_sites';
 
     /** The request metadata key of the background task a call is made for (see RunAssistantTask). */
     public const TASK = 'pamcp/task';
 
     /**
      * @param  list<string>  $handlerUrls
-     * @param  list<string>  $webFetchSites
+     * @param  list<string>  $allowedSites
      */
     public function __construct(
         object $tool,
@@ -31,7 +34,7 @@ class AvatarTool extends McpServerTool
         protected ?string $avatarLabel = null,
         protected ?ConnectorClient $client = null,
         protected array $handlerUrls = [],
-        protected array $webFetchSites = [],
+        protected array $allowedSites = [],
     ) {
         parent::__construct($tool, $prefix);
     }
@@ -46,12 +49,14 @@ class AvatarTool extends McpServerTool
     /** @param  array<string, mixed>  $arguments */
     protected function callTool(array $arguments): object
     {
-        $meta = array_filter([
-            self::HANDLER_URLS => $this->handlerUrls ?: null,
-            self::WEB_FETCH_SITES => $this->webFetchSites ?: null,
-            // A background task talks to the person who asked with these tools: it has no reply of its own.
-            self::TASK => app()->bound(self::TASK) ? app(self::TASK) : null,
-        ]);
+        $meta = [
+            ...array_filter([
+                self::HANDLER_URLS => $this->handlerUrls ?: null,
+                // A background task talks to the person who asked with these tools: it has no reply of its own.
+                self::TASK => app()->bound(self::TASK) ? app(self::TASK) : null,
+            ]),
+            self::ALLOWED_SITES => $this->allowedSites,
+        ];
 
         return $this->client && $meta !== []
             ? $this->client->callToolWithMeta($this->tool, $arguments, $meta)
