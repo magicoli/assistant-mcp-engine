@@ -21,4 +21,6 @@ return [
     'model_default' => 'Standaard (:model)',
     'model_option_default' => ':label (standaard)',
     'model_option_failover' => ':label (failover)',
+    'app_main_thread_kept' => 'De hoofdthread blijft: die zetten de webchat, Talk en de avatar voort. Andere onderwerpen kunnen weg.',
+    'app_no_images' => 'Afbeeldingen worden hier nog niet ondersteund: stuur je bericht als tekst.',
 ];

@@ -70,6 +70,8 @@ return [
     ],
     'profile' => [
         'title' => 'Assistant profile',
+        'chat_app' => 'Chat app',
+        'chat_app_helper' => 'For a chat app such as Conduit (Hermes connection, API server): base URL :url, with an API token from your profile. Only people who own or share this assistant get in, each to their own conversations.',
         'web_fetch_domains' => 'Always-allowed websites',
         'web_fetch_domains_helper' => "Subdomains included.",
         'web_search' => "Web search",

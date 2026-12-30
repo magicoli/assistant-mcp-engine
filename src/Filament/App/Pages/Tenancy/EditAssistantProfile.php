@@ -11,6 +11,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\CodeEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -73,6 +74,9 @@ class EditAssistantProfile extends EditTenantProfile
                                 AssistantContextFields::about('options.ai.notes')
                                     ->autosize(),
                                 AssistantContextFields::visitorNotes('options.ai.visitor_notes'),
+                                Toggle::make('options.chat_app.enabled')
+                                    ->label(__('assistants.profile.chat_app'))
+                                    ->helperText(fn (): string => __('assistants.profile.chat_app_helper', ['url' => url('/api/hermes/'.Filament::getTenant()?->slug)])),
                             ]),
                         Tab::make(__('assistants.models.title'))
                             ->schema([...$this->withoutRows(), $this->modelsTable(), $this->expertsTable()]),

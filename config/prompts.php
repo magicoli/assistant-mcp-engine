@@ -341,6 +341,9 @@ return [
     'task_language' => 'Write to :requester, and your report, in the language of their request: «:words». In :owner_language '
         .'only if those words show no language.',
 
+    // A conversation a chat app starts here with what it showed before (an edited message, a regenerated answer).
+    'chat_app_seed' => "This conversation goes on from one the person had with you in their chat app. What it showed:\n:history\n\nTheir message now:",
+
     // The note that starts the avatar's turn when one of its background tasks ends (see RunAssistantTask).
     'task_ended' => "Your background task #:id (:kind) for :requester ended: :status. Its report:\n:report\n\n"
         .'Tell :requester the result now, in your own words and briefly: what is done, what is left, where to see it. '
