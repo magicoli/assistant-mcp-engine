@@ -24,6 +24,7 @@ class AppPanelProvider extends PanelProvider
             ->default()
             ->tenant(Assistant::class, slugAttribute: 'slug')
             ->tenantProfile(EditAssistantProfile::class)
+            ->navigationItems([EditAssistantProfile::navigation()])
             ->resources([
                 AvatarResource::class,
                 RoleResource::class,

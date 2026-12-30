@@ -4,6 +4,7 @@ namespace Magicoli\AssistantMcpEngine\Filament\App\Pages\Tenancy;
 
 use Closure;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -14,6 +15,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\CodeEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Tenancy\EditTenantProfile;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -22,6 +24,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Laravel\Passport\Token;
@@ -36,10 +39,70 @@ use Phiki\Grammar\Grammar;
 
 /**
  * The Assistant's own identity page, and the destination of the tenant menu (registered via
- * ->tenantProfile()).
+ * ->tenantProfile()). Its sections are sub-items of the sidebar (see navigation()), not tabs on the page.
  */
 class EditAssistantProfile extends EditTenantProfile
 {
+    protected Width|string|null $maxContentWidth = Width::Full;
+
+    /**
+     * The page's sections, in order: the key of the tab => the translation key of its label.
+     *
+     * @return array<string, string>
+     */
+    public static function sections(): array
+    {
+        return [
+            'identity' => 'assistants.profile_info',
+            'models' => 'assistants.models.title',
+            'keys' => 'assistants.keys.title',
+            'web' => 'assistants.profile.web_title',
+            'files' => 'assistants.profile.files_title',
+            ...static::appSections(),
+            'connect' => 'assistants.profile.mcp_title',
+        ];
+    }
+
+    /**
+     * Sections a host app adds, from a subclass: one per tab of appTabs(), same key.
+     *
+     * @return array<string, string>
+     */
+    protected static function appSections(): array
+    {
+        return [];
+    }
+
+    /** The sidebar entry of the page and its sections, for the panel's ->navigationItems(). */
+    public static function navigation(): NavigationItem
+    {
+        $here = fn (): bool => request()->routeIs(static::getRouteName());
+
+        return NavigationItem::make()
+            ->key('assistant-profile')
+            ->label(fn (): string => static::getLabel())
+            ->icon('ri-robot-2-line')
+            ->url(fn (): ?string => ($tenant = Filament::getTenant()) ? static::getUrl(tenant: $tenant) : null)
+            ->visible(fn (): bool => ($tenant = Filament::getTenant()) !== null && static::canView($tenant))
+            ->isActiveWhen($here)
+            ->childItems(collect(static::sections())
+                ->map(fn (string $label, string $key): NavigationItem => NavigationItem::make()
+                    ->key("assistant-profile-{$key}")
+                    ->label(fn (): string => __($label))
+                    ->url(fn (): ?string => ($tenant = Filament::getTenant()) ? static::getUrl(['tab' => $key], tenant: $tenant) : null)
+                    ->isActiveWhen(fn (): bool => $here() && static::currentSection() === $key))
+                ->values()
+                ->all());
+    }
+
+    /** The section the address asks for, the first one when it names none that exists. */
+    protected static function currentSection(): string
+    {
+        $asked = request()->query('tab');
+
+        return is_string($asked) && array_key_exists($asked, static::sections()) ? $asked : array_key_first(static::sections());
+    }
+
     public static function getLabel(): string
     {
         return __('assistants.profile.title');
@@ -51,12 +114,14 @@ class EditAssistantProfile extends EditTenantProfile
 
         return $schema
             ->components([
+                // The tab bar itself is hidden (app.css): the sidebar shows the sections.
                 Tabs::make()
-                    ->vertical()
+                    ->extraAttributes(['class' => 'tabs-in-sidebar'])
                     ->persistTabInQueryString()
                     ->columnSpanFull()
                     ->tabs([
                         Tab::make(__('assistants.profile_info'))
+                            ->key('identity', isInheritable: false)
                             ->inlineLabel()
                             ->schema([
                                 SpatieMediaLibraryFileUpload::make('avatar')
@@ -75,10 +140,13 @@ class EditAssistantProfile extends EditTenantProfile
                                 AssistantContextFields::visitorNotes('options.ai.visitor_notes'),
                             ]),
                         Tab::make(__('assistants.models.title'))
+                            ->key('models', isInheritable: false)
                             ->schema([...$this->withoutRows(), $this->modelsTable(), $this->expertsTable()]),
                         Tab::make(__('assistants.keys.title'))
+                            ->key('keys', isInheritable: false)
                             ->schema([$this->keysTable()]),
                         Tab::make(__('assistants.profile.web_title'))
+                            ->key('web', isInheritable: false)
                             ->schema([
                                 TagsInput::make('options.ai.web_fetch_domains')
                                     ->label(__('assistants.profile.web_fetch_domains'))
@@ -91,6 +159,7 @@ class EditAssistantProfile extends EditTenantProfile
                                     ->label(__('assistants.profile.web_search')),
                             ]),
                         Tab::make(__('assistants.profile.files_title'))
+                            ->key('files', isInheritable: false)
                             ->inlineLabel()
                             ->schema([
                                 TextInput::make('nextcloud_login')
@@ -103,6 +172,7 @@ class EditAssistantProfile extends EditTenantProfile
                             ]),
                         ...$this->appTabs(),
                         Tab::make(__('assistants.profile.mcp_title'))
+                            ->key('connect', isInheritable: false)
                             ->schema([$this->mcpSection($assistant)]),
                     ]),
             ]);
@@ -326,7 +396,7 @@ class EditAssistantProfile extends EditTenantProfile
     }
 
     /**
-     * Tabs a host app adds to this page, from a subclass.
+     * Tabs a host app adds to this page, from a subclass, each with its key in appSections().
      *
      * @return array<int, Tab>
      */
