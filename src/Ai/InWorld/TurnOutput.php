@@ -81,6 +81,7 @@ final class TurnOutput
             'status' => $line['status'] ?? null,
             'error' => $line['error'] ?? null,
             'system' => ($line['system'] ?? false) ?: null,
+            'subtask' => ($line['subtask'] ?? false) ?: null,
             'messages' => $line['messages'] ?? [],
         ], fn (mixed $value): bool => $value !== null && $value !== []);
 

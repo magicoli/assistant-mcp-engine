@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: the queued reply of a turn that started a background task carries `subtask: true`, for the connector's mark
 - feat: in a long turn, only the latest tool photos go to the model in full (4 to 7, the cut moving 4 at a time so the cached start holds); the older ones keep their mark, and show_image shows one again
 - fix: a long turn no longer keeps a copy of every request it sent (laravel/ai's raw step responses held their transfer stats, hence the whole conversation with its images, at each step)
 - feat: a queued in-world turn whose process holds more than `in_world.queued.memory_mb` (180) MB, resident, stops cleanly before its next request, with a system reply; the next turn of its conversation goes on from where it stopped

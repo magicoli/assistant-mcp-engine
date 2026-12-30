@@ -167,7 +167,8 @@ class RunInWorldTurn implements ShouldQueue
         // A failed turn's reply is PamCP's excuse, not the model's words: marked as such, and noted in the thread.
         $failed = $result['status'] === 'failed';
         TurnOutput::add($last, array_filter(['type' => 'reply', 'reply' => $result['reply'], 'status' => $failed ? 'failed' : 'ok',
-            'error' => $failed ? ($result['error'] ?? null) : null, 'system' => $failed ?: null], fn (mixed $value): bool => $value !== null), self::messageIds($batch));
+            'error' => $failed ? ($result['error'] ?? null) : null, 'system' => $failed ?: null,
+            'subtask' => ! $failed && ($result['subtask'] ?? false) ? true : null], fn (mixed $value): bool => $value !== null), self::messageIds($batch));
 
         if ($failed) {
             SystemNote::record($last, $result['reply']);

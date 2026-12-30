@@ -192,7 +192,8 @@ describe('a background task', function () {
 
         pushInWorld($avatar, $token, ['text' => 'Build me a bench.', 'id' => 'msg-1'])->assertStatus(202);
         $task = \Magicoli\AssistantMcpEngine\Models\AssistantTask::sole();
-        expect(collect(pushedLines())->pluck('reply')->all())->toBe(['Je lance la construction du banc, je te dis quand il est prêt.']);
+        expect(collect(pushedLines())->pluck('reply')->all())->toBe(['Je lance la construction du banc, je te dis quand il est prêt.'])
+            ->and(collect(pushedLines())->first()['subtask'] ?? null)->toBeTrue();
 
         // The task runs on its worker, and its end makes the avatar answer, with no new message from the person.
         (new \Magicoli\AssistantMcpEngine\Jobs\RunAssistantTask($task))->handle();
@@ -201,7 +202,8 @@ describe('a background task', function () {
             ->and($task->answersByItself())->toBeTrue()
             ->and(collect(pushedLines())->where('type', 'reply')->pluck('reply')->all())
             ->toBe(['Je lance la construction du banc, je te dis quand il est prêt.', 'Ton banc est prêt, au 120,130.'])
-            ->and(collect(pushedLines())->last()['messages'])->toBe(["task-{$task->id}"]);
+            ->and(collect(pushedLines())->last()['messages'])->toBe(["task-{$task->id}"])
+            ->and(collect(pushedLines())->last())->not->toHaveKey('subtask');
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Its report:')
             && str_contains($prompt->prompt, 'Bench built at 120,130'));
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench of 2 m at 120,130.'

@@ -115,7 +115,8 @@ contract, not sent today):
 `{"turn", "seq", "conversation", "channel", "type": "text"|"reply", "text", "reply", "status": "ok"|"failed",
 "error", "messages": [ids answered]}` (a failed reply's `error` holds the provider's own words, for the
 connector's logs only; `reply` is already the excuse to say, and `"system": true` marks a reply the model did
-not write, which the connector marks before it says it and the agent's thread notes), in order, from 1 per turn, tried again for ten minutes when the connector
+not write, which the connector marks before it says it and the agent's thread notes; `"subtask": true` marks the
+reply of a turn that started a background task), in order, from 1 per turn, tried again for ten minutes when the connector
 does not answer. The same `id` sent again gets the same turn. A message that comes while its
 conversation runs a turn is answered as soon as that turn ends, with the others that came meanwhile, in
 one reply. A `[route]` progress note is still answered in the request.

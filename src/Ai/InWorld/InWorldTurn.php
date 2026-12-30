@@ -200,7 +200,15 @@ class InWorldTurn
         $status = $clock->toolsClosed() ? 'late' : 'ok';
         Cache::put($this->answerKey($conversation, $message), ['reply' => $reply, 'status' => $status], now()->addMinutes(5));
 
-        return $this->result($reply, $status, $conversation, $clock);
+        // A turn that handed a job to a background task: its reply announces it, which the connector marks.
+        return [...$this->result($reply, $status, $conversation, $clock), ...(self::startedTask($response) ? ['subtask' => true] : [])];
+    }
+
+    /** One of the turn's tool calls started a background task (see StartTask). */
+    private static function startedTask(AgentResponse $response): bool
+    {
+        return collect($response->steps)->flatMap(fn ($step): array => $step->toolResults)
+            ->contains(fn ($result): bool => $result->name === 'start_task' && str_starts_with((string) $result->result, 'Task #'));
     }
 
     /** Where a turn's answer is kept a few minutes, for the same message sent again (see the connector's retry). */
