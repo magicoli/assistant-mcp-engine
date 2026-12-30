@@ -69,5 +69,7 @@ abstract class TestCase extends BaseTestCase
         $app['config']->set('database.default', 'testing');
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('assistant-mcp-engine.general_settings_class', GeneralSettings::class);
+        // The test process itself holds far more than a worker: only the test of that limit sets it.
+        $app['config']->set('assistant-mcp-engine.in_world.queued.memory_mb', 1_000_000);
     }
 }

@@ -38,10 +38,23 @@ final class TurnClock
         return ! $this->queued && $this->elapsed() >= config('assistant-mcp-engine.in_world.answer_by', 145);
     }
 
-    /** A queued turn holds more memory than 'in_world.queued.memory_mb': it stops before its next request. */
+    /** A queued turn's process holds more than 'in_world.queued.memory_mb': it stops before its next request. */
     public function tooBig(): bool
     {
-        return $this->queued && memory_get_usage(true) > (int) config('assistant-mcp-engine.in_world.queued.memory_mb', 160) * 1048576;
+        return $this->queued && self::processBytes() > (int) config('assistant-mcp-engine.in_world.queued.memory_mb', 180) * 1048576;
+    }
+
+    /**
+     * The memory the process holds (VmRSS): more than PHP's own count, which leaves out what the HTTP and TLS
+     * libraries allocate, and what the system has not taken back. PHP's count where /proc is not there.
+     */
+    public static function processBytes(): int
+    {
+        $status = @file_get_contents('/proc/self/status');
+
+        return $status !== false && preg_match('/^VmRSS:\s+(\d+)\s+kB/m', $status, $match)
+            ? (int) $match[1] * 1024
+            : memory_get_usage(true);
     }
 
     /** Seconds left before every request of the turn must have ended. */

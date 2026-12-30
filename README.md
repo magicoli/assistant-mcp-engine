@@ -124,7 +124,8 @@ The queued turns need their own worker, on several processes so a long turn neve
 wait (one avatar runs at most `IN_WORLD_PER_AVATAR`, 2, turns at once: keep it under the number of
 processes), on a connection whose `retry_after` is longer than the emergency stop:
 `php artisan queue:work <connection> --queue=in-world --timeout=3600` (`IN_WORLD_QUEUE_CONNECTION`,
-`IN_WORLD_QUEUE`, `IN_WORLD_QUEUED_TIMEOUT`). A stop lets a running turn end first (supervisor
+`IN_WORLD_QUEUE`, `IN_WORLD_QUEUED_TIMEOUT`), with `--max-jobs=1`: a long turn with photos takes the process
+to about 150 MB, which it gives back only when it restarts. A stop lets a running turn end first (supervisor
 `stopwaitsecs` of the same hour); `php artisan assistant:in-world-recover` starts again the messages a
 dead worker left waiting.
 
