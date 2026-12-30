@@ -261,17 +261,20 @@ class EditAssistantProfile extends EditTenantProfile
             ])
             ->schema([
                 Select::make('use')
+                    ->label(__('assistants.models.use'))
                     ->options(fn (Get $get): array => $this->uses($get('../../experts') ?? []))
                     ->required()
                     ->selectablePlaceholder(false)
                     ->native(false),
                 Select::make('scope')
+                    ->label(__('assistants.models.scope'))
                     ->options(ModelScope::class)
                     ->default(ModelScope::All->value)
                     ->required()
                     ->selectablePlaceholder(false)
                     ->native(false),
                 Select::make('provider')
+                    ->label(__('common.ai_provider'))
                     // A row's provider that lost its key still shows by name, and asks for another.
                     ->options(fn (?string $state): array => [
                         ...$this->usableProviders(),
@@ -287,6 +290,7 @@ class EditAssistantProfile extends EditTenantProfile
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('option_id', null)),
                 Select::make('option_id')
+                    ->label(__('common.model'))
                     ->options(fn (Get $get): array => AssistantAiModelOption::availableForAssistants()->get()
                         ->where('provider', $get('provider'))
                         ->mapWithKeys(fn (AssistantAiModelOption $option): array => [$option->id => $option->label ?: $option->model])
@@ -296,6 +300,7 @@ class EditAssistantProfile extends EditTenantProfile
                     ->selectablePlaceholder(false)
                     ->native(false),
                 TextInput::make('input_limit')
+                    ->label(__('assistants.models.input_limit'))
                     ->integer()
                     ->minValue(1000)
                     ->placeholder(__('assistants.models.limit_default'))
@@ -303,6 +308,7 @@ class EditAssistantProfile extends EditTenantProfile
                     // A blank limit is no key at all: the row keeps its default.
                     ->dehydrated(fn (?string $state): bool => filled($state)),
                 TextInput::make('output_limit')
+                    ->label(__('assistants.models.output_limit'))
                     ->integer()
                     ->minValue(256)
                     ->placeholder(__('assistants.models.limit_default'))
@@ -310,6 +316,7 @@ class EditAssistantProfile extends EditTenantProfile
                     // A blank limit is no key at all: the row keeps its default.
                     ->dehydrated(fn (?string $state): bool => filled($state)),
                 Select::make('reasoning_effort')
+                    ->label(__('assistants.models.reasoning_effort'))
                     ->options(['low' => 'low', 'medium' => 'medium', 'high' => 'high'])
                     ->placeholder(__('assistants.models.limit_default'))
                     ->dehydrated(fn (?string $state): bool => filled($state)),
@@ -447,8 +454,8 @@ class EditAssistantProfile extends EditTenantProfile
                 TableColumn::make(__('assistants.models.expert_description')),
             ])
             ->schema([
-                TextInput::make('name')->required()->maxLength(40),
-                TextInput::make('description')->required()->maxLength(300),
+                TextInput::make('name')->label(__('assistants.models.expert_name'))->required()->maxLength(40),
+                TextInput::make('description')->label(__('assistants.models.expert_description'))->required()->maxLength(300),
                 Hidden::make('key')->dehydrateStateUsing(fn (?string $state, Get $get): string => $state ?: Str::slug((string) $get('name'))),
             ])
             ->defaultItems(0)
