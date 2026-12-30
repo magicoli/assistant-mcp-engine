@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: in-world, the avatar answers in the language of the message it answers, even after a conversation in another one, and in its owner's only when the message shows none; a background task and the reply that ends it speak the language of the request (its words go with the task)
 - feat: a background task whose process holds more than `tasks.memory_mb` (180) MB stops cleanly, as failed, with a plain reason; a visitor whose in-world turn grew too big hears a neutral line, never why
 - feat: the queued reply of a turn that started a background task carries `subtask: true`, for the connector's mark
 - feat: in a long turn, only the latest tool photos go to the model in full (4 to 7, the cut moving 4 at a time so the cached start holds); the older ones keep their mark, and show_image shows one again

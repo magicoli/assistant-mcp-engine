@@ -142,6 +142,7 @@ class RunAssistantTask implements ShouldQueue
             text: strtr(config('prompts.task_ended'), [
                 ':id' => $task->id, ':kind' => $task->kind ?? 'general', ':requester' => $requester['name'] ?? '',
                 ':status' => $task->status, ':report' => $task->report,
+                ':language_sentence' => filled($requester['words'] ?? null) ? strtr(config('prompts.task_ended_language'), [':words' => $requester['words']]) : '',
             ]),
             fromHandler: (bool) ($requester['handler'] ?? $task->holder instanceof AssistantChat),
             fromMember: (bool) ($requester['member'] ?? false),

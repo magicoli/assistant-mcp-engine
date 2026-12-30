@@ -2,6 +2,7 @@
 
 namespace Magicoli\AssistantMcpEngine\Ai\Agents;
 
+use Illuminate\Support\Str;
 use Filament\Facades\Filament;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Attributes\CacheInstructions;
@@ -402,7 +403,9 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
                 : $message->avatar->conversations()->firstOrCreate(['key' => $message->key]);
             $start = new StartTask($assistant, $message->avatar,
                 ['name' => $message->senderName, 'id' => $message->senderId, 'channel' => $message->channel, 'key' => $message->key,
-                    'handler' => $message->fromHandler, 'member' => $message->fromMember], $holder);
+                    'handler' => $message->fromHandler, 'member' => $message->fromMember,
+                    // Their own words, for the language the task and its end speak.
+                    'words' => $message->note ? null : Str::limit($message->text, 300)], $holder);
         } else {
             $start = new StartTask($assistant, $assistant->avatars()->where('enabled', true)->orderBy('id')->first(),
                 ['name' => $user?->name, 'id' => null, 'channel' => 'chat', 'key' => null], $user ? AssistantChat::between($user, $assistant) : null);

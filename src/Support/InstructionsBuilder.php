@@ -53,6 +53,7 @@ class InstructionsBuilder
             ':owner' => $assistant?->owner?->name ?? $user?->name ?? '',
             ':channel_sentence' => config("prompts.in_world_channels.{$message->channel}", ''),
             ':announce_sentence' => config('prompts.in_world_announce.'.($message->announces ? 'text' : 'tool'), ''),
+            ':owner_language' => self::ownerLanguage($assistant, $user),
         ]);
 
         if ($message->fromVisitor()) {
@@ -142,6 +143,11 @@ class InstructionsBuilder
             config('prompts.in_world_acting'),
             $task->avatar ? config('prompts.in_world_rules') : '',
             $task->avatar ? config('prompts.in_world_looking') : '',
+            filled($requester['words'] ?? null) ? strtr(config('prompts.task_language'), [
+                ':requester' => $requester['name'] ?? '',
+                ':words' => $requester['words'],
+                ':owner_language' => self::ownerLanguage($assistant, $user),
+            ]) : '',
             strtr(config('prompts.task'), [
                 ':requester' => $requester['name'] ?? ($user?->name ?? ''),
                 ':contact_sentence' => strtr($task->answersByItself()
@@ -162,6 +168,14 @@ class InstructionsBuilder
      * "Monday 14 December 2026, between 23:00 and 24:00 (America/Guadeloupe, UTC-4)".
      * Hour, not minute: the instructions stay the same through the hour, and so does their prompt cache.
      */
+    /** The owner's language, in English, for the model: the language to use when a message shows none. */
+    public static function ownerLanguage(?Assistant $assistant, ?AssistantUser $user = null): string
+    {
+        $locale = $assistant?->owner?->locale ?: $user?->locale ?: app()->getLocale();
+
+        return Locale::getDisplayLanguage($locale, 'en') ?: $locale;
+    }
+
     private static function now(?Assistant $assistant, ?AssistantUser $user): string
     {
         $timezone = settings('timezone', config('app.timezone'), $user, $assistant);

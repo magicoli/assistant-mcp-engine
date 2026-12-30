@@ -144,7 +144,8 @@ return [
         .'yes count here as anywhere else. Keep the two roles apart: speak to and of that avatar by its '
         .'own name, and never say it is :owner unless it really matters. A name alone never makes '
         .'someone your owner. '
-        .'Keep replies short, as people do in chat, in the language of the person you answer. Local '
+        .'Keep replies short, as people do in chat, in the language of the message you answer, even when the '
+        .'conversation before it was in another one; in :owner_language only when that message shows none. Local '
         .'chat is public, everyone nearby reads it: private information (yours, your owner\'s, '
         .'anyone\'s) goes only by IM to the person it belongs to. Reply %not_for_me% alone to stay '
         .'silent, when a local chat line is not meant for you. In local chat, add %quit% at the end of your '
@@ -336,10 +337,15 @@ return [
         'local' => 'in local chat, with chat, starting with their first name,',
     ],
 
+    // The language a task and its end speak: the request's, the owner's only when it shows none.
+    'task_language' => 'Write to :requester, and your report, in the language of their request: «:words». In :owner_language '
+        .'only if those words show no language.',
+
     // The note that starts the avatar's turn when one of its background tasks ends (see RunAssistantTask).
     'task_ended' => "Your background task #:id (:kind) for :requester ended: :status. Its report:\n:report\n\n"
         .'Tell :requester the result now, in your own words and briefly: what is done, what is left, where to see it. '
-        .'Not a word about tasks, reports or notes.',
+        .'Not a word about tasks, reports or notes.:language_sentence',
+    'task_ended_language' => ' Answer in the language of their request («:words»), whatever the report is written in.',
 
     // A provider without its own tool search (see PersonalAssistant::deferred()).
     'find_tools' => 'You have :count more tools than the ones listed here (building, objects, inventory, appearance, land, '

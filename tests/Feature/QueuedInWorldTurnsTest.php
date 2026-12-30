@@ -208,6 +208,25 @@ describe('a background task', function () {
             && str_contains($prompt->prompt, 'Bench built at 120,130'));
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench of 2 m at 120,130.'
             && str_contains((string) $prompt->agent->instructions(), 'your report reaches them by itself'));
+        // In the language of the request, whatever the owner's: the task and the reply that ends it.
+        expect($task->requester['words'])->toBe('Build me a bench.');
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench of 2 m at 120,130.'
+            && str_contains((string) $prompt->agent->instructions(), 'in the language of their request: «Build me a bench.»'));
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Its report:')
+            && str_contains($prompt->prompt, 'Answer in the language of their request («Build me a bench.»)'));
+    });
+});
+
+describe('the language', function () {
+    test('an in-world reply speaks the message\'s language, the owner\'s only when it shows none', function () {
+        [$avatar, $token] = pushAvatar();
+        $avatar->assistant->owner->update(['locale' => 'fr']);
+        PersonalAssistant::fake(['Hi!']);
+
+        pushInWorld($avatar, $token, ['text' => 'Hello, can you hear me?'])->assertStatus(202);
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains((string) $prompt->agent->instructions(),
+            'in the language of the message you answer, even when the conversation before it was in another one; in French only when that message shows none'));
     });
 });
 
