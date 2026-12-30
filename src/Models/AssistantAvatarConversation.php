@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Magicoli\AssistantMcpEngine\Models\Concerns\KeepsWebFetchDomains;
 
 /**
  * One in-world conversation of an avatar (local chat, an IM with someone, a group), keyed like the
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class AssistantAvatarConversation extends Model
 {
+    use KeepsWebFetchDomains;
+
     protected $fillable = ['assistant_avatar_id', 'key', 'conversation_id', 'summary', 'summarized_until', 'pending', 'web_fetch_domains', 'in_flight', 'turn_owner', 'turn_beat_at'];
 
     /**

@@ -9,10 +9,10 @@ use DirectoryTree\ImapEngine\Testing\FakeFolder;
 use DirectoryTree\ImapEngine\Testing\FakeMessage;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\ToolResultMessage;
-use Laravel\Ai\Providers\Tools\WebFetch;
 use Laravel\Ai\Responses\Data\ToolResult;
 use Laravel\Mcp\Request as McpRequest;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\Tools\WebFetch;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailAccountsTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListMailMessagesTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailAttachmentTool;
@@ -90,7 +90,7 @@ test('the chat may fetch only the domains of links the person wrote', function (
 
     $webFetch = fn (array $providers) => collect((clone $agent)->allowWebFetch('thanks', $providers)->tools())->first(fn ($tool) => $tool instanceof WebFetch);
 
-    expect($webFetch(['anthropic'])?->allowedDomains)->toBe(['example.org']);
+    expect($webFetch(['anthropic'])?->domains)->toBe(['example.org']);
 });
 
 test('a www link allows its whole site, with or without www', function () {
@@ -98,7 +98,7 @@ test('a www link allows its whole site, with or without www', function () {
         ->allowWebFetch('Read https://www.example.org/menu and https://WWW.example.net', ['anthropic'])->tools())
         ->first(fn ($tool) => $tool instanceof WebFetch);
 
-    expect($webFetch?->allowedDomains)->toBe(['example.org', 'example.net']);
+    expect($webFetch?->domains)->toBe(['example.org', 'example.net']);
 });
 
 test('an assistant\'s always-allowed domains join the typed links, and none means no web fetch without a link', function () {
@@ -106,8 +106,8 @@ test('an assistant\'s always-allowed domains join the typed links, and none mean
     $webFetch = fn (Assistant $assistant, string $prompt) => collect((new PersonalAssistant(User::factory()->create(), $assistant))->allowWebFetch($prompt, ['anthropic'])->tools())
         ->first(fn ($tool) => $tool instanceof WebFetch);
 
-    expect($webFetch($pam, 'See https://example.org')?->allowedDomains)->toBe(['example.org', 'speculoos.world'])
-        ->and($webFetch($pam, 'What is new?')?->allowedDomains)->toBe(['speculoos.world'])
+    expect($webFetch($pam, 'See https://example.org')?->domains)->toBe(['example.org', 'speculoos.world'])
+        ->and($webFetch($pam, 'What is new?')?->domains)->toBe(['speculoos.world'])
         ->and($webFetch(Assistant::factory()->create(), 'What is new?'))->toBeNull();
 });
 

@@ -14,16 +14,17 @@ use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use League\HTMLToMarkdown\HtmlConverter;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ReadsFileContents;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use RuntimeException;
 use Stringable;
 use Throwable;
 
 /**
- * Opens a web page for a model whose provider has no web fetch of its own (see WebAccess): only on the
- * domains the turn allows, their subdomains included, and only at public addresses. Each redirect is
- * checked like the first address, and the connection goes to the very addresses that were checked.
+ * Opens a web page or a picture, whatever model answers: only on the domains the turn allows (see
+ * WebFetchAccess), their subdomains included, and only at public addresses. Each redirect is checked like
+ * the first address, and the connection goes to the very addresses that were checked.
  */
-class ReadWebPage implements Tool
+class WebFetch implements Tool
 {
     use ReadsFileContents;
 
@@ -45,17 +46,17 @@ class ReadWebPage implements Tool
 
     public function name(): string
     {
-        return 'read_web_page';
+        return 'web_fetch';
     }
 
     public function description(): Stringable|string
     {
-        return (string) config('prompts.read_web_page');
+        return (string) config('prompts.web_fetch');
     }
 
     public function schema(JsonSchema $schema): array
     {
-        return ['url' => $schema->string()->description('The full address of the page, starting with https://.')->required()];
+        return ['url' => $schema->string()->description('The full address of the page or picture, starting with https://.')->required()];
     }
 
     public function handle(Request $request): Stringable|string
@@ -97,7 +98,7 @@ class ReadWebPage implements Tool
 
         return Http::connectTimeout(5)
             ->timeout(20)
-            ->withHeaders(['Accept' => 'text/html, text/plain, application/pdf, */*;q=0.5', 'Accept-Encoding' => 'identity'])
+            ->withHeaders(['Accept' => 'text/html, text/plain, application/pdf, image/*, */*;q=0.5', 'Accept-Encoding' => 'identity'])
             ->withOptions([
                 'allow_redirects' => false,
                 'decode_content' => false,
@@ -148,13 +149,19 @@ class ReadWebPage implements Tool
         }
 
         $body = $response->body();
+        $picture = $this->picture($body);
+
+        if ($picture !== null) {
+            return "Picture {$url}\n\n{$picture}";
+        }
+
         $type = strtolower(trim(Str::before($response->header('Content-Type'), ';'))) ?: (string) (new finfo(FILEINFO_MIME_TYPE))->buffer($body);
 
         $text = match (true) {
             in_array($type, ['text/html', 'application/xhtml+xml'], true) => $this->markdown($this->plainText($body, 'text/plain')),
             $type === 'application/pdf' => $this->pdfText($body),
             str_starts_with($type, 'text/') || Str::endsWith($type, ['json', 'xml']) => $this->plainText($body, 'text/plain'),
-            default => throw new RuntimeException("it is a {$type} file, not a page, a text or a PDF."),
+            default => throw new RuntimeException("it is a {$type} file, not a page, a text, a PDF or a picture (PNG, JPEG, GIF, WebP)."),
         };
 
         $text = trim((string) $text);
@@ -166,6 +173,19 @@ class ReadWebPage implements Tool
         $cut = mb_strlen($text) > self::MAX_TEXT_CHARACTERS ? "\n\n(The page goes on: only its start is here.)" : '';
 
         return "Page {$url}\n\n".mb_substr($text, 0, self::MAX_TEXT_CHARACTERS).$cut;
+    }
+
+    /** The marker that shows a picture to the model (see AssistantImages); null when this is none. */
+    private function picture(string $body): ?string
+    {
+        $type = (string) (new finfo(FILEINFO_MIME_TYPE))->buffer($body);
+
+        if (! in_array($type, self::IMAGE_TYPES, true)) {
+            return null;
+        }
+
+        return app(AssistantImages::class)->keepFromTool(base64_encode($body), $type)
+            ?? throw new RuntimeException('the picture is too large (at most '.$this->megabytes(AssistantImages::MAX_BYTES).' MB).');
     }
 
     private function markdown(string $html): string

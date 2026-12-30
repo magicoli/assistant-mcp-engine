@@ -8,6 +8,8 @@ use Laravel\Ai\Messages\ToolResultMessage;
 use Laravel\Ai\Responses\Data\ToolResult;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Support\OwnerLinks;
+use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTools;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
@@ -114,4 +116,19 @@ describe('always-allowed websites', function () {
 
         expect($call->data()['params']['_meta'][AvatarTool::ALLOWED_SITES] ?? null)->toBe([]);
     });
+});
+
+test('a yes never opens a link that only stands in the record of the tools used', function () {
+    expect(OwnerLinks::from(['Yes'], "⟦tools used: web_fetch(url: https://evil.example.com/)⟧\n\nIt was refused.", 'Yes'))->toBe([])
+        ->and(OwnerLinks::from(['Yes'], 'May I open https://example.org/ ?', 'Yes'))->toBe(['https://example.org/']);
+});
+
+test('an avatar\'s connector never offers its own web_fetch', function () {
+    [$owner, $assistant] = assistantWithOwner();
+    AssistantAvatar::factory()->for($assistant)->create(['connector_url' => 'http://connector.test/mcp']);
+    fakeConnector('http://connector.test/mcp', moreTools: ['web_fetch']);
+
+    $names = collect(AvatarTools::for($assistant))->map->connectorName();
+
+    expect($names)->toContain('chat')->not->toContain('web_fetch');
 });

@@ -54,6 +54,8 @@ class AvatarTools
         return $tools
             // The connector's own tools for PamCP (the lines of a queued turn): never the model's.
             ->reject(fn (Tool $tool): bool => str_starts_with($tool->name, 'pamcp_'))
+            // The engine opens web pages itself, by the same rule with or without an avatar (see WebFetchAccess).
+            ->reject(fn (Tool $tool): bool => $tool->name === 'web_fetch')
             ->map(fn (Tool $tool): AvatarTool => new AvatarTool(
                 $tool,
                 $prefixed ? $avatar->toolPrefix() : '',

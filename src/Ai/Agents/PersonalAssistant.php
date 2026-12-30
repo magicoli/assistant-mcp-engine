@@ -24,17 +24,16 @@ use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Providers\Tools\ToolSearch;
-use Laravel\Ai\Providers\Tools\WebFetch;
 use Laravel\Ai\Providers\Tools\WebSearch;
 use Laravel\Ai\Streaming\Events\ProviderToolEvent;
 use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\ShowToolImages;
-use Magicoli\AssistantMcpEngine\Ai\Middleware\WebAccess;
-use Magicoli\AssistantMcpEngine\Ai\Tools\ReadWebPage;
+use Magicoli\AssistantMcpEngine\Ai\Middleware\WebSearchAccess;
 use Magicoli\AssistantMcpEngine\Ai\Tools\SearchWeb;
 use Magicoli\AssistantMcpEngine\Ai\Tools\ShowImage;
+use Magicoli\AssistantMcpEngine\Ai\Tools\WebFetch;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\CancelTask;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\ListTasks;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\StartTask;
@@ -190,7 +189,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     /** @return list<object> */
     public function middleware(): array
     {
-        return [new ShowToolImages, new WebAccess];
+        return [new ShowToolImages, new WebSearchAccess];
     }
 
     /** The turn arrives through Nextcloud Talk, read on a phone. */
@@ -234,8 +233,14 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         $assistant = $this->chatAssistant ?? Filament::getTenant();
         $user = $this->chatUser ?? auth()->user();
         $this->ownerLinks = $user && $assistant?->isOwnedBy($user) ? $links : [];
+        $domains = WebFetchAccess::domains($links);
 
-        return $this->allowWebFetchOn(WebFetchAccess::domains($links), $providers);
+        // The owner's links also count for their avatar in-world and for background tasks.
+        if ($this->ownerLinks !== []) {
+            AssistantChat::between($user, $assistant)->keepWebFetchDomains($domains);
+        }
+
+        return $this->allowWebFetchOn($domains, $providers);
     }
 
     /**
@@ -308,7 +313,6 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             return $this->visitorTools($assistant);
         }
 
-        $avatarTools = AvatarTools::for($assistant, $this->ownerLinks);
         $searches = $assistant?->option('ai.web_search') ? (int) config('assistant-mcp-engine.web_search.max_per_turn', 5) : 0;
 
         return collect(
@@ -319,12 +323,10 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         )
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
             ->values()
-            ->merge($this->deferred([...$avatarTools, ...McpServerTools::for($assistant)]))
+            ->merge($this->deferred([...AvatarTools::for($assistant, $this->ownerLinks), ...McpServerTools::for($assistant)]))
             ->merge($this->taskTools($assistant))
             ->push($this->inWorld || $this->task ? new ShowImage : null)
-            ->merge(WebFetchAccess::tools($this->webFetchDomains))
-            // An avatar's connector opens pages by itself: one way is enough.
-            ->reject(fn (mixed $tool): bool => $tool instanceof ReadWebPage && collect($avatarTools)->contains(fn (AvatarTool $avatarTool): bool => $avatarTool->connectorName() === 'web_fetch'))
+            ->push(WebFetchAccess::tool($this->webFetchDomains, $this->task ? WebFetchAccess::MAX_FETCHES_PER_TASK : WebFetchAccess::MAX_FETCHES_PER_TURN))
             ->merge($searches > 0 ? [new WebSearch($searches), new SearchWeb($searches)] : [])
             ->filter()
             ->values()
@@ -372,7 +374,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
      * fetch on the assistant's always-allowed sites. Nothing of the owner's: no memories, mail, files,
      * skills or external servers.
      *
-     * @return list<AvatarTool|WebFetch|ReadWebPage>
+     * @return list<AvatarTool|WebFetch>
      */
     protected function visitorTools(?Assistant $assistant): array
     {
@@ -380,7 +382,8 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
         return collect(AvatarTools::for($assistant))
             ->filter(fn (AvatarTool $tool): bool => in_array($tool->connectorName(), $allowed, true))
-            ->merge(WebFetchAccess::tools($this->webFetchDomains))
+            ->push(WebFetchAccess::tool($this->webFetchDomains))
+            ->filter()
             ->values()
             ->all();
     }

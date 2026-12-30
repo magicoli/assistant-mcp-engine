@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Concerns\HasConversations;
 use Laravel\Ai\Contracts\ConversationStore;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
+use Magicoli\AssistantMcpEngine\Models\Concerns\KeepsWebFetchDomains;
 
 /**
  * One user talking with one assistant: the participant their chat conversations are stored under, so
@@ -17,9 +18,15 @@ use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
  */
 class AssistantChat extends Model
 {
-    use HasConversations;
+    use HasConversations, KeepsWebFetchDomains;
 
-    protected $fillable = ['user_id', 'assistant_id', 'main_conversation_id', 'summary', 'summarized_until'];
+    protected $fillable = ['user_id', 'assistant_id', 'main_conversation_id', 'summary', 'summarized_until', 'web_fetch_domains'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['web_fetch_domains' => 'array'];
+    }
 
     public static function between(AssistantUser $user, Assistant $assistant): self
     {

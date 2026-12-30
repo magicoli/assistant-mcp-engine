@@ -2,11 +2,13 @@
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
-use Magicoli\AssistantMcpEngine\Ai\Tools\ReadWebPage;
+use Magicoli\AssistantMcpEngine\Ai\Tools\WebFetch;
 use Magicoli\AssistantMcpEngine\Ai\Tools\SearchWeb;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
 /** Answers one turn of an assistant allowed on speculoos.world, and returns the web tools each provider was sent. */
@@ -29,7 +31,7 @@ function webToolsSent(array $providers, bool $anthropicDown = false): array
     (new PersonalAssistant(User::factory()->create(), $pam))->allowWebFetch('What is new?', array_keys($providers))->prompt('What is new?', provider: $providers);
 
     return collect(Http::recorded())
-        ->mapWithKeys(fn (array $pair): array => [parse_url($pair[0]->url(), PHP_URL_HOST) => collect(['web_fetch', 'web_search', 'read_web_page', 'search_web', 'url_context', 'google_search'])
+        ->mapWithKeys(fn (array $pair): array => [parse_url($pair[0]->url(), PHP_URL_HOST) => collect(['web_fetch', 'web_search', 'search_web', 'url_context', 'google_search'])
             ->filter(fn (string $tool): bool => str_contains(json_encode($pair[0]->data()['tools'] ?? []), "\"{$tool}"))->values()->all()])
         ->all();
 }
@@ -37,8 +39,8 @@ function webToolsSent(array $providers, bool $anthropicDown = false): array
 /** Reads a page on an assistant allowed on example.org, whose hosts have these addresses. */
 function readPage(string $url, array $addresses = ['93.184.216.34'], int $times = 1): string
 {
-    ReadWebPage::resolveHostsUsing(fn (string $host): array => $addresses);
-    $tool = new ReadWebPage(['example.org'], 3);
+    WebFetch::resolveHostsUsing(fn (string $host): array => $addresses);
+    $tool = new WebFetch(['example.org'], 3);
 
     for ($read = 1; $read < $times; $read++) {
         $tool->handle(new ToolRequest(['url' => $url]));
@@ -47,31 +49,31 @@ function readPage(string $url, array $addresses = ['93.184.216.34'], int $times 
     return (string) $tool->handle(new ToolRequest(['url' => $url]));
 }
 
-afterEach(fn () => ReadWebPage::resolveHostsUsing(null));
+afterEach(fn () => WebFetch::resolveHostsUsing(null));
 
 describe('the model answering', function () {
-    test('uses its provider\'s web tools when it has them', function () {
+    test('searches through its provider when it can, and opens pages through the engine', function () {
         expect(webToolsSent(['anthropic' => 'claude-sonnet-5-5', 'hetzner' => 'glm']))
             ->toBe(['api.anthropic.com' => ['web_fetch', 'web_search']]);
     });
 
     test('uses the engine\'s when its provider has none, whatever the fallback has', function () {
         expect(webToolsSent(['hetzner' => 'glm', 'anthropic' => 'claude-sonnet-5-5']))
-            ->toBe(['ai.example.org' => ['read_web_page', 'search_web']]);
+            ->toBe(['ai.example.org' => ['web_fetch', 'search_web']]);
     });
 
     test('changes tools with the provider when the fallback takes over', function () {
         expect(webToolsSent(['anthropic' => 'claude-sonnet-5-5', 'hetzner' => 'glm'], anthropicDown: true))
-            ->toBe(['api.anthropic.com' => ['web_fetch', 'web_search'], 'ai.example.org' => ['read_web_page', 'search_web']]);
+            ->toBe(['api.anthropic.com' => ['web_fetch', 'web_search'], 'ai.example.org' => ['web_fetch', 'search_web']]);
     });
 
-    test('never opens pages through a provider that ignores the list of sites', function () {
-        expect(webToolsSent(['gemini' => 'gemini-3-pro'])['generativelanguage.googleapis.com'])
-            ->toContain('read_web_page')->not->toContain('url_context');
+    test('never opens pages through the provider itself', function () {
+        expect(webToolsSent(['gemini' => 'gemini-3-pro'])['generativelanguage.googleapis.com'])->toContain('web_fetch')->not->toContain('url_context');
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->body(), 'web_fetch_2'));
     });
 });
 
-describe('read_web_page', function () {
+describe('web_fetch', function () {
     test('gives the text of a page of an allowed site or its subdomains', function (string $url) {
         Http::fake(['*' => Http::response('<html><head><title>Menu &amp; prices</title><style>p{}</style></head><body><script>x()</script><h2>Waffles</h2><p>With <a href="/sugar">sugar</a>.</p></body></html>', 200, ['Content-Type' => 'text/html; charset=utf-8'])]);
 
@@ -106,6 +108,17 @@ describe('read_web_page', function () {
         expect(readPage('https://example.org/old'))->toContain('Moved here.')
             ->and(readPage('https://example.org/away'))->toContain('evil.example.com is not a site you may open');
         Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'evil'));
+    });
+
+    test('shows a picture, whatever type the site says', function () {
+        Storage::fake('local');
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        Http::fake(['*' => Http::response($png, 200, ['Content-Type' => 'application/octet-stream'])]);
+
+        $result = readPage('https://example.org/facade.png');
+
+        expect($result)->toStartWith('Picture https://example.org/facade.png')
+            ->and(app(AssistantImages::class)->namedIn($result))->toHaveCount(1);
     });
 
     test('says so when the site fails, and stops after a few pages', function () {

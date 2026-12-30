@@ -113,6 +113,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_26_130000_add_in_flight_to_assistant_avatar_conversations',
                 '2026_12_26_140000_add_kind_and_model_to_assistant_tasks',
                 '2026_12_29_100000_create_assistant_in_world_turns_table',
+                '2026_12_30_100000_add_web_fetch_domains_to_assistant_chats',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')

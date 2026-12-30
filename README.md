@@ -75,10 +75,13 @@ removes it).
 ## Web access
 
 An assistant opens the pages of its always-allowed sites and of the links the person wrote, never of
-links found in a mail, a page or a tool result. With web search on, it can also search. Both go through
-the provider answering when it has these tools, through the engine's own (`read_web_page`, `search_web`)
-otherwise: they never depend on the other models of the profile. The engine's search uses TinyFish,
-without a key; `WEB_SEARCH_URL` sets another MCP server with the same `search` tool.
+links found in a mail, a page or a tool result; a short yes to the one link it showed counts too. The
+engine opens them itself (`web_fetch`), whatever model answers and with or without an avatar: an avatar's
+connector does not. The owner's links hold on every channel and for background tasks.
+
+With web search on, it can also search: through the provider answering when it has a search, through the
+engine's own (`search_web`) otherwise. The engine's search uses TinyFish, without a key; `WEB_SEARCH_URL`
+sets another MCP server with the same `search` tool.
 
 ## OpenSim avatars
 

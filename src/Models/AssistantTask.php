@@ -67,6 +67,19 @@ class AssistantTask extends Model
                 ->exists();
     }
 
+    /**
+     * Domains of the links given where the task was asked, and by the owner on any channel when they asked.
+     *
+     * @return list<string>
+     */
+    public function webFetchDomains(): array
+    {
+        $owner = ($this->requester['handler'] ?? false) ? $this->assistant->owner : null;
+        $chat = $owner ? AssistantChat::between($owner, $this->assistant) : null;
+
+        return array_values(array_unique([...($this->holder?->web_fetch_domains ?? []), ...($chat?->web_fetch_domains ?? [])]));
+    }
+
     public function scopeOpen(Builder $query): void
     {
         $query->whereIn('status', [self::QUEUED, self::RUNNING]);

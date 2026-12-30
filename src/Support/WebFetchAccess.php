@@ -2,20 +2,19 @@
 
 namespace Magicoli\AssistantMcpEngine\Support;
 
-use Laravel\Ai\Providers\Tools\WebFetch;
-use Magicoli\AssistantMcpEngine\Ai\Tools\ReadWebPage;
+use Magicoli\AssistantMcpEngine\Ai\Tools\WebFetch;
 
 /**
- * The web pages a turn may open: only on the domains of links the person wrote themselves and on the
- * assistant's always-allowed ones, a few per turn. The provider opens them when it honours that list,
- * the engine's own tool (ReadWebPage) otherwise.
+ * The web pages a turn may open: only on the domains of links the person gave and on the assistant's
+ * always-allowed ones, a few per turn. The engine opens them itself, whatever model answers and with or
+ * without an avatar, so one rule holds everywhere.
  */
 final class WebFetchAccess
 {
-    /** Drivers whose web fetch honours allowed_domains; Gemini's URL context takes no list. */
-    private const DRIVERS = ['anthropic', 'openrouter'];
-
     public const MAX_FETCHES_PER_TURN = 3;
+
+    /** A background task works longer than a turn. */
+    public const MAX_FETCHES_PER_TASK = 20;
 
     /**
      * Lowercase host names of the http(s) links in these texts, IP addresses left out. A leading
@@ -40,23 +39,12 @@ final class WebFetchAccess
     }
 
     /**
-     * The web fetch tools for these domains: the provider's own and the engine's. The WebAccess
-     * middleware keeps the one that suits the provider answering.
+     * The web fetch tool for these domains, null when there is none to allow.
      *
      * @param  list<string>  $domains
-     * @return list<WebFetch|ReadWebPage>
      */
-    public static function tools(array $domains): array
+    public static function tool(array $domains, int $max = self::MAX_FETCHES_PER_TURN): ?WebFetch
     {
-        return $domains === [] ? [] : [
-            new WebFetch(self::MAX_FETCHES_PER_TURN, $domains),
-            new ReadWebPage($domains, self::MAX_FETCHES_PER_TURN),
-        ];
-    }
-
-    /** This provider has a web fetch of its own that honours the list of domains. */
-    public static function native(string $provider): bool
-    {
-        return in_array(config("ai.providers.{$provider}.driver", $provider), self::DRIVERS, true);
+        return $domains === [] ? null : new WebFetch($domains, $max);
     }
 }

@@ -2,6 +2,8 @@
 
 namespace Magicoli\AssistantMcpEngine\Support;
 
+use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
+
 /**
  * The web addresses an assistant's owner gave in a conversation: those written in his own messages, and
  * the one link the assistant showed him when his next message is a short yes. A connector opens them
@@ -29,7 +31,8 @@ final class OwnerLinks
      */
     public static function from(iterable $ownTexts, ?string $lastAssistantText, string $answer): array
     {
-        $shown = self::urls([$lastAssistantText]);
+        // The record of the tools it used is no word of the assistant: a link in it was never shown.
+        $shown = self::urls([ToolRecord::strip((string) $lastAssistantText)]);
         $approved = count($shown) === 1 && self::isYes($answer) ? $shown : [];
 
         return array_values(array_unique([...self::urls($ownTexts), ...$approved]));

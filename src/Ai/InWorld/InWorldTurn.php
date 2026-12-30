@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Laravel\Ai\Contracts\ConversationStore;
+use Laravel\Ai\Messages\Message;
+use Laravel\Ai\Messages\MessageRole;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
@@ -25,6 +28,7 @@ use Magicoli\AssistantMcpEngine\Support\Ai\ProviderFailures;
 use Magicoli\AssistantMcpEngine\Support\Ai\ProviderOutage;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
+use Magicoli\AssistantMcpEngine\Support\OwnerLinks;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Throwable;
 
@@ -136,9 +140,11 @@ class InWorldTurn
         // A title per in-world conversation is never shown, and would cost one more model call.
         config(['ai.conversations.generate_title' => false]);
 
+        $ownerDomains = $message->fromHandler && $owner ? AssistantChat::between($owner, $assistant)->web_fetch_domains ?? [] : [];
+
         $agent = (new PersonalAssistant($owner, $assistant, $message, $holder->summary, $holder->summarized_until))
             ->withRowLimits($limits)
-            ->allowWebFetchOn($conversation->web_fetch_domains ?? [], array_keys($providers));
+            ->allowWebFetchOn([...($conversation->web_fetch_domains ?? []), ...$ownerDomains], array_keys($providers));
 
         if ($thread) {
             $agent->inMainThread();
@@ -281,19 +287,27 @@ class InWorldTurn
         $this->hold($conversation, $message, $held);
     }
 
-    /** Keeps the domains of the links the handler wrote, for this turn and the next ones. */
+    /**
+     * Keeps the domains of the links the handler wrote, and of the one link the assistant showed when they
+     * answer a short yes: for this turn and the next ones, on every channel.
+     */
     private function noteHandlerLinks(AssistantAvatarConversation $conversation, InWorldMessage $message): void
     {
-        $domains = $message->fromHandler ? WebFetchAccess::domains([$message->text]) : [];
-
-        if ($domains === []) {
+        if (! $message->fromHandler) {
             return;
         }
 
-        DB::transaction(function () use ($conversation, $domains): void {
-            $row = AssistantAvatarConversation::query()->lockForUpdate()->find($conversation->getKey());
-            $row->update(['web_fetch_domains' => array_values(array_unique([...($row->web_fetch_domains ?? []), ...$domains]))]);
-        });
+        $owner = $message->avatar->assistant->owner;
+        $chat = $owner ? AssistantChat::between($owner, $message->avatar->assistant) : null;
+        $thread = $chat && $message->channel === 'im' ? $chat->mainConversationId() : $conversation->conversation_id;
+        $shown = $thread && OwnerLinks::isYes($message->text)
+            ? app(ConversationStore::class)->getLatestConversationMessages($thread, 1)
+                ->last(fn (Message $said): bool => $said->role === MessageRole::Assistant)?->content
+            : null;
+        $domains = WebFetchAccess::domains(OwnerLinks::from([$message->text], $shown, $message->text));
+
+        $conversation->keepWebFetchDomains($domains);
+        $chat?->keepWebFetchDomains($domains);
     }
 
     /**

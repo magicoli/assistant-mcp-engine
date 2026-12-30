@@ -3,6 +3,7 @@
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
@@ -12,8 +13,10 @@ use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Magicoli\AssistantMcpEngine\Ai\Agents\ConversationSummary;
 use Laravel\Ai\Providers\Tools\ToolSearch;
+use Laravel\Ai\Events\PromptingAgent;
 use Laravel\Ai\Providers\Tools\WebSearch;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\Tools\WebFetch;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\OutOfTime;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
@@ -89,30 +92,22 @@ function streamInWorld(AssistantAvatar $avatar, string $token, array $message = 
 
 /**
  * Puts the avatar's assistant on a fake Anthropic that allows these sites, and returns the domains
- * each recorded turn allowed web fetch on (null for a turn without web fetch).
+ * each turn allowed web fetch on (null for a turn without web fetch).
  *
  * @param  list<string>  $sites
  */
-function inWorldWebFetch(AssistantAvatar $avatar, array $sites): Closure
+function inWorldWebFetch(AssistantAvatar $avatar, array $sites, string $reply = 'Read.'): Closure
 {
-    config(['ai.providers.anthropic.key' => 'anthropic-key']);
-    $avatar->assistant->update(['options' => ['ai' => [
-        'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'label' => 'Sonnet'])->id)],
-        'web_fetch_domains' => $sites,
-    ]]]);
-    Http::fake(['https://api.anthropic.com/*' => Http::response([
-        'id' => 'msg_test', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
-        'content' => [['type' => 'text', 'text' => 'Read.']],
-        'stop_reason' => 'end_turn',
-        'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
-    ])]);
+    $avatar->assistant->update(['options' => ['ai' => ['web_fetch_domains' => $sites]]]);
+    $allowed = [];
+    PersonalAssistant::fake(fn (): string => $reply);
+    Event::listen(PromptingAgent::class, function (PromptingAgent $event) use (&$allowed): void {
+        $allowed[] = collect($event->prompt->agent->tools())->first(fn ($tool): bool => $tool instanceof WebFetch)?->domains;
+    });
 
-    return fn (): array => collect(Http::recorded())
-        ->filter(fn (array $pair): bool => str_starts_with($pair[0]->url(), 'https://api.anthropic.com/'))
-        ->map(fn (array $pair): ?array => collect($pair[0]->data()['tools'] ?? [])
-            ->first(fn (array $tool): bool => str_starts_with((string) ($tool['type'] ?? ''), 'web_fetch'))['allowed_domains'] ?? null)
-        ->values()
-        ->all();
+    return function () use (&$allowed): array {
+        return $allowed;
+    };
 }
 
 describe('the messages route', function () {
@@ -512,6 +507,32 @@ describe('the in-world turn', function () {
         ]);
     });
 
+    test('a short yes of the handler opens the one link the assistant showed, on every channel', function () {
+        [$avatar, $token] = connectedAvatar();
+        $allowed = inWorldWebFetch($avatar, ['van-helden.net'], 'May I open https://shown.example.org/plan ?');
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Look for a plan.'])->assertJson(['status' => 'ok']);
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'No, wait.'])->assertJson(['status' => 'ok']);
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Yes, go ahead.'])->assertJson(['status' => 'ok']);
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'sender' => ['handler' => true], 'text' => 'And here?'])->assertJson(['status' => 'ok']);
+
+        expect($allowed())->toBe([['van-helden.net'], ['van-helden.net'], ['shown.example.org', 'van-helden.net'], ['shown.example.org', 'van-helden.net']]);
+    });
+
+    test('a link the owner gave in the chat or on Talk opens in-world and in their background tasks', function () {
+        [$avatar, $token] = connectedAvatar();
+        $allowed = inWorldWebFetch($avatar, []);
+        $assistant = $avatar->assistant;
+
+        (new PersonalAssistant($assistant->owner, $assistant))->allowWebFetch('See https://example.org/house', ['anthropic']);
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Did you see it?'])->assertJson(['status' => 'ok']);
+        $task = fn (bool $handler) => $assistant->tasks()->create(['assistant_avatar_id' => $avatar->id, 'requester' => ['handler' => $handler], 'brief' => 'Build it.', 'status' => 'queued']);
+
+        expect($allowed())->toBe([['example.org']])
+            ->and($task(true)->webFetchDomains())->toBe(['example.org'])
+            ->and($task(false)->webFetchDomains())->toBe([]);
+    });
+
     test('out of time, the person is told and the message is kept for the next turn', function () {
         [$avatar, $token] = connectedAvatar();
         config([
@@ -731,7 +752,7 @@ describe('tool search', function () {
 });
 
 test('a trip over the streets is one obvious call, and a restart note moves no one', function () {
-    expect(config('assistant-mcp-engine.tool_search.loaded'))->toContain('route_walk', 'walk_to', 'web_fetch')
+    expect(config('assistant-mcp-engine.tool_search.loaded'))->toContain('route_walk', 'walk_to')
         ->not->toContain('route_plan')
         ->and(config('prompts.in_world_acting'))->toContain('use route_walk')
         ->and(config('prompts.in_world_rules'))->toContain('Never move, walk or start anything because of it');
