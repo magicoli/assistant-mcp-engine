@@ -93,3 +93,39 @@ describe('an image sent in the web chat', function () {
         }
     });
 });
+
+describe('a long turn with many photos', function () {
+    /** The images the model sees before a step whose history holds these tool results. */
+    function imagesShown(array $results): array
+    {
+        $messages = collect($results)->map(fn (string $result, int $i) => new \Laravel\Ai\Messages\ToolResultMessage(collect([
+            new \Laravel\Ai\Responses\Data\ToolResult("call-{$i}", 'eyes_look', [], $result),
+        ])))->all();
+        $step = new \Laravel\Ai\PendingStep(1, false, 'anthropic', 'claude', null, $messages, [], null, null);
+        $sent = [];
+
+        (new \Magicoli\AssistantMcpEngine\Ai\Middleware\ShowToolImages)->handle($step, function ($step) use (&$sent) {
+            $sent = collect($step->messages)->filter(fn ($m): bool => $m instanceof \Laravel\Ai\Messages\UserMessage)
+                ->flatMap(fn ($m): array => collect($m->attachments)->map(fn (StoredImage $image): string => $image->path)->all())->values()->all();
+        });
+
+        return $sent;
+    }
+
+    test('only the latest photos go in full, the cut moving a batch at a time; show_image brings an old one back', function () {
+        Storage::fake(AssistantImages::DISK);
+        $images = app(AssistantImages::class);
+        $marks = collect(range(1, 9))->map(fn (): string => $images->keepFromTool(PIXEL_PNG, 'image/png'))->all();
+        $path = fn (string $mark): string => trim(substr($mark, strlen('⟦image ')), '⟧');
+
+        expect(imagesShown(array_slice($marks, 0, 4)))->toHaveCount(4)
+            ->and(imagesShown(array_slice($marks, 0, 7)))->toHaveCount(7)
+            ->and(imagesShown(array_slice($marks, 0, 8)))->toBe(array_map($path, array_slice($marks, 4, 4)))
+            ->and(imagesShown($marks))->toBe(array_map($path, array_slice($marks, 4)));
+
+        $again = (string) (new \Magicoli\AssistantMcpEngine\Ai\Tools\ShowImage)->handle(new \Laravel\Ai\Tools\Request(['path' => $path($marks[0])]));
+        expect($again)->toBe($marks[0])
+            ->and(imagesShown([...$marks, $again]))->toContain($path($marks[0]))
+            ->and((string) (new \Magicoli\AssistantMcpEngine\Ai\Tools\ShowImage)->handle(new \Laravel\Ai\Tools\Request(['path' => '../../.env'])))->toStartWith('No such image');
+    });
+});

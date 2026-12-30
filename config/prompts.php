@@ -266,6 +266,8 @@ return [
 
     // Images a tool returned, shown to the model after its result (see ShowToolImages).
     'tool_images' => 'The images returned by the tool calls above:',
+    'show_image' => 'Shows you again a photo a tool returned earlier: only the latest photos stay in view, the older ones '
+        .'keep their ⟦image …⟧ mark. Give the path in that mark.',
     'tool_result_too_large' => 'This result is too large to read (:characters characters, at most :max), so it was not passed '
         .'on. Ask for less, or for a file in your workspace instead of its content (an image as a file, then view it).',
 

@@ -61,6 +61,21 @@ class AssistantImages
     }
 
     /**
+     * The marker of an image a tool returned earlier, so that it is shown again after the tool result that
+     * gives it (see ShowImage); null when there is no such image.
+     */
+    public function again(string $path): ?string
+    {
+        if (! preg_match('/^assistant-images\/tools\/[0-9a-f-]+\.[a-z]+$/', $path) || ! Storage::disk(self::DISK)->exists($path)) {
+            return null;
+        }
+
+        $this->fromTools[$path] = true;
+
+        return '⟦image '.$path.'⟧';
+    }
+
+    /**
      * The images a tool returned in this turn that this tool result names.
      *
      * @return list<StoredImage>

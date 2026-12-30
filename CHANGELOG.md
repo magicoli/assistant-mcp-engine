@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: in a long turn, only the latest tool photos go to the model in full (4 to 7, the cut moving 4 at a time so the cached start holds); the older ones keep their mark, and show_image shows one again
 - fix: a long turn no longer keeps a copy of every request it sent (laravel/ai's raw step responses held their transfer stats, hence the whole conversation with its images, at each step)
 - feat: a queued in-world turn that holds more than `in_world.queued.memory_mb` (160) MB stops cleanly before its next request, with a system reply; the next turn of its conversation goes on from where it stopped
 - feat: a queued in-world reply PamCP wrote itself (the excuse of a failed turn) carries `system: true`, and the agent's thread notes that the system sent it in its name

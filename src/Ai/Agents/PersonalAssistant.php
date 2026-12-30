@@ -30,6 +30,7 @@ use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\ShowToolImages;
+use Magicoli\AssistantMcpEngine\Ai\Tools\ShowImage;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\CancelTask;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\ListTasks;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\StartTask;
@@ -313,6 +314,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             ->values()
             ->merge($this->deferred([...AvatarTools::for($assistant, $this->ownerLinks), ...McpServerTools::for($assistant)]))
             ->merge($this->taskTools($assistant))
+            ->push($this->inWorld || $this->task ? new ShowImage : null)
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->webFetchProviders))
             ->push($assistant?->option('ai.web_search') ? new WebSearch((int) config('assistant-mcp-engine.web_search.max_per_turn', 5)) : null)
             ->filter()
