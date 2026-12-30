@@ -161,8 +161,10 @@ return [
         'model_timeout' => (int) env('TALK_MODEL_TIMEOUT', 180),
     ],
 
-    // An assistant with web search on searches through its provider, at most this many times a turn.
+    // An assistant with web search on searches through its provider, at most this many times a turn, or
+    // through this MCP server (no key needed) when the provider has no search of its own.
     'web_search' => [
+        'url' => env('WEB_SEARCH_URL', 'https://agent.tinyfish.ai/mcp'),
         'max_per_turn' => (int) env('WEB_SEARCH_MAX_PER_TURN', 5),
     ],
 

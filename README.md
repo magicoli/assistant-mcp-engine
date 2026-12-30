@@ -72,6 +72,14 @@ none) and the assistant's own key, masked with a button to show it; an emptied f
 key can also be piped into `php artisan assistant:provider-key {assistant} {provider}` (`--forget`
 removes it).
 
+## Web access
+
+An assistant opens the pages of its always-allowed sites and of the links the person wrote, never of
+links found in a mail, a page or a tool result. With web search on, it can also search. Both go through
+the provider answering when it has these tools, through the engine's own (`read_web_page`, `search_web`)
+otherwise: they never depend on the other models of the profile. The engine's search uses TinyFish,
+without a key; `WEB_SEARCH_URL` sets another MCP server with the same `search` tool.
+
 ## OpenSim avatars
 
 Each avatar runs in a connector (opensim-metaverse2mcp) that serves its tools over MCP. The

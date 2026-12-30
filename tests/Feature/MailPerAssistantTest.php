@@ -90,8 +90,7 @@ test('the chat may fetch only the domains of links the person wrote', function (
 
     $webFetch = fn (array $providers) => collect((clone $agent)->allowWebFetch('thanks', $providers)->tools())->first(fn ($tool) => $tool instanceof WebFetch);
 
-    expect($webFetch(['anthropic'])?->allowedDomains)->toBe(['example.org'])
-        ->and($webFetch(['anthropic', 'gemini']))->toBeNull();
+    expect($webFetch(['anthropic'])?->allowedDomains)->toBe(['example.org']);
 });
 
 test('a www link allows its whole site, with or without www', function () {

@@ -2,19 +2,18 @@
 
 namespace Magicoli\AssistantMcpEngine\Support;
 
-use Laravel\Ai\Ai;
-use Laravel\Ai\Contracts\Providers\SupportsWebFetch;
 use Laravel\Ai\Providers\Tools\WebFetch;
+use Magicoli\AssistantMcpEngine\Ai\Tools\ReadWebPage;
 
 /**
- * The provider-side web fetch a chat turn may use: only the domains of links the person
- * wrote themselves, never on a provider that ignores that list, a few fetches per turn.
- * The fetch runs at the provider, never from this server.
+ * The web pages a turn may open: only on the domains of links the person wrote themselves and on the
+ * assistant's always-allowed ones, a few per turn. The provider opens them when it honours that list,
+ * the engine's own tool (ReadWebPage) otherwise.
  */
 final class WebFetchAccess
 {
-    /** Providers whose web fetch honours allowed_domains; Gemini's URL context takes no list. */
-    public const PROVIDERS = ['anthropic', 'openrouter'];
+    /** Drivers whose web fetch honours allowed_domains; Gemini's URL context takes no list. */
+    private const DRIVERS = ['anthropic', 'openrouter'];
 
     public const MAX_FETCHES_PER_TURN = 3;
 
@@ -41,29 +40,23 @@ final class WebFetchAccess
     }
 
     /**
-     * The web fetch tool for these domains, or null when there is none to allow, when no provider
-     * of the turn enforces the list, or when one would fetch without enforcing it. A provider that
-     * has no web fetch at all changes nothing for the others: laravel/ai drops the tool for it.
+     * The web fetch tools for these domains: the provider's own and the engine's. The WebAccess
+     * middleware keeps the one that suits the provider answering.
      *
      * @param  list<string>  $domains
-     * @param  list<string>  $providers
+     * @return list<WebFetch|ReadWebPage>
      */
-    public static function tool(array $domains, array $providers): ?WebFetch
+    public static function tools(array $domains): array
     {
-        if ($domains === [] || array_intersect($providers, self::PROVIDERS) === []) {
-            return null;
-        }
-
-        if (collect($providers)->diff(self::PROVIDERS)->contains(fn (string $provider): bool => self::fetches($provider))) {
-            return null;
-        }
-
-        return new WebFetch(self::MAX_FETCHES_PER_TURN, $domains);
+        return $domains === [] ? [] : [
+            new WebFetch(self::MAX_FETCHES_PER_TURN, $domains),
+            new ReadWebPage($domains, self::MAX_FETCHES_PER_TURN),
+        ];
     }
 
-    /** This provider has a web fetch of its own; one that cannot be read is taken as having it. */
-    private static function fetches(string $provider): bool
+    /** This provider has a web fetch of its own that honours the list of domains. */
+    public static function native(string $provider): bool
     {
-        return rescue(fn (): bool => Ai::textProvider($provider) instanceof SupportsWebFetch, true, report: false);
+        return in_array(config("ai.providers.{$provider}.driver", $provider), self::DRIVERS, true);
     }
 }
