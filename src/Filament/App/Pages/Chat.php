@@ -17,7 +17,6 @@ use Filament\Support\Markdown;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Broadcast;
-use Illuminate\Support\Str;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Enums\MessageStatus;
 use Laravel\Ai\Files\StoredImage;
@@ -26,13 +25,13 @@ use Laravel\Ai\Responses\QueuedAgentResponse;
 use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
-use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Jobs\Ai\ClassifyingBroadcastAgent;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
-use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
+use Magicoli\AssistantMcpEngine\Support\Ai\ChatTranscript;
+use Magicoli\AssistantMcpEngine\Support\Ai\ChatTurn;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
@@ -121,45 +120,13 @@ class Chat extends Page
     }
 
     /**
-     * One stored row per turn, its content being the whole reply as it was streamed, rather than
-     * agent->messages(), which splits a turn into one message per generation step. A failed turn
-     * is left out, as it was when it failed live (see onStreamFailed()).
+     * The stored conversation as the transcript shows it (see ChatTranscript).
      *
      * @return array<int, array{role: 'user'|'assistant'|'note', content: string}>
      */
     private function storedTranscript(string $conversationId): array
     {
-        return ConversationMessage::query()
-            ->where('conversation_id', $conversationId)
-            ->where('status', MessageStatus::Completed)
-            ->orderBy('id')
-            ->get(['role', 'content'])
-            ->flatMap(fn (ConversationMessage $message): array => $this->entries($message->role, (string) $message->content))
-            ->all();
-    }
-
-    /**
-     * A stored message as the transcript shows it: a connector note, its own or after someone's
-     * words, stands apart from them.
-     *
-     * @return array<int, array{role: string, content: string}>
-     */
-    private function entries(string $role, string $content): array
-    {
-        $header = InWorldMessage::NOTE_HEADER."\n";
-
-        if ($role === 'user' && str_starts_with($content, $header)) {
-            return [['role' => 'note', 'content' => Str::after($content, $header)]];
-        }
-
-        if ($role !== 'user' || ! str_contains($content, "\n\n".$header)) {
-            return [['role' => $role, 'content' => $content]];
-        }
-
-        return [
-            ['role' => 'user', 'content' => Str::beforeLast($content, "\n\n".$header)],
-            ['role' => 'note', 'content' => Str::afterLast($content, "\n\n".$header)],
-        ];
+        return array_map(fn (array $entry): array => ['role' => $entry['role'], 'content' => $entry['content']], ChatTranscript::of($conversationId));
     }
 
     /**
@@ -378,21 +345,10 @@ class Chat extends Page
         // Captured explicitly, not left to the agent's own Filament::getTenant()/auth()->user()
         // fallback: this whole turn is about to run inside a queue worker (see
         // PersonalAssistant's own constructor docblock), where neither facade resolves anything.
-        $limits = ResolveAiModel::limits($this->getAssistant(), ModelScope::Chat);
-        $agent = (new PersonalAssistant(auth()->user(), $this->getAssistant()))->withRowLimits($limits);
-        $providers = $this->providersWithFailover();
+        $turn = ChatTurn::prepare(auth()->user(), $this->getAssistant(), $this->conversationId, $message, $this->resolvedProviderAndModel());
+        $configuredAgent = $turn->agent;
+        $providers = $turn->providers;
         $channels = $this->channels();
-
-        $configuredAgent = $agent->continueOrStart($this->conversationId, as: $chat)
-            ->allowWebFetch($message, array_keys($providers));
-
-        // A turn of the main thread, or the very first conversation, which becomes it.
-        $main = $chat->mainConversationId();
-
-        if ($this->conversationId === $main) {
-            ConversationCompactor::compact($chat, $main, ResolveAiModel::summary($providers, auth()->user(), $this->getAssistant(), ModelScope::Chat), $this->getAssistant(), $limits['input']);
-            $configuredAgent->inMainThread($chat->summary, $chat->summarized_until);
-        }
 
         // Not ->broadcastOnQueue(): it dispatches laravel/ai's own BroadcastAgent, whose failed() drops the
         // real exception (see ClassifyingBroadcastAgent). Same constructor and QueuedAgentResponse wrapper, so
@@ -432,18 +388,6 @@ class Chat extends Page
         $this->data['model_option_id'] = $selectedModelOptionId;
     }
 
-    /**
-     * The resolved provider/model first (the per-conversation picker, else ResolveAiModel's cascade), then
-     * the app's designated failover (AssistantAiModelOption::failoverOption(), via
-     * ResolveAiModel::failover()) when configured and not the same provider as the primary. Only a rate
-     * limit or an outage on the primary reaches it.
-     *
-     * @return array<string, ?string>
-     */
-    private function providersWithFailover(): array
-    {
-        return ResolveAiModel::chain(auth()->user(), $this->getAssistant(), $this->resolvedProviderAndModel(), ModelScope::Chat);
-    }
 
     /**
      * Bare channel name (Echo adds the "private-" prefix). Shared by channels() (server-side dispatch),
