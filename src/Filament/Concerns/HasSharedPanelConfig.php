@@ -22,6 +22,7 @@ use Joaopaulolndev\FilamentEditProfile\FilamentEditProfilePlugin;
 use Magicoli\AssistantMcpEngine\Filament\Plugins\NavigationItemsPlugin;
 use Magicoli\AssistantMcpEngine\Http\Middleware\RedirectToPublicLogin;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
+use Magicoli\AssistantMcpEngine\Livewire\ApiTokens;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\Colors\Color;
@@ -80,7 +81,8 @@ trait HasSharedPanelConfig
                     ->shouldRegisterNavigation(false)
                     // ->shouldShowThemeColorForm()
                     // ->shouldShowDeleteAccountForm(false)
-                    ->shouldShowSanctumTokens()
+                    // ApiTokens, below, takes its place
+                    ->shouldShowSanctumTokens(false)
                     // ->shouldShowMultiFactorAuthentication()
                     ->shouldShowBrowserSessionsForm()
                     ->shouldShowLocaleForm(true, LocaleOptions::localesNative())
@@ -88,7 +90,7 @@ trait HasSharedPanelConfig
                     // The user's cross-assistant AI provider default has no stock field, so it gets its own component and
                     // section (AiPreferenceForm). ConnectedApps mirrors the plugin's SanctumTokens component for Passport's
                     // Token model: the plugin has no OAuth client view.
-                    ->customProfileComponents([AiPreferenceForm::class, ConnectedApps::class]),
+                    ->customProfileComponents([AiPreferenceForm::class, ApiTokens::class, ConnectedApps::class]),
                 // Hidden on a tenant panel's non-tenant pages (login, /app/new): the button
                 // builds ReportIssue::getUrl(), whose route is app/{tenant}/report-issue, and
                 // with no current tenant that throws UrlGenerationException — a 500 on the very

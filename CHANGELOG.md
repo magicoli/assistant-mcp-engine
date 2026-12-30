@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: a new API token is shown again when it is created, with a copy button
 - update: the assistant profile takes the full width, its sections are sub-items of the sidebar (panel: ->navigationItems([EditAssistantProfile::navigation()]))
 - fix: in-world, the avatar answers in the language of the message it answers, even after a conversation in another one, and in its owner's only when the message shows none; a background task and the reply that ends it speak the language of the request (its words go with the task)
 - feat: a background task whose process holds more than `tasks.memory_mb` (180) MB stops cleanly, as failed, with a plain reason; a visitor whose in-world turn grew too big hears a neutral line, never why

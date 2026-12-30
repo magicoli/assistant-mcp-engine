@@ -26,6 +26,7 @@ use Magicoli\AssistantMcpEngine\Console\InWorldRecoverCommand;
 use Magicoli\AssistantMcpEngine\Console\RunningTurnsCommand;
 use Magicoli\AssistantMcpEngine\Console\RolesCommand;
 use Magicoli\AssistantMcpEngine\Livewire\AiPreferenceForm;
+use Magicoli\AssistantMcpEngine\Livewire\ApiTokens;
 use Magicoli\AssistantMcpEngine\Livewire\ConnectedApps;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\MemoryClaims;
@@ -172,6 +173,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         // name and the one Livewire mounts the component under corrupts every later request ("Invalid
         // Livewire snapshot structure").
         Livewire::component('ai_preference_form', AiPreferenceForm::class);
+        Livewire::component('api_tokens', ApiTokens::class);
         Livewire::component('connected_apps', ConnectedApps::class);
 
         // Laravel has no WebDAV driver of its own: Flysystem's official adapter, registered the way
