@@ -2,11 +2,13 @@
 
 namespace Magicoli\AssistantMcpEngine\Support;
 
+use Laravel\Ai\Ai;
+use Laravel\Ai\Contracts\Providers\SupportsWebFetch;
 use Laravel\Ai\Providers\Tools\WebFetch;
 
 /**
  * The provider-side web fetch a chat turn may use: only the domains of links the person
- * wrote themselves, only on providers that enforce that list, a few fetches per turn.
+ * wrote themselves, never on a provider that ignores that list, a few fetches per turn.
  * The fetch runs at the provider, never from this server.
  */
 final class WebFetchAccess
@@ -39,18 +41,29 @@ final class WebFetchAccess
     }
 
     /**
-     * The web fetch tool for these domains, or null when there is none to allow or when a
-     * provider of the turn would not enforce the list.
+     * The web fetch tool for these domains, or null when there is none to allow, when no provider
+     * of the turn enforces the list, or when one would fetch without enforcing it. A provider that
+     * has no web fetch at all changes nothing for the others: laravel/ai drops the tool for it.
      *
      * @param  list<string>  $domains
      * @param  list<string>  $providers
      */
     public static function tool(array $domains, array $providers): ?WebFetch
     {
-        if ($domains === [] || $providers === [] || array_diff($providers, self::PROVIDERS) !== []) {
+        if ($domains === [] || array_intersect($providers, self::PROVIDERS) === []) {
+            return null;
+        }
+
+        if (collect($providers)->diff(self::PROVIDERS)->contains(fn (string $provider): bool => self::fetches($provider))) {
             return null;
         }
 
         return new WebFetch(self::MAX_FETCHES_PER_TURN, $domains);
+    }
+
+    /** This provider has a web fetch of its own; one that cannot be read is taken as having it. */
+    private static function fetches(string $provider): bool
+    {
+        return rescue(fn (): bool => Ai::textProvider($provider) instanceof SupportsWebFetch, true, report: false);
     }
 }

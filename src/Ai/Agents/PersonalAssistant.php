@@ -213,7 +213,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
      * Lets this turn fetch web pages on the assistant's always-allowed domains and on the
      * domains of links the person gave in this conversation — written in their own messages and
      * this prompt, or the one link the assistant showed when this prompt is a short yes, never
-     * a tool result, a mail or a page — when every provider of the turn enforces that list. See
+     * a tool result, a mail or a page — unless a provider of the turn would ignore that list. See
      * WebFetchAccess. When the person is the assistant's owner, its avatars may open those links.
      *
      * @param  list<string>  $providers
@@ -237,7 +237,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
     /**
      * Lets this turn fetch web pages on these domains and on the assistant's always-allowed ones,
-     * when every provider of the turn enforces that list. See WebFetchAccess.
+     * unless a provider of the turn would ignore that list. See WebFetchAccess.
      *
      * @param  list<string>  $domains
      * @param  list<string>  $providers
