@@ -119,6 +119,10 @@ describe('a message', function () {
         $replay = chatApp($token, $assistant, 'GET', "/v1/runs/{$run}/events", headers: ['Last-Event-ID' => '1'])->streamedContent();
         expect($replay)->not->toContain('event: run.started')->toContain('event: run.completed');
 
+        // Coming back after the end: nothing more, and the stream does not wait.
+        $last = (string) AssistantChatRun::find($run)->eventsAfter(0)[array_key_last(AssistantChatRun::find($run)->eventsAfter(0))]->seq;
+        expect(chatApp($token, $assistant, 'GET', "/v1/runs/{$run}/events", headers: ['Last-Event-ID' => $last])->streamedContent())->toBe('');
+
         expect(collect(ChatTranscript::of($session))->pluck('content')->all())->toBe(['Une question', 'Voici la réponse.'])
             ->and(AssistantChat::between($owner, $assistant)->mainConversationId())->toBe($session);
     });
