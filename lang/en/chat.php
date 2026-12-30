@@ -21,6 +21,4 @@ return [
     'model_default' => 'Default (:model)',
     'model_option_default' => ':label (default)',
     'model_option_failover' => ':label (failover)',
-    'app_main_thread_kept' => 'The main thread stays: it is the one the web chat, Talk and the avatar continue. Topics can be deleted.',
-    'app_no_images' => 'Images aren\'t supported here yet: send your message as text.',
 ];

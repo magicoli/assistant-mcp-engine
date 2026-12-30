@@ -10,9 +10,6 @@ use Magicoli\AssistantMcpEngine\Http\Controllers\CameraViewerController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\MailAttachmentUploadController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\TalkWebhookController;
 use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
-use Magicoli\AssistantMcpEngine\Http\Controllers\Hermes\HermesController;
-use Magicoli\AssistantMcpEngine\Http\Middleware\ExpectsJson;
-use Magicoli\AssistantMcpEngine\Http\Middleware\HermesAccess;
 
 // An avatar's connector forwards what the avatar hears in-world and gets the reply back. Only a
 // connector token of that very avatar is accepted (see AvatarMessageController).
@@ -56,28 +53,3 @@ Route::put('/api/mail-attachments/{upload}', MailAttachmentUploadController::cla
 Route::post('/api/talk/{assistant}', TalkWebhookController::class)
     ->middleware('api')
     ->name('talk.webhook');
-
-// A chat app (Conduit's Hermes connection) talking to one assistant: base URL /api/hermes/{assistant}, with a
-// person's own token. Off unless the assistant switches it on (see HermesAccess, HermesController).
-Route::prefix('/api/hermes/{assistant:slug}')
-    ->middleware(['api', ExpectsJson::class, 'auth:sanctum', HermesAccess::class])
-    ->controller(HermesController::class)
-    ->name('assistant-mcp-engine.hermes.')
-    ->group(function (): void {
-        Route::get('/health', 'health')->name('health');
-        Route::get('/v1/capabilities', 'capabilities')->name('capabilities');
-        Route::get('/v1/toolsets', 'emptyList')->name('toolsets');
-        Route::get('/v1/skills', 'emptyList')->name('skills');
-        Route::get('/v1/models', 'models')->name('models');
-        Route::get('/api/sessions', 'sessions')->name('sessions');
-        Route::post('/api/sessions', 'createSession')->name('sessions.create');
-        Route::get('/api/sessions/{session}', 'session')->name('sessions.show');
-        Route::patch('/api/sessions/{session}', 'updateSession')->name('sessions.update');
-        Route::delete('/api/sessions/{session}', 'deleteSession')->name('sessions.delete');
-        Route::get('/api/sessions/{session}/messages', 'messages')->name('sessions.messages');
-        Route::post('/v1/runs', 'startRun')->name('runs.create');
-        Route::get('/v1/runs/{run}', 'run')->name('runs.show');
-        Route::get('/v1/runs/{run}/events', 'events')->name('runs.events');
-        Route::post('/v1/runs/{run}/stop', 'stopRun')->name('runs.stop');
-        Route::post('/v1/responses', 'responses')->name('responses');
-    });

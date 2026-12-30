@@ -2,7 +2,6 @@
 
 ## Unreleased
 
-- feat: chat apps (Conduit's Hermes connection, API server mode) talk to an assistant at /api/hermes/{assistant} with a person's own API token, when the assistant switches it on: its conversations (the main thread included), runs on the queue streamed as events, stop; text only for now
 - fix: in-world, the avatar answers in the language of the message it answers, even after a conversation in another one, and in its owner's only when the message shows none; a background task and the reply that ends it speak the language of the request (its words go with the task)
 - feat: a background task whose process holds more than `tasks.memory_mb` (180) MB stops cleanly, as failed, with a plain reason; a visitor whose in-world turn grew too big hears a neutral line, never why
 - feat: the queued reply of a turn that started a background task carries `subtask: true`, for the connector's mark

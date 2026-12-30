@@ -16,7 +16,6 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\TurnBeat;
-use Magicoli\AssistantMcpEngine\Http\Middleware\ExpectsJson;
 use Magicoli\AssistantMcpEngine\Console\AssistantNextcloudCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantProviderKeyCommand;
 use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
@@ -113,7 +112,6 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_26_130000_add_in_flight_to_assistant_avatar_conversations',
                 '2026_12_26_140000_add_kind_and_model_to_assistant_tasks',
                 '2026_12_29_100000_create_assistant_in_world_turns_table',
-                '2026_12_30_100000_create_assistant_chat_runs_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
@@ -147,9 +145,6 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
         Event::listen([StepCompleted::class, ToolInvoked::class], fn (StepCompleted|ToolInvoked $event) => TurnBeat::listen($event));
         // laravel/ai keeps each step's raw HTTP response, whose transfer stats hold the request sent: the whole
         // conversation, images included. Over a long turn that adds up; nothing reads them afterwards.
-        // Before authentication, which otherwise sends a guest without an Accept header to a login page.
-        $this->app->booted(fn () => $this->app->make(\Illuminate\Contracts\Http\Kernel::class)->prependToMiddlewarePriority(ExpectsJson::class));
-
         Event::listen(StepCompleted::class, function (StepCompleted $event): void {
             if ($event->response->raw !== null) {
                 $event->response->raw->transferStats = null;

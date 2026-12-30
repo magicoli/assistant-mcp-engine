@@ -70,8 +70,6 @@ return [
     ],
     'profile' => [
         'title' => 'Assistentprofiel',
-        'chat_app' => 'Chat-app',
-        'chat_app_helper' => 'Voor een chat-app zoals Conduit (Hermes-verbinding, API-server): adres :url, met een API-token uit je profiel. Alleen wie deze assistent bezit of deelt komt erin, elk in de eigen gesprekken.',
         'web_fetch_domains' => 'Altijd toegestane websites',
         'web_fetch_domains_helper' => "Subdomeinen inbegrepen.",
         'web_search' => "Zoeken op het web",

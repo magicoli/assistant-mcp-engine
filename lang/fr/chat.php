@@ -21,6 +21,4 @@ return [
     'model_default' => 'Défaut (:model)',
     'model_option_default' => ':label (défaut)',
     'model_option_failover' => ':label (failover)',
-    'app_main_thread_kept' => 'Le fil principal reste : c\'est celui que le chat web, Talk et l\'avatar continuent. Les autres sujets peuvent être supprimés.',
-    'app_no_images' => 'Les images ne sont pas encore prises en charge ici : envoie ton message en texte.',
 ];

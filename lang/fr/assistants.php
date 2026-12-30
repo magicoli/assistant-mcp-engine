@@ -70,8 +70,6 @@ return [
     ],
     'profile' => [
         'title' => "Profil de l'assistant",
-        'chat_app' => 'App de chat',
-        'chat_app_helper' => 'Pour une app de chat comme Conduit (connexion Hermes, serveur API) : adresse :url, avec un jeton API de ton profil. Seules les personnes qui possèdent ou partagent cette assistante y accèdent, chacune à ses propres conversations.',
         'web_fetch_domains' => 'Sites toujours autorisés',
         'web_fetch_domains_helper' => "Sous-domaines compris.",
         'web_search' => "Recherche web",
