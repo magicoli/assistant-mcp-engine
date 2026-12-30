@@ -214,14 +214,7 @@ class HermesController
             $beat = microtime(true);
 
             while (microtime(true) < $until && ! connection_aborted()) {
-                $events = $found->eventsAfter($after);
-
-                // Ended, and nothing left to read again: the stream ends too.
-                if ($events === [] && ! $found->fresh()?->active()) {
-                    return;
-                }
-
-                foreach ($events as $event) {
+                foreach ($found->eventsAfter($after) as $event) {
                     echo "id: {$event->seq}\nevent: {$event->event}\ndata: {$event->data}\n\n";
                     $after = $event->seq;
 
