@@ -200,6 +200,9 @@ return [
         'timeout' => (int) env('TASKS_TIMEOUT', 3600),
         'max_steps' => (int) env('TASKS_MAX_STEPS', 150),
         'model_timeout' => (int) env('TASKS_MODEL_TIMEOUT', 180),
+        // A task whose process holds more than this (MB, resident) stops cleanly, as failed; run its worker
+        // with --max-jobs=1, which gives the memory back after each task.
+        'memory_mb' => (int) env('TASKS_MEMORY_MB', 180),
     ],
 
     /*

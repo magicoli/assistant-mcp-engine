@@ -180,7 +180,8 @@ class InWorldTurn
                 $this->keep($conversation, $thread, $participant, $message, $held, $prompt, $startedAt);
                 Log::warning('A queued in-world turn grew too big and was stopped.', ['conversation' => $conversation->getKey(), 'memory_mb' => (int) (TurnClock::processBytes() / 1048576)]);
 
-                return $this->result(__('avatars.in_world.too_big', locale: $locale), 'failed', $conversation, $clock);
+                // Only the handler hears why; anyone else a neutral line.
+                return $this->result(__($message->fromHandler ? 'avatars.in_world.too_big' : 'avatars.in_world.too_big_visitor', locale: $locale), 'failed', $conversation, $clock);
             }
 
             $inFlight->stop();

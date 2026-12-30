@@ -11,7 +11,9 @@ use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Models\Conversation;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
+use Magicoli\AssistantMcpEngine\Ai\InWorld\TurnClock;
 use Magicoli\AssistantMcpEngine\Ai\Tasks\TaskCancelled;
+use Magicoli\AssistantMcpEngine\Ai\Tasks\TaskTooBig;
 use Magicoli\AssistantMcpEngine\Ai\Tools\AvatarTool;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
@@ -82,6 +84,16 @@ class RunAssistantTask implements ShouldQueue
         } catch (TaskCancelled) {
             $this->finish($task, AssistantTask::CANCELLED, 'Cancelled while it ran.');
         } catch (Throwable $exception) {
+            // Too big, even when a tool's request was the one stopped: it ends as failed, with a plain reason.
+            for ($cause = $exception; $cause; $cause = $cause->getPrevious()) {
+                if ($cause instanceof TaskTooBig) {
+                    Log::warning("Task {$task->id} grew too big and was stopped.", ['memory_mb' => (int) (TurnClock::processBytes() / 1048576)]);
+                    $this->finish($task, AssistantTask::FAILED, 'Stopped: the job grew too heavy to go on in one go. What it did so far stays done; it can be asked again for the rest.');
+
+                    return;
+                }
+            }
+
             report($exception);
             $reason = ClassifyAiException::reason($exception);
             $this->finish($task, AssistantTask::FAILED, 'Stopped: '.($reason ?? class_basename($exception)).'.');
@@ -189,8 +201,9 @@ class RunAssistantTask implements ShouldQueue
     }
 
     /**
-     * Stops every outgoing HTTP request of a task once it is cancelled: its next model step or tool call
-     * ends it. Registered once per process; inactive outside a task.
+     * Stops every outgoing HTTP request of a task once it is cancelled, or once its process holds more than
+     * 'tasks.memory_mb': its next model step or tool call ends it. Registered once per process; inactive
+     * outside a task.
      */
     private static function registerCancellation(): void
     {
@@ -203,6 +216,10 @@ class RunAssistantTask implements ShouldQueue
         Http::globalRequestMiddleware(function ($request) {
             if (self::$running && AssistantTask::whereKey(self::$running)->where('status', AssistantTask::CANCELLED)->exists()) {
                 throw new TaskCancelled('The task was cancelled.');
+            }
+
+            if (self::$running && TurnClock::processBytes() > (int) config('assistant-mcp-engine.tasks.memory_mb', 180) * 1048576) {
+                throw new TaskTooBig('The task holds too much memory.');
             }
 
             return $request;

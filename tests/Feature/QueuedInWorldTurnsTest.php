@@ -242,6 +242,31 @@ describe('memory', function () {
         expect(collect(pushedLines())->last())->toMatchArray(['type' => 'reply', 'status' => 'failed', 'system' => true, 'reply' => __('avatars.in_world.too_big')])
             ->and(AssistantAvatarConversation::sole()->pending)->toBe(["[im] Gudule Lapointe (11111111-2222-3333-4444-555555555555, owner):\nBuild the path."]);
     });
+
+    test('a visitor whose turn grew too big hears a neutral line, never why', function () {
+        [$avatar, $token] = pushAvatar();
+        config(['assistant-mcp-engine.in_world.queued.memory_mb' => 1]);
+        stepsAnthropic($avatar->assistant, [['', 'get_status'], ['Fini.']]);
+
+        pushInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local', 'sender' => ['name' => 'Bob Visitor', 'id' => '99999999-2222-3333-4444-555555555555', 'handler' => false]])->assertStatus(202);
+
+        expect(collect(pushedLines())->last())->toMatchArray(['status' => 'failed', 'system' => true, 'reply' => __('avatars.in_world.too_big_visitor')]);
+    });
+
+    test('a background task grown too big ends as failed, with a plain reason', function () {
+        [$avatar] = pushAvatar();
+        $glm = \Magicoli\AssistantMcpEngine\Models\AssistantAiModelOption::firstOrCreate(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id;
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [modelRow('conversation', $glm), modelRow('task', $glm)]]]]);
+        config(['assistant-mcp-engine.tasks.memory_mb' => 1, 'ai.providers.hetzner.url' => 'https://inference.example/v1']);
+        Http::fake(['https://inference.example/*' => Http::response(['choices' => []])]);
+        $task = $avatar->assistant->tasks()->create(['assistant_avatar_id' => $avatar->id, 'brief' => 'Build.', 'status' => \Magicoli\AssistantMcpEngine\Models\AssistantTask::QUEUED, 'requester' => ['name' => 'Gudule Lapointe', 'channel' => 'chat']]);
+
+        (new \Magicoli\AssistantMcpEngine\Jobs\RunAssistantTask($task))->handle();
+
+        expect($task->refresh()->status)->toBe(\Magicoli\AssistantMcpEngine\Models\AssistantTask::FAILED)
+            ->and($task->report)->toStartWith('Stopped: the job grew too heavy');
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'inference.example'));
+    });
 });
 
 describe('workers', function () {
