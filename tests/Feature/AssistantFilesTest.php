@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server;
+use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Mcp\ToolGroup;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\DeleteFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ListFilesTool;
@@ -18,6 +19,8 @@ use Magicoli\AssistantMcpEngine\Mcp\Tools\UploadFileTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\WriteFileTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantMcpServer;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
+use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
 use Magicoli\AssistantMcpEngine\Support\Talk\TalkRoom;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
@@ -169,7 +172,7 @@ describe('isolation between assistants', function () {
 });
 
 describe('kinds of files', function () {
-    test('an image comes back as an image to an MCP client, and is refused in the chat', function () {
+    test('an image comes back as an image to an MCP client, and as a marker that shows it in the chat', function () {
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
         File::put(filesRoot().'/pam.molly/pam/dot.png', $png);
 
@@ -179,7 +182,30 @@ describe('kinds of files', function () {
         expect($mcp['error'])->toBeFalse()
             ->and($mcp['responses'])->toHaveCount(2)
             ->and($mcp['responses'][1]->content()->toArray())->toMatchArray(['type' => 'image', 'mimeType' => 'image/png'])
-            ->and($chat['error'])->toBeTrue();
+            ->and($chat['error'])->toBeFalse()
+            ->and($chat['text'])->toContain('pam/dot.png')
+            ->and(app(AssistantImages::class)->namedIn($chat['text']))->toHaveCount(1);
+    });
+
+    test('an image of the file space reaches the model in the chat', function () {
+        File::put(filesRoot().'/pam.molly/pam/dot.png', base64_decode($png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='));
+        [$owner, $assistant] = assistantWithOwner();
+        $assistant->update(['nextcloud_login' => 'pam.molly', 'nextcloud_password' => 'app-password-pam']);
+        twoStepAnthropic($assistant, 'read_file', ['path' => 'pam/dot.png']);
+
+        (new PersonalAssistant($owner, $assistant))->prompt('Regarde dot.png.', provider: ResolveAiModel::chain($owner, $assistant));
+
+        $second = collect(Http::recorded())->map(fn (array $pair): HttpRequest => $pair[0])
+            ->filter(fn (HttpRequest $request): bool => str_contains($request->url(), 'api.anthropic.com'))->values()[1];
+
+        expect($second->body())->toContain('"type":"image"', $png);
+    });
+
+    test('an image too large for the models is refused, with its size', function () {
+        File::put(filesRoot().'/pam.molly/pam/big.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=').str_repeat("\0", AssistantImages::MAX_BYTES));
+
+        expect(callFileTool(ReadFileTool::class, $this->pam, ['path' => 'pam/big.png']))->toMatchArray(['error' => true])
+            ->text->toContain('too large to show (3.6 MB');
     });
 
     test('other binary files are refused', function () {

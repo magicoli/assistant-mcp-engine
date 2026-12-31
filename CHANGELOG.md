@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: `read_file` and `read_mail_attachment` show their images to the assistant in the chat, on Talk and in-world too
 - fix: a new API token is shown again when it is created, with a copy button
 - update: the assistant profile takes the full width, its sections are sub-items of the sidebar (panel: ->navigationItems([EditAssistantProfile::navigation()]))
 - fix: in-world, the avatar answers in the language of the message it answers, even after a conversation in another one, and in its owner's only when the message shows none; a background task and the reply that ends it speak the language of the request (its words go with the task)

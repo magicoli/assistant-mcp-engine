@@ -6,14 +6,15 @@ use finfo;
 use Illuminate\Support\Str;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Smalot\PdfParser\Config;
 use Smalot\PdfParser\Parser;
 use Throwable;
 
 /**
  * Reads a file's bytes in memory, for reading only: text and PDF come back as text,
- * images as images (to an MCP client only, $this->server set). Nothing is run, opened
- * by another program or written to disk.
+ * images as images: to an MCP client ($this->server set) in the response, to an assistant's own
+ * model through AssistantImages, which keeps a copy. Nothing is run or opened by another program.
  */
 trait ReadsFileContents
 {
@@ -48,18 +49,17 @@ trait ReadsFileContents
 
     protected function image(string $name, string $type, string $contents): Response|ResponseFactory
     {
-        if (! $this->server) {
-            return Response::error("\"{$name}\" is an image: images can only be shown through an MCP client, not in this chat.");
+        $max = $this->server ? self::MAX_IMAGE_BYTES : AssistantImages::MAX_BYTES;
+
+        if (strlen($contents) > $max) {
+            return Response::error("\"{$name}\" is too large to show (".$this->megabytes(strlen($contents)).' MB, at most '.$this->megabytes($max).' MB for an image).');
         }
 
-        if (strlen($contents) > self::MAX_IMAGE_BYTES) {
-            return Response::error("\"{$name}\" is too large to show (".$this->megabytes(strlen($contents)).' MB, at most '.$this->megabytes(self::MAX_IMAGE_BYTES).' MB for an image).');
-        }
+        $about = Response::json([...$this->contentsSource(), 'filename' => $name, 'content_type' => $type]);
 
-        return Response::make([
-            Response::json([...$this->contentsSource(), 'filename' => $name, 'content_type' => $type]),
-            Response::image($contents, $type),
-        ]);
+        return $this->server
+            ? Response::make([$about, Response::image($contents, $type)])
+            : Response::text($about->content()."\n".app(AssistantImages::class)->keepFromTool(base64_encode($contents), $type));
     }
 
     protected function text(string $name, string $type, int $size, ?string $text): Response

@@ -19,6 +19,7 @@ use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailAttachmentTool;
 use Magicoli\AssistantMcpEngine\Mcp\Tools\ReadMailMessageTool;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantMailAccount;
+use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 use Symfony\Component\Mime\Email;
 
@@ -60,12 +61,13 @@ describe('mail accounts', function () {
     });
 });
 
-test('read_mail_attachment returns the text of a PDF and refuses an archive', function () {
+test('read_mail_attachment returns the text of a PDF, shows a picture and refuses an archive', function () {
     $account = mailAccountWith([]);
     $pdf = onePagePdf('Invoice 42');
     $email = (new Email)->from('guest@example.com')->to('host@example.com')->subject('Files')->text('See attached.')
         ->attach($pdf, 'invoice.pdf', 'application/pdf')
-        ->attach("PK\x03\x04".str_repeat("\0", 26).'payload', 'archive.zip', 'application/zip');
+        ->attach("PK\x03\x04".str_repeat("\0", 26).'payload', 'archive.zip', 'application/zip')
+        ->attach(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), 'dot.png', 'image/png');
     Imap::fake($account->connectionName(), folders: [new FakeFolder(path: 'INBOX', messages: [new FakeMessage(uid: 7, contents: $email->toString())])]);
 
     $read = fn (int $index) => (new ReadMailAttachmentTool($account->user, $account->assistants->first()))
@@ -73,7 +75,8 @@ test('read_mail_attachment returns the text of a PDF and refuses an archive', fu
 
     expect(json_decode((string) $read(0)->content(), true))->toMatchArray(['source' => 'mail attachment', 'notice' => ReadMailAttachmentTool::NOTICE])
         ->and(json_decode((string) $read(0)->content(), true)['text'])->toContain('Invoice 42')
-        ->and($read(1)->isError())->toBeTrue();
+        ->and($read(1)->isError())->toBeTrue()
+        ->and(app(AssistantImages::class)->namedIn((string) $read(2)->content()))->toHaveCount(1);
 });
 
 test('the chat may fetch only the domains of links the person wrote', function () {
