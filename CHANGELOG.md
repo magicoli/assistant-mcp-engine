@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: an assistant keeps a memory of each person who talks to it in-world, shown and added to only while that person talks (`remember_person`)
 - feat: the connector learns the names of its avatar's colleagues ("team" of the tools answer)
 - fix: an assistant that repeats the same tool call for nothing is told to move on, then must answer
 - fix: touching an object and answering its menu are always at hand in-world

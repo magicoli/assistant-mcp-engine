@@ -64,6 +64,11 @@ class UpdateMemoryTool extends Tool
             return Response::error('update_memory never replaces the whole content. Read the card with get_memory, then add a line with insert_text or change one line with old_str/new_str.');
         }
 
+        // This memory is shown to the person it is about: only they add to it, by talking in-world.
+        if ($memory->person_id !== null && (filled($request->string('insert_text')->value()) || filled($request->string('new_str')->value()))) {
+            return Response::error("This memory holds what {$memory->name} told you themselves, and comes back when they talk to you. Keep what others say about them, or what you think of them, in a memory of your own (create_memory). A wrong line can be removed here (old_str, empty new_str).");
+        }
+
         try {
             if ($request->has('old_str')) {
                 $memory->replaceText($request->string('old_str')->value(), $request->string('new_str')->value());

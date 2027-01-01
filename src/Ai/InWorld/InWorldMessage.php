@@ -2,6 +2,7 @@
 
 namespace Magicoli\AssistantMcpEngine\Ai\InWorld;
 
+use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 
@@ -16,6 +17,8 @@ final class InWorldMessage
 {
     /** The header of a stored connector note, which the web chat shows apart from the handler's words. */
     public const NOTE_HEADER = '[note] connector:';
+
+    private const NOBODY = '00000000-0000-0000-0000-000000000000';
 
     public function __construct(
         public readonly AssistantAvatar $avatar,
@@ -82,6 +85,12 @@ final class InWorldMessage
     public function fromVisitor(): bool
     {
         return ! $this->fromHandler && ! $this->fromMember;
+    }
+
+    /** Someone else than the handler, known by their avatar id: what they said before is theirs to find again. */
+    public function aboutPerson(): bool
+    {
+        return ! $this->note && ! $this->fromHandler && $this->senderId !== self::NOBODY && Str::isUuid($this->senderId);
     }
 
     /** The user message stored in the conversation: who said it (the handler marked as the owner), then what. */

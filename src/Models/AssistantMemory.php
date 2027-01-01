@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMemoryFactory;
@@ -26,13 +27,21 @@ use Magicoli\AssistantMcpEngine\Database\Factories\AssistantMemoryFactory;
  * the person), 'topics' (general subjects, the default), 'projects' (zones, business contexts) or
  * 'people' (named individuals). A plain string, not a DB enum, and independent of visibility:
  * forContext() never filters by it.
+ *
+ * A memory with a `person_id` (an avatar id) holds what that person said themselves in-world: it is the only
+ * kind shown while a visitor talks, and only to the person it is about, so nothing else may be written in it.
  */
 class AssistantMemory extends Model
 {
     /** @use HasFactory<AssistantMemoryFactory> */
     use HasFactory;
 
-    protected $fillable = ['owner_user_id', 'owner_assistant_id', 'assistant_id', 'category', 'name', 'slug', 'description', 'content', 'is_active'];
+    /** Lines kept about one person: past that, the oldest go (the revisions keep them). */
+    public const PERSON_LINES = 40;
+
+    public const PERSON_NOTE_LENGTH = 300;
+
+    protected $fillable = ['owner_user_id', 'owner_assistant_id', 'assistant_id', 'category', 'person_id', 'name', 'slug', 'description', 'content', 'is_active'];
 
     protected static function newFactory(): AssistantMemoryFactory
     {
@@ -170,6 +179,49 @@ class AssistantMemory extends Model
 
         array_splice($lines, $after, 0, explode("\n", $text));
         $this->content = implode("\n", $lines);
+    }
+
+    /** What $assistant keeps of the person with this avatar id, null when nothing is (or when it was turned off). */
+    public static function aboutPerson(Assistant $assistant, string $personId): ?self
+    {
+        return static::query()
+            ->where('assistant_id', $assistant->getKey())
+            ->where('owner_user_id', $assistant->owner_id)
+            ->where('person_id', strtolower($personId))
+            ->where('is_active', true)
+            ->first();
+    }
+
+    /**
+     * Adds a dated line to what $assistant keeps of this person; the memory is created with its first line.
+     * Null when its owner turned it off: nothing more is kept of this person.
+     */
+    public static function rememberPerson(Assistant $assistant, string $personId, string $name, string $note): ?self
+    {
+        $personId = strtolower($personId);
+        $memory = static::query()->firstOrNew([
+            'assistant_id' => $assistant->getKey(),
+            'owner_user_id' => $assistant->owner_id,
+            'person_id' => $personId,
+        ], [
+            'category' => 'people',
+            'slug' => "person-{$personId}",
+            'description' => 'Met in-world: what they told you themselves.',
+            'is_active' => true,
+        ]);
+
+        if (! $memory->is_active) {
+            return null;
+        }
+
+        $line = '- '.now()->toDateString().': '.Str::squish($note);
+        $lines = filled($memory->content) ? explode("\n", $memory->content) : [];
+
+        if (! in_array($line, $lines, true)) {
+            $memory->fill(['name' => $name, 'content' => implode("\n", array_slice([...$lines, $line], -self::PERSON_LINES))])->save();
+        }
+
+        return $memory;
     }
 
     public function canBeEditedBy(AssistantUser $user): bool

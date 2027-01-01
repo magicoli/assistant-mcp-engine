@@ -32,6 +32,7 @@ use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\ShowToolImages;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\StopRepeats;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\WebSearchAccess;
+use Magicoli\AssistantMcpEngine\Ai\Tools\RememberPerson;
 use Magicoli\AssistantMcpEngine\Ai\Tools\SearchWeb;
 use Magicoli\AssistantMcpEngine\Ai\Tools\ShowImage;
 use Magicoli\AssistantMcpEngine\Ai\Tools\WebFetch;
@@ -327,6 +328,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             ->merge($this->deferred([...AvatarTools::for($assistant, $this->ownerLinks), ...McpServerTools::for($assistant)]))
             ->merge($this->taskTools($assistant))
             ->push($this->inWorld || $this->task ? new ShowImage : null)
+            ->push($this->personTool($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->task ? WebFetchAccess::MAX_FETCHES_PER_TASK : WebFetchAccess::MAX_FETCHES_PER_TURN))
             ->merge($searches > 0 ? [new WebSearch($searches), new SearchWeb($searches)] : [])
             ->filter()
@@ -371,11 +373,11 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     }
 
     /**
-     * A visitor's turn: only the avatar tools marked for visitors (see McpTool::forVisitors()), and web
-     * fetch on the assistant's always-allowed sites. Nothing of the owner's: no memories, mail, files,
+     * A visitor's turn: only the avatar tools marked for visitors (see McpTool::forVisitors()), the note about
+     * this very visitor and web fetch on the assistant's always-allowed sites. Nothing of the owner's: no memories, mail, files,
      * skills or external servers.
      *
-     * @return list<AvatarTool|WebFetch>
+     * @return list<AvatarTool|RememberPerson|WebFetch>
      */
     protected function visitorTools(?Assistant $assistant): array
     {
@@ -383,10 +385,19 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
         return collect(AvatarTools::for($assistant))
             ->filter(fn (AvatarTool $tool): bool => in_array($tool->connectorName(), $allowed, true))
+            ->push($this->personTool($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains))
             ->filter()
             ->values()
             ->all();
+    }
+
+    /** The tool that keeps a line about the sender of an in-world message, for anyone but the handler. */
+    protected function personTool(?Assistant $assistant): ?RememberPerson
+    {
+        return $assistant && $this->inWorld?->aboutPerson()
+            ? new RememberPerson($assistant, $this->inWorld->senderId, $this->inWorld->senderName)
+            : null;
     }
 
     /**

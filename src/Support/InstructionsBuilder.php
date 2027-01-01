@@ -21,6 +21,9 @@ use Magicoli\AssistantMcpEngine\Models\AssistantSkill;
  */
 class InstructionsBuilder
 {
+    /** How many of the people met in-world the memories' list names. */
+    private const PEOPLE_LISTED = 30;
+
     public static function build(?Assistant $assistant = null, ?AssistantUser $user = null): string
     {
         $parts = array_filter([
@@ -77,6 +80,7 @@ class InstructionsBuilder
             self::team($assistant),
             self::memories($assistant, $user),
             config('prompts.in_world_memories'),
+            self::person($message, $assistant),
             config('prompts.in_world_acting'),
             config('prompts.in_world_rules'),
             config('prompts.in_world_looking'),
@@ -89,8 +93,8 @@ class InstructionsBuilder
 
     /**
      * For a visitor's message (anyone but the handler): who the assistant is and how it talks, its text for
-     * visitors, the live grid's rules, where the message came from. Nothing of its owner's: no notes about
-     * them, memories or skills.
+     * visitors, what this very person told it before, the live grid's rules, where the message came from. Nothing
+     * of its owner's: no notes about them, memories or skills.
      */
     private static function visitor(InWorldMessage $message, ?Assistant $assistant, ?AssistantUser $user, string $section, ?string $summary): string
     {
@@ -107,12 +111,25 @@ class InstructionsBuilder
             config('prompts.in_world_visitor'),
             self::team($assistant),
             $forVisitors === '' ? '' : config('prompts.visitor_notes_intro')."\n".$forVisitors,
+            self::person($message, $assistant),
             config('prompts.in_world_rules'),
             $section,
             filled($summary) ? config('prompts.in_world_summary_intro')."\n{$summary}" : '',
         ], fn (string $part): bool => filled($part));
 
         return implode("\n\n", $parts);
+    }
+
+    /** What the sender, when not the handler, told the assistant before, or that it knows nothing of them yet. */
+    private static function person(InWorldMessage $message, ?Assistant $assistant): string
+    {
+        if (! $assistant || ! $message->aboutPerson()) {
+            return '';
+        }
+
+        $memory = AssistantMemory::aboutPerson($assistant, $message->senderId);
+
+        return config('prompts.in_world_person')."\n".($memory?->content ?: config('prompts.in_world_person_new'));
     }
 
     /**
@@ -349,7 +366,9 @@ class InstructionsBuilder
 
         $watch = config('prompts.memories_watch');
 
-        $memories = AssistantMemory::forContext($user, $assistant)->sortBy('id')->values();
+        // The people met in-world can be many: the latest ones are listed.
+        [$people, $memories] = AssistantMemory::forContext($user, $assistant)->partition(fn (AssistantMemory $memory): bool => $memory->person_id !== null);
+        $memories = $memories->concat($people->sortByDesc('updated_at')->take(self::PEOPLE_LISTED))->sortBy('id')->values();
 
         if ($memories->isEmpty()) {
             return $watch;
