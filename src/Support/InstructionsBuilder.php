@@ -129,7 +129,8 @@ class InstructionsBuilder
 
         $memory = AssistantMemory::aboutPerson($assistant, $message->senderId);
 
-        return config('prompts.in_world_person')."\n".($memory?->content ?: config('prompts.in_world_person_new'));
+        return config('prompts.in_world_person')."\n".($memory?->content ?: config('prompts.in_world_person_new'))
+            .($memory && $message->channel !== 'im' ? "\n\n".config('prompts.in_world_person_public') : '');
     }
 
     /**

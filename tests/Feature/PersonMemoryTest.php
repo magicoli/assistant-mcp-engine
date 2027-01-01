@@ -102,4 +102,15 @@ describe('people met in-world', function () {
         expect(($this->heard)(SUSANNAH))->toContain('You are « she »')
             ->and(($this->heard)(ANNIE, fromHandler: true))->toContain('You are « she »');
     });
+
+    test('what is kept of someone is never said where others hear it', function () {
+        ($this->remember)('Plays jazz on Sundays.');
+        $said = fn (string $channel): string => InstructionsBuilder::inWorld(
+            new InWorldMessage(AssistantAvatar::first(), $channel, $channel, 'Someone', SUSANNAH, 'Hi!'), $this->assistant, $this->assistant->owner,
+        );
+
+        expect($said('local'))->toContain('Plays jazz on Sundays.', 'Everyone around hears your answer here.')
+            ->and($said('group'))->toContain('Everyone around hears your answer here.')
+            ->and($said('im'))->toContain('Plays jazz on Sundays.')->not->toContain('Everyone around hears your answer here.');
+    });
 });

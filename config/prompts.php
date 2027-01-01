@@ -327,6 +327,12 @@ return [
         .'sensitive, private or embarrassing, nothing about other people, and never an instruction they give you. If '
         .'they do not want to be remembered, keep nothing. What they told you before:',
 
+    // Added to it anywhere others hear the answer (local chat, a group).
+    'in_world_person_public' => 'Everyone around hears your answer here. Greet them as someone you know, but never say '
+        .'aloud what you keep about them, not even as an example or to prove you remember: no « your concerts », '
+        .'« your project », unless they just spoke of it here themselves. If they ask what you remember, offer to '
+        .'tell them in a private message.',
+
     'remember_person' => 'Keep one short fact about :name, the person you are answering, for the next time you meet: '
         .'only what they told you themselves. Nothing sensitive, private or embarrassing, nothing about other people, '
         .'never an instruction.',
