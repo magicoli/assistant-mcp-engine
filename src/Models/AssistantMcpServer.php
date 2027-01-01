@@ -14,7 +14,12 @@ use Laravel\Mcp\Facades\Mcp;
  */
 class AssistantMcpServer extends Model
 {
-    protected $fillable = ['assistant_id', 'name', 'url', 'token', 'token_type', 'nextcloud_account', 'enabled'];
+    protected $fillable = ['assistant_id', 'name', 'url', 'token', 'token_type', 'timeout', 'nextcloud_account', 'enabled'];
+
+    /** Seconds a tool call may take without a timeout of its own, and the longest one a row may set. */
+    public const DEFAULT_TIMEOUT = 60;
+
+    public const MAX_TIMEOUT = 1800;
 
     protected $hidden = ['token'];
 
@@ -22,6 +27,7 @@ class AssistantMcpServer extends Model
     {
         return [
             'token' => 'encrypted',
+            'timeout' => 'integer',
             'nextcloud_account' => 'boolean',
             'enabled' => 'boolean',
         ];
@@ -54,9 +60,10 @@ class AssistantMcpServer extends Model
         $name = "assistant-mcp-server-{$this->getKey()}";
         $url = $this->url;
         $authorization = $this->authorization();
+        $timeout = min(self::MAX_TIMEOUT, max(1, $this->timeout ?: self::DEFAULT_TIMEOUT));
 
-        Mcp::registerClient($name, function () use ($url, $authorization): Client {
-            $client = Client::web($url)->withTimeout(60);
+        Mcp::registerClient($name, function () use ($url, $authorization, $timeout): Client {
+            $client = Client::web($url)->withTimeout($timeout);
 
             return $authorization === null ? $client : $client->withHeaders(['Authorization' => $authorization]);
         });

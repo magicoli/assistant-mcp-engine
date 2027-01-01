@@ -49,6 +49,25 @@ describe('an external MCP server of an assistant', function () {
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Basic '.base64_encode('nelly.turing:app-password')));
     });
 
+    test('waits as long as its row allows for a slow tool, 60 seconds without one', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        $timeouts = [];
+        Http::fake(function (Request $request, array $options) use (&$timeouts) {
+            $timeouts[parse_url($request->url(), PHP_URL_HOST)][] = (int) ($options['timeout'] ?? 0);
+
+            return null;
+        });
+        AssistantMcpServer::create(['assistant_id' => $assistant->id, 'name' => 'workshop', 'url' => 'http://workshop.test/mcp', 'timeout' => 900]);
+        AssistantMcpServer::create(['assistant_id' => $assistant->id, 'name' => 'wordup', 'url' => 'http://wordup.test/mcp']);
+        fakeConnector('http://workshop.test/mcp');
+        fakeConnector('http://wordup.test/mcp');
+
+        mcpServerToolNames(new PersonalAssistant($owner, $assistant));
+
+        expect(array_unique($timeouts['workshop.test']))->toBe([900])
+            ->and(array_unique($timeouts['wordup.test']))->toBe([60]);
+    });
+
     test('signs in with HTTP Basic when its token is a login and password', function () {
         [$owner, $assistant] = assistantWithOwner();
         $server = AssistantMcpServer::create([
