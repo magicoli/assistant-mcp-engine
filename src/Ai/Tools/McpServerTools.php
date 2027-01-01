@@ -38,7 +38,7 @@ class McpServerTools
         }
 
         try {
-            $tools = $server->mcpClient()->tools();
+            $tools = $server->tools();
         } catch (Throwable $exception) {
             Log::warning("MCP server {$server->getKey()}: unreachable, its tools are left out.", [
                 'exception' => $exception::class,

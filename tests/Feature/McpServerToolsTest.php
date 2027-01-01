@@ -68,6 +68,34 @@ describe('an external MCP server of an assistant', function () {
             ->and(array_unique($timeouts['wordup.test']))->toBe([60]);
     });
 
+    test('still brings its tools when it refuses the newest handshake the way the Python MCP SDK does', function () {
+        [$owner, $assistant] = assistantWithOwner();
+        AssistantMcpServer::create(['assistant_id' => $assistant->id, 'name' => 'workshop', 'url' => 'http://workshop.test/mcp', 'token' => 'shared']);
+        Http::fake(['http://workshop.test/mcp' => function (Request $request) {
+            $message = $request->data();
+            $version = $request->header('MCP-Protocol-Version')[0] ?? null;
+
+            // A transport-level refusal: 400, and an id that is not the request's.
+            if ($version === '2026-07-28' || ($message['method'] ?? null) === 'server/discover') {
+                return Http::response(['jsonrpc' => '2.0', 'id' => 'server-error', 'error' => ['code' => -32600, 'message' => 'Bad Request: Unsupported protocol version']], 400);
+            }
+
+            return match ($message['method'] ?? null) {
+                'initialize' => Http::response(['jsonrpc' => '2.0', 'id' => $message['id'], 'result' => [
+                    'protocolVersion' => $message['params']['protocolVersion'],
+                    'capabilities' => ['tools' => (object) []],
+                    'serverInfo' => ['name' => 'mcp-server-commands', 'version' => '0.8.2'],
+                ]]),
+                'tools/list' => Http::response(['jsonrpc' => '2.0', 'id' => $message['id'], 'result' => ['tools' => [
+                    ['name' => 'run_process', 'description' => 'Run a process.', 'inputSchema' => ['type' => 'object', 'properties' => ['command_line' => ['type' => 'string']]]],
+                ]]]),
+                default => Http::response('', 202),
+            };
+        }]);
+
+        expect(mcpServerToolNames(new PersonalAssistant($owner, $assistant)))->toBe(['workshop_run_process']);
+    });
+
     test('signs in with HTTP Basic when its token is a login and password', function () {
         [$owner, $assistant] = assistantWithOwner();
         $server = AssistantMcpServer::create([

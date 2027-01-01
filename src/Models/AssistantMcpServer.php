@@ -4,8 +4,12 @@ namespace Magicoli\AssistantMcpEngine\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Mcp\Client;
+use Laravel\Mcp\Enums\ProtocolVersion;
 use Laravel\Mcp\Facades\Mcp;
+use Throwable;
 
 /**
  * An external MCP server whose tools an assistant uses, each named after the server. It signs in with
@@ -20,6 +24,9 @@ class AssistantMcpServer extends Model
     public const DEFAULT_TIMEOUT = 60;
 
     public const MAX_TIMEOUT = 1800;
+
+    /** Tried in turn when a server refuses the newest handshake (see tools()). */
+    private const OLDER_HANDSHAKES = [ProtocolVersion::V2025_11_25, ProtocolVersion::V2025_06_18, ProtocolVersion::V2025_03_26];
 
     protected $hidden = ['token'];
 
@@ -62,13 +69,49 @@ class AssistantMcpServer extends Model
         $authorization = $this->authorization();
         $timeout = min(self::MAX_TIMEOUT, max(1, $this->timeout ?: self::DEFAULT_TIMEOUT));
 
-        Mcp::registerClient($name, function () use ($url, $authorization, $timeout): Client {
-            $client = Client::web($url)->withTimeout($timeout);
+        $pinned = ProtocolVersion::tryFrom((string) Cache::get($this->protocolKey()));
+
+        Mcp::registerClient($name, function () use ($url, $authorization, $timeout, $pinned): Client {
+            $client = Client::web($url)->withTimeout($timeout)->withProtocolVersion($pinned);
 
             return $authorization === null ? $client : $client->withHeaders(['Authorization' => $authorization]);
         });
 
         return Mcp::client($name);
+    }
+
+    /**
+     * The server's tools. A server that refuses the newest handshake outright (as the Python MCP SDK does: HTTP
+     * 400 under an id of its own, so the client never falls back) is asked again with the initialize
+     * handshake of each older version, and the one it accepts is kept for its later calls.
+     *
+     * @return Collection<int, \Laravel\Mcp\Client\Primitives\Tool>
+     */
+    public function tools(): Collection
+    {
+        try {
+            return collect($this->mcpClient()->tools());
+        } catch (Throwable $exception) {
+            foreach ([null, ...self::OLDER_HANDSHAKES] as $version) {
+                Cache::put($this->protocolKey(), $version?->value, now()->addDay());
+
+                try {
+                    return collect($this->mcpClient()->tools());
+                } catch (Throwable) {
+                    continue;
+                }
+            }
+
+            Cache::forget($this->protocolKey());
+
+            throw $exception;
+        }
+    }
+
+    /** Where the handshake a server accepted is kept (see tools()). */
+    private function protocolKey(): string
+    {
+        return "assistant-mcp-server-{$this->getKey()}-protocol";
     }
 
     /** The Authorization header the server signs in with, or null when it needs none. */
