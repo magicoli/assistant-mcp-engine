@@ -880,6 +880,31 @@ describe('model limits', function () {
         expect(ConversationCompactor::bounds(null))->toBe([300, 100])
             ->and(ConversationCompactor::bounds(450000))->toBe([(450000 - 60000) * 4, 20000 * 4]);
     });
+
+    test("an answer's text counts once in the size, its tool calls and results too", function () {
+        config(['assistant-mcp-engine.in_world.compact_at' => 3000, 'assistant-mcp-engine.in_world.keep' => 100]);
+        [$avatar] = connectedAvatar();
+        $holder = $avatar->conversations()->create(['key' => 'local']);
+        $conversation = app(\Laravel\Ai\Contracts\ConversationStore::class)->storeConversation($holder->getMorphClass(), $holder->getKey(), 'Test');
+        $holder->update(['conversation_id' => $conversation]);
+        $answer = str_repeat('a', 1400);
+        $row = fn (string $role, string $content, array $steps): array => [
+            'id' => (string) \Illuminate\Support\Str::uuid7(), 'conversation_id' => $conversation, 'participant_type' => $holder->getMorphClass(),
+            'participant_id' => $holder->getKey(), 'agent' => 'test', 'role' => $role, 'content' => $content, 'attachments' => '[]',
+            'steps' => json_encode($steps), 'usage' => '[]', 'meta' => '[]', 'status' => 'completed', 'created_at' => now(), 'updated_at' => now(),
+        ];
+        \Illuminate\Support\Facades\DB::table('agent_conversation_messages')->insert($row('user', str_repeat('u', 100), []));
+        \Illuminate\Support\Facades\DB::table('agent_conversation_messages')->insert($row('assistant', $answer, [
+            ['content' => '', 'tool_calls' => [['id' => 'c1', 'name' => 'get_status', 'arguments' => [], 'result_id' => 'c1', 'result' => str_repeat('r', 300)]], 'reasoning' => str_repeat('t', 500), 'replay_blocks' => [], 'provider_tool_calls' => []],
+            ['content' => $answer, 'tool_calls' => [], 'reasoning' => '', 'replay_blocks' => [], 'provider_tool_calls' => []],
+        ]));
+
+        // 100 + 1400 + the tool call and its 300-character result: under 3000 (the text counted twice would pass it).
+        expect(ConversationCompactor::due($holder->refresh(), $conversation))->toBeFalse();
+
+        config(['assistant-mcp-engine.in_world.compact_at' => 1700]);
+        expect(ConversationCompactor::due($holder, $conversation))->toBeTrue();
+    });
 });
 
 describe('the reply', function () {

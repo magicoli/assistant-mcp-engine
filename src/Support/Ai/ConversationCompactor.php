@@ -122,8 +122,16 @@ class ConversationCompactor
             ->get(['id', 'role', 'content', 'steps']);
     }
 
+    /**
+     * What a row sends again: its text once, then what its steps add to it (tool calls with their results,
+     * replay blocks), not their copy of the text nor their reasoning.
+     */
     private static function size(object $row): int
     {
-        return strlen((string) $row->content) + strlen((string) $row->steps);
+        $steps = collect(json_decode((string) $row->steps, true) ?: [])
+            ->map(fn (mixed $step): mixed => is_array($step) ? array_diff_key($step, ['content' => true, 'reasoning' => true]) : $step)
+            ->filter(fn (mixed $step): bool => $step !== [] && array_filter((array) $step) !== []);
+
+        return strlen((string) $row->content) + ($steps->isEmpty() ? 0 : strlen((string) json_encode($steps->values()->all())));
     }
 }
