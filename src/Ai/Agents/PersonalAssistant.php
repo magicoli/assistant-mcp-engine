@@ -30,6 +30,7 @@ use Laravel\Ai\Streaming\Events\ToolResult;
 use Laravel\Mcp\Server\Tool;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\ShowToolImages;
+use Magicoli\AssistantMcpEngine\Ai\Middleware\StopRepeats;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\WebSearchAccess;
 use Magicoli\AssistantMcpEngine\Ai\Tools\SearchWeb;
 use Magicoli\AssistantMcpEngine\Ai\Tools\ShowImage;
@@ -189,7 +190,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     /** @return list<object> */
     public function middleware(): array
     {
-        return [new ShowToolImages, new WebSearchAccess];
+        return [new StopRepeats, new ShowToolImages, new WebSearchAccess];
     }
 
     /** The turn arrives through Nextcloud Talk, read on a phone. */

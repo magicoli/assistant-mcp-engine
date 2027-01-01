@@ -182,7 +182,22 @@ return [
     'tool_search' => [
         'threshold' => (int) env('TOOL_SEARCH_THRESHOLD', 80),
         'loaded' => array_filter(explode(',', (string) env('TOOL_SEARCH_LOADED',
-            'eyes_look,look_at,walk_to,route_walk,fly_to,teleport_to,sit_on_prim,stand,prim_list_nearby,prim_find_by_name,inventory_list,appearance_list_worn,appearance_wear_outfit'))),
+            'eyes_look,look_at,walk_to,route_walk,fly_to,teleport_to,sit_on_prim,stand,prim_list_nearby,prim_find_by_name,prim_touch,prim_touch_by_name,list_script_dialogs,script_dialog_choice,inventory_list,appearance_list_worn,appearance_wear_outfit'))),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Repeated tool calls
+    |--------------------------------------------------------------------------
+    |
+    | The same tool call again, with a result already seen: after 'notice' of them in a row the model is told to
+    | move on, after 'stop' it must answer without tools (0: never). A call whose result changes does not count.
+    |
+    */
+
+    'repeats' => [
+        'notice' => (int) env('REPEATS_NOTICE', 2),
+        'stop' => (int) env('REPEATS_STOP', 5),
     ],
 
     /*

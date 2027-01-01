@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: an assistant that repeats the same tool call for nothing is told to move on, then must answer
+- fix: touching an object and answering its menu are always at hand in-world
 - fix: `read_file` and `read_mail_attachment` show their images to the assistant in the chat, on Talk and in-world too
 - fix: a new API token is shown again when it is created, with a copy button
 - update: the assistant profile takes the full width, its sections are sub-items of the sidebar (panel: ->navigationItems([EditAssistantProfile::navigation()]))

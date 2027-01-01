@@ -278,6 +278,16 @@ return [
     'tool_result_too_large' => 'This result is too large to read (:characters characters, at most :max), so it was not passed '
         .'on. Ask for less, or for a file in your workspace instead of its content (an image as a file, then view it).',
 
+    // The same tool call again and again (see StopRepeats).
+    'repeats' => [
+        'notice' => '[System note, not from the person] You made the same :tool call several times and it brings nothing new: '
+            .'you already have its answer above. Do not call it again. Use that answer and do the next thing you meant to do, '
+            .'with the tool for it. If that tool is not in your list, look for it by its purpose; if there is none, say so.',
+        'stop' => '[System note, not from the person] You repeated the same :tool call and are no longer moving forward, so '
+            .'tools are closed for this reply. Answer the person now in a sentence or two: what you did, and plainly what is '
+            .'not done. Do not claim an action you did not do.',
+    ],
+
     'tool_image_unreadable' => '(an image that could not be read: not JPEG, PNG, GIF or WebP, or too large)',
 
     // What a past turn did, added to its reply in the history (see RecordingConversationStore).
