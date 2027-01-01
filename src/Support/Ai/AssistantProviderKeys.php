@@ -2,6 +2,7 @@
 
 namespace Magicoli\AssistantMcpEngine\Support\Ai;
 
+use Illuminate\Support\Str;
 use Laravel\Ai\Ai;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 
@@ -12,6 +13,8 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
  */
 class AssistantProviderKeys
 {
+    private const MARK = '-assistant-';
+
     /**
      * @param  array<string, ?string>  $providers  provider => model
      * @return array<string, ?string>
@@ -30,10 +33,16 @@ class AssistantProviderKeys
                 return [$provider => $model];
             }
 
-            $name = "{$provider}-assistant-{$assistant->getKey()}";
+            $name = $provider.self::MARK.$assistant->getKey();
             Ai::build([...$config, 'name' => $name, 'key' => $key]);
 
             return [$name => $model];
         })->all();
+    }
+
+    /** The provider of config('ai.providers') behind a name built by apply(), or the name itself. */
+    public static function provider(string $name): string
+    {
+        return Str::before($name, self::MARK);
     }
 }

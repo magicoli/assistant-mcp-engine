@@ -551,7 +551,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         return [
             ...($config['driver'] === Lab::Anthropic->value ? ['cache_control' => ['type' => 'ephemeral', 'ttl' => self::CACHE_TTL]] : []),
             ...($config['options'] ?? []),
-            ...($this->effort && $name === $this->effortProvider && $config['driver'] === 'openai-compatible' ? ['reasoning_effort' => $this->effort] : []),
+            ...($this->effort && AssistantProviderKeys::provider($name) === $this->effortProvider && $config['driver'] === 'openai-compatible' ? ['reasoning_effort' => $this->effort] : []),
         ];
     }
 

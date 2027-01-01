@@ -853,6 +853,27 @@ describe('model limits', function () {
             && ! array_key_exists('reasoning_effort', $prompt->agent->providerOptions('openrouter')));
     });
 
+    test('the reasoning effort of the row reaches a provider called with the assistant\'s own key', function () {
+        [$avatar, $token] = connectedAvatar();
+        $avatar->assistant->update([
+            'provider_keys' => ['hetzner' => 'own-key'],
+            'options' => ['ai' => ['models' => [[
+                ...modelRow('conversation', AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id),
+                'reasoning_effort' => 'low',
+            ]]]],
+        ]);
+        Http::fake(['https://inference.hetzner.com/v1/*' => Http::response([
+            'id' => 'chatcmpl-1', 'object' => 'chat.completion', 'model' => 'zai-org/GLM-5.3-Flash',
+            'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => 'Ok.']]],
+            'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 4, 'total_tokens' => 14],
+        ])]);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertJson(['status' => 'ok']);
+
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer own-key')
+            && ($request->data()['reasoning_effort'] ?? null) === 'low');
+    });
+
     test('without limits, the configured bounds hold', function () {
         config(['assistant-mcp-engine.in_world.compact_at' => 300, 'assistant-mcp-engine.in_world.keep' => 100]);
 
