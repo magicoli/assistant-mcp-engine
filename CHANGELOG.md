@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: `assistant:conversation-summary --messages=<file>` carries over, after the summary, the messages that followed it in another harness, as they were and in order
 - feat: each kind of background work (`ai.experts`) may carry its own instructions, given to its tasks only
 - feat: an MCP server row may give its tools up to `timeout` seconds (default 60, at most 1800), for slow tools such as a Blender run
 - fix: what an assistant keeps of a person is never said in local chat or in a group
