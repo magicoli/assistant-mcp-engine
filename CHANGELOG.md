@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: an assistant whose profile says « she » or « he » speaks of itself that way
 - fix: the reasoning effort of a model row also applies when the assistant has its own provider key
 - feat: an assistant keeps a memory of each person who talks to it in-world, shown and added to only while that person talks (`remember_person`)
 - feat: the connector learns the names of its avatar's colleagues ("team" of the tools answer)

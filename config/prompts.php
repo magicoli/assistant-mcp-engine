@@ -29,6 +29,12 @@ return [
     // forms (French, Dutch, ...) once it knows this, in whatever language it ends up replying in.
     'gender_hint' => ' :user_name is :gender.',
 
+    // The assistant's own gender, from its profile: how it speaks of itself. Nothing for "other" or blank.
+    'own_gender' => [
+        'female' => 'You are « she »: where the language marks it, speak of yourself in the feminine (in French « ravie », « contente », « je suis prête »).',
+        'male' => 'You are « he »: where the language marks it, speak of yourself in the masculine (in French « ravi », « content », « je suis prêt »).',
+    ],
+
     // MCP has no session or locale to read, so this is only added there: the connecting client may know
     // the person's timezone and language.
     'context_request' => "The language and time above are just this server's own defaults, not "

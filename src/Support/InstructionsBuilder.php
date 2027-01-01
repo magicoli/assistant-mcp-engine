@@ -261,7 +261,10 @@ class InstructionsBuilder
     {
         $about = trim((string) $assistant?->option('ai.notes'));
 
-        return $about === '' ? '' : config('prompts.about_intro')."\n".$about;
+        return implode("\n\n", array_filter([
+            (string) config('prompts.own_gender.'.$assistant?->option('gender')),
+            $about === '' ? '' : config('prompts.about_intro')."\n".$about,
+        ]));
     }
 
     /**

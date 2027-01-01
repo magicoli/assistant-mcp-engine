@@ -93,4 +93,13 @@ describe('people met in-world', function () {
 
         expect(($this->heard)(null, fromHandler: true))->toContain('Visitor N32.', 'Visitor N3.')->not->toContain('Visitor N2.');
     });
+
+    test('an assistant knows its own gender, with its owner and with visitors', function () {
+        expect(($this->heard)(SUSANNAH))->not->toContain('You are « she »');
+
+        $this->assistant->update(['options' => ['gender' => 'female']]);
+
+        expect(($this->heard)(SUSANNAH))->toContain('You are « she »')
+            ->and(($this->heard)(ANNIE, fromHandler: true))->toContain('You are « she »');
+    });
 });
