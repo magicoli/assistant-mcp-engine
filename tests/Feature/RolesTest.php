@@ -141,6 +141,15 @@ describe('avatar tools route', function () {
             ->assertJsonMissing(['walk_to']);
     });
 
+    test('the connector learns the colleagues of its avatar', function () {
+        $colleague = Assistant::factory()->for($this->assistant->owner, 'owner')->create();
+        $names = [$this->avatar->full_name, AssistantAvatar::factory()->for($colleague)->create(['first_name' => 'Welma', 'last_name' => 'Host'])->full_name];
+        AssistantAvatar::factory()->for($colleague)->create(['first_name' => 'Gone', 'enabled' => false]);
+        AssistantAvatar::factory()->create(['first_name' => 'Stranger']);
+
+        $this->withToken($this->token)->getJson($this->url)->assertOk()->assertJsonPath('team', $names);
+    });
+
     test('the connector lists what it has: a new tool is added, in no family and no role', function () {
         $this->withToken($this->token)->postJson($this->url, ['tools' => [
             ['name' => 'build_apply', 'description' => 'Builds.'],

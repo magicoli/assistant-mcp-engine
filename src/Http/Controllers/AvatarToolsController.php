@@ -14,6 +14,7 @@ use Magicoli\AssistantMcpEngine\Models\McpTool;
  * GET or POST /api/assistants/{assistant}/avatars/{avatar}/tools: the tools the avatar's connector offers,
  * from the assistant's roles and the "always" ones, read by the connector at start and on reload. A
  * POST lists what the connector has: a tool PamCP does not know yet is added, in no family and no role.
+ * "team" names the avatars of the same owner's assistants, so the avatar tells its colleagues from a visitor.
  */
 class AvatarToolsController
 {
@@ -33,6 +34,14 @@ class AvatarToolsController
         return response()->json([
             'roles' => $assistant->roles()->orderBy('slug')->pluck('slug')->all(),
             'allow' => $assistant->mcpTools(McpTool::OPENSIM)->pluck('name')->all(),
+            'team' => AssistantAvatar::whereRelation('assistant', 'owner_id', $assistant->owner_id)
+                ->where('enabled', true)
+                ->orderBy('id')
+                ->get()
+                ->pluck('full_name')
+                ->unique()
+                ->values()
+                ->all(),
         ])->header('Cache-Control', 'no-store');
     }
 

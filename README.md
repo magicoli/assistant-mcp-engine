@@ -90,8 +90,11 @@ connector offers only the tools of the assistant's roles, read at start and on r
 
 ```
 GET /api/assistants/{assistant}/avatars/{avatar}/tools
-→ {"roles": ["builder"], "allow": ["build_apply", "chat", …]}
+→ {"roles": ["builder"], "allow": ["build_apply", "chat", …], "team": ["Julia Turing", …]}
 ```
+
+"team" names the enabled avatars of the same owner's assistants: the connector tells colleagues from
+visitors with it.
 
 Each tool is an `McpTool` row of the "opensim" server, with its family, seeded from
 `database/data/opensim-mcp-tools.php` and edited in the Admin panel; the social ones go to every
