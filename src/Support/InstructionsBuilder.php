@@ -137,6 +137,16 @@ class InstructionsBuilder
      * A background task (see RunAssistantTask): the assistant's identity, notes, skills, avatars and
      * memories as in-world, then the task's own frame: who asked, how to reach them, how to report.
      */
+    /** The owner's instructions for the kind of work a task is (see Assistant::experts()). */
+    private static function kind(AssistantTask $task, ?Assistant $assistant): string
+    {
+        $kind = $task->kind ? ($assistant?->experts()[$task->kind] ?? null) : null;
+
+        return filled($kind['instructions'] ?? null)
+            ? strtr(config('prompts.task_kind'), [':kind' => $kind['name'], ':instructions' => $kind['instructions']])
+            : '';
+    }
+
     public static function task(AssistantTask $task, ?Assistant $assistant, ?AssistantUser $user): string
     {
         $requester = $task->requester ?? [];
@@ -158,6 +168,7 @@ class InstructionsBuilder
             self::avatars($assistant, $user),
             self::team($assistant),
             self::memories($assistant, $user),
+            self::kind($task, $assistant),
             config('prompts.in_world_acting'),
             $task->avatar ? config('prompts.in_world_rules') : '',
             $task->avatar ? config('prompts.in_world_looking') : '',

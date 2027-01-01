@@ -11,6 +11,7 @@ use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\CodeEntry;
@@ -452,10 +453,12 @@ class EditAssistantProfile extends EditTenantProfile
             ->table([
                 TableColumn::make(__('assistants.models.expert_name')),
                 TableColumn::make(__('assistants.models.expert_description')),
+                TableColumn::make(__('assistants.models.expert_instructions')),
             ])
             ->schema([
                 TextInput::make('name')->label(__('assistants.models.expert_name'))->required()->maxLength(40),
                 TextInput::make('description')->label(__('assistants.models.expert_description'))->required()->maxLength(300),
+                Textarea::make('instructions')->label(__('assistants.models.expert_instructions'))->rows(2)->autosize()->maxLength(20000),
                 Hidden::make('key')->dehydrateStateUsing(fn (?string $state, Get $get): string => $state ?: Str::slug((string) $get('name'))),
             ])
             ->defaultItems(0)

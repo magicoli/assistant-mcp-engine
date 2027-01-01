@@ -56,6 +56,7 @@ return [
         'experts' => "Soorten achtergrondtaken",
         'expert_name' => "Naam",
         'expert_description' => "Wanneer te gebruiken",
+        'expert_instructions' => "Hoe het te doen",
         'add_expert' => "Een soort toevoegen",
         'tokens' => 'tokens',
         'limit_default' => 'Standaard',

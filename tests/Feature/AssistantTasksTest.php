@@ -163,6 +163,28 @@ describe('kinds of work', function () {
             ->and($writing->fresh()->model)->toBe('hetzner/zai-org/GLM-5.3-Flash');
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench.' && $prompt->agent->maxTokens() === 32000);
     });
+
+    test('a kind\'s own instructions reach its tasks only', function () {
+        [$assistant, $avatar] = taskAssistant();
+        $options = $assistant->options;
+        $options['ai']['experts'] = [
+            ['name' => 'Build', 'description' => 'Building or changing objects.', 'instructions' => 'Script meshes with Blender, then upload them.'],
+            ['name' => 'Writing', 'description' => 'Articles and letters.'],
+        ];
+        $assistant->update(['options' => $options]);
+        $requester = ['name' => 'Gudule Lapointe', 'id' => GUDULE, 'channel' => 'im'];
+        $build = $assistant->tasks()->create(['assistant_avatar_id' => $avatar->id, 'brief' => 'A bench.', 'kind' => 'build', 'status' => AssistantTask::QUEUED, 'requester' => $requester]);
+        $writing = $assistant->tasks()->create(['assistant_avatar_id' => $avatar->id, 'brief' => 'A letter.', 'kind' => 'writing', 'status' => AssistantTask::QUEUED, 'requester' => $requester]);
+
+        PersonalAssistant::fake(['Built.', 'Written.']);
+        (new RunAssistantTask($build))->handle();
+        (new RunAssistantTask($writing))->handle();
+
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A bench.'
+            && str_contains((string) $prompt->agent->instructions(), 'Script meshes with Blender, then upload them.'));
+        PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->prompt === 'A letter.'
+            && ! str_contains((string) $prompt->agent->instructions(), 'Blender'));
+    });
 });
 
 test('a task\'s tool calls say which task they are for, so the connector lets it talk to the person who asked', function () {

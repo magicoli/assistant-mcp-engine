@@ -158,9 +158,9 @@ class Assistant extends Model implements HasAvatar, HasMedia
     /** What the assistant does: its roles give it their skills (its own ones aside, see skills()) and tools. */
     /**
      * The kinds of background work its owner defined (build, scripts, writing…), each with when to use it;
-     * each may have its own model row (see ResolveAiModel::task()).
+     * each may have its own model row (see ResolveAiModel::task()) and its own instructions for its tasks.
      *
-     * @return array<string, array{name: string, description: string}> by key
+     * @return array<string, array{name: string, description: string, instructions: string}> by key
      */
     public function experts(): array
     {
@@ -169,6 +169,7 @@ class Assistant extends Model implements HasAvatar, HasMedia
             ->mapWithKeys(fn (array $expert): array => [($expert['key'] ?? null) ?: \Illuminate\Support\Str::slug($expert['name']) => [
                 'name' => (string) $expert['name'],
                 'description' => (string) ($expert['description'] ?? ''),
+                'instructions' => trim((string) ($expert['instructions'] ?? '')),
             ]])
             ->all();
     }

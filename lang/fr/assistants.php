@@ -56,6 +56,7 @@ return [
         'experts' => "Types de tâches de fond",
         'expert_name' => "Nom",
         'expert_description' => "Quand s'en servir",
+        'expert_instructions' => "Comment faire",
         'add_expert' => "Ajouter un type",
         'tokens' => 'tokens',
         'limit_default' => 'Par défaut',

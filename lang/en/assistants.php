@@ -56,6 +56,7 @@ return [
         'experts' => "Kinds of background work",
         'expert_name' => "Name",
         'expert_description' => "When to use it",
+        'expert_instructions' => "How to do it",
         'add_expert' => "Add a kind",
         'tokens' => 'tokens',
         'limit_default' => 'Default',

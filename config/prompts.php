@@ -382,6 +382,8 @@ return [
     ],
 
     // The language a task and its end speak: the request's, the owner's only when it shows none.
+    'task_kind' => "## :kind\n\nThis task is :kind work. How you do it:\n\n:instructions",
+
     'task_language' => 'Write to :requester, and your report, in the language of their request: «:words». In :owner_language '
         .'only if those words show no language.',
 
