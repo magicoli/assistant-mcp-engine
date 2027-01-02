@@ -125,3 +125,13 @@ describe('the history the model gets', function () {
             ->toStartWith('⟦tools used')->toEndWith('Fait.');
     });
 });
+
+test('a web chat answer that ended with thinking only shows a line, never an empty bubble', function () {
+    [$avatar] = connectedAvatar();
+    PersonalAssistant::fake(fn (string $prompt): string => '');
+    onTheWebChat($avatar);
+
+    $chat = Livewire::test(Chat::class)->fillForm(['message' => 'Un brouillon ?'])->call('send')->call('onStreamEnd', ['reason' => 'length']);
+
+    expect(collect($chat->get('transcript'))->last())->toMatchArray(['role' => 'assistant', 'content' => __('chat.answer_empty')]);
+});

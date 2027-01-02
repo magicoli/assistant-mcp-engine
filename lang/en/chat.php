@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'answer_empty' => "This answer came back empty: the model may have spent its room on thinking. Ask again, maybe in smaller steps.",
     'title' => 'Chat',
     'provider' => 'Active provider: :provider/:model',
     'message' => 'Message',

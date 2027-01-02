@@ -1088,6 +1088,68 @@ describe('an empty answer', function () {
     ]);
 });
 
+describe('a job never stops in the middle', function () {
+    beforeEach(fn () => config(['ai.conversations.generate_title' => false]));
+
+    /** The requests of the turn to the model, in order. */
+    function anthropicCalls(): \Illuminate\Support\Collection
+    {
+        return collect(Http::recorded())->map(fn (array $pair) => $pair[0])
+            ->filter(fn (Request $request): bool => $request->url() === 'https://api.anthropic.com/v1/messages')->values();
+    }
+
+    test('cut several times while it works, it goes on from where it stopped as long as it moves, then answers', function () {
+        [$avatar, $token] = connectedAvatar();
+        stepsAnthropic($avatar->assistant, [
+            ['', 'get_status'], ['', null, [], 'max_tokens'],
+            ['', 'get_status'], ['', null, [], 'max_tokens'],
+            ['Voici le brouillon.'],
+        ]);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Écris le brouillon.'])
+            ->assertJson(['reply' => 'Voici le brouillon.', 'status' => 'ok']);
+
+        expect(anthropicCalls())->toHaveCount(5)
+            ->and(json_encode(anthropicCalls()[2]->data()['messages']))->toContain('Go on with the work from where you stopped')
+            ->and(json_encode(anthropicCalls()[2]->data()['messages']))->not->toContain('shortly');
+    });
+
+    test('a text cut in the middle never goes out as a finished answer', function () {
+        [$avatar, $token] = connectedAvatar();
+        stepsAnthropic($avatar->assistant, [['Voici le début du brouil', null, [], 'max_tokens'], ['Voici le brouillon entier.']]);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Voici le brouillon entier.', 'status' => 'ok']);
+
+        expect(json_encode(anthropicCalls()[1]->data()['messages'], JSON_UNESCAPED_UNICODE))->toContain('Voici le début du brouil');
+    });
+
+    test('a tool call cut in the middle does not end the turn', function () {
+        [$avatar, $token] = connectedAvatar();
+        stepsAnthropic($avatar->assistant, [['', 'walk_to', ['x' => 1], 'max_tokens'], ['Fait.']]);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Fait.', 'status' => 'ok']);
+    });
+
+    test('at its step limit the job goes on in the same turn, then answers', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.in_world.max_steps' => 2]);
+        stepsAnthropic($avatar->assistant, [['', 'get_status'], ['', 'get_status'], ['Le chemin est fait.']]);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Le chemin est fait.', 'status' => 'ok']);
+
+        expect(json_encode(anthropicCalls()[2]->data()['messages']))->toContain('used its 2 steps');
+    });
+
+    test('past the most rounds a job may be carried on, the handler hears plainly that it stopped', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.in_world.max_steps' => 1, 'assistant-mcp-engine.carry_on.max_rounds' => 1]);
+        stepsAnthropic($avatar->assistant, [['', 'get_status'], ['', 'get_status']]);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])
+            ->assertJson(['reply' => __('avatars.in_world.too_long'), 'status' => 'failed']);
+    });
+});
+
 describe('remarks on the way', function () {
     /** A route note of the walk « w1 » to Test, from the connector, as the person who asked for the walk. */
     function routeNote(AssistantAvatar $avatar, string $token, string $event, int $seq = 1, string $text = '[route] passing the Bourse'): TestResponse

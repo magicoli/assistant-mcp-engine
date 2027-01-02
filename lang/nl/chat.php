@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'answer_empty' => "Dit antwoord kwam leeg terug: het model heeft misschien al zijn ruimte aan nadenken besteed. Vraag het opnieuw, misschien in kleinere stappen.",
     'title' => 'Chat',
     'provider' => 'Actieve provider: :provider/:model',
     'message' => 'Bericht',

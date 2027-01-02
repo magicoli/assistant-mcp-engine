@@ -500,6 +500,17 @@ class Chat extends Page
         // What streamed live may miss text: the stored turn replaces it once it is read back.
         $this->syncPending = true;
         $this->syncStoredTurn();
+        $this->sayWhenEmpty();
+    }
+
+    /** An answer that ended with nothing to read (thinking only) shows a line, never an empty bubble. */
+    private function sayWhenEmpty(): void
+    {
+        $last = array_key_last($this->transcript);
+
+        if ($last !== null && ($this->transcript[$last]['role'] ?? null) === 'assistant' && trim((string) $this->transcript[$last]['content']) === '') {
+            $this->transcript[$last]['content'] = __('chat.answer_empty');
+        }
     }
 
     /**

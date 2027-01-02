@@ -106,6 +106,20 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Carrying a job on
+    |--------------------------------------------------------------------------
+    |
+    | An answer that stopped before it was finished (output limit, step limit, or empty) is carried on
+    | in its conversation as long as each round runs a tool, at most 'max_rounds' rounds (see CarryOn).
+    |
+    */
+
+    'carry_on' => [
+        'max_rounds' => (int) env('CARRY_ON_MAX_ROUNDS', 10),
+    ],
+
     'in_world' => [
         'tools_until' => (int) env('IN_WORLD_TOOLS_UNTIL', 80),
         'answer_by' => (int) env('IN_WORLD_ANSWER_BY', 145),

@@ -440,11 +440,13 @@ return [
     'in_world_cut_no_tool' => '(no tool yet)',
     'in_world_now' => 'And the message you answer now:',
 
-    // A background task whose report came back empty, asked once more (see EmptyAnswer).
-    'task_report_retry' => '[system] Your report came back empty (cut off at the output limit before its first word). Give it now, in a few lines: what you did, and what is left. Think briefly first.',
-
-    // An answer that came back empty without a chosen silence, asked once more (see EmptyAnswer).
-    'answer_empty_retry' => '[system] Your last answer reached no one: it came back empty (cut off at the output limit before its first word, or ended without one). Answer the message above now, shortly, thinking briefly first. Reply %not_for_me% alone only if there is truly nothing to say.',
+    // An answer that stopped before it was finished, carried on in its conversation (see CarryOn).
+    'carry_on' => [
+        'cut' => '[system] Your turn was cut off at the output limit before you finished, and nothing of it reached anyone. Go on with the work from where you stopped: what your tools did is done and their results are above. Use tools as needed, then give :what. Do not start over; keep your thinking brief.',
+        'cut_text' => '[system] Your answer was cut off at the output limit in the middle, after « :end », and it did not go out. Finish any work left, then write :what again, whole and complete.',
+        'steps' => '[system] Your turn used its :steps steps before you finished. Nothing is lost: go on with the work from where you stopped, then give :what. Do not start over.',
+        'empty' => '[system] Your last answer came back empty and reached no one. Go on with what was asked, with tools as needed, then give :what. For a message, reply %not_for_me% alone only if there is truly nothing to say.',
+    ],
 
     // A text sent in the avatar's name without the model, as its thread notes it (see SystemNote).
     'in_world_system_sent' => '[system] At :time UTC the system sent to :name, in your name: «:text». You did not write it.',

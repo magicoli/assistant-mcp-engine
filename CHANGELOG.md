@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- fix: an answer that comes back empty without a chosen silence (cut at the output limit before its first word, or ended without a word nor an act) is asked once more in its conversation; still empty, the person hears that it was cut (in-world, Talk), and a task's report says so
+- fix: a job never stops in the middle: an answer cut at the output limit (before its first word, in its text or in a tool call), at the step limit, or back empty without a chosen silence is carried on in its conversation from the steps already done, as long as each round runs a tool (`CARRY_ON_MAX_ROUNDS`, 10); a long queued job tells the person once that it goes on; still unfinished, one plain line (in-world, Talk, background tasks), never a silence nor a half answer
+- fix: a queued turn stopped twice by its time limit says plainly that the job was too long and how to go on; the web chat shows a line instead of an empty answer
 - fix: in-world, a model row without an output limit lets an answer take 64000 tokens (`IN_WORLD_MAX_TOKENS`), room for a model that thinks first; 4096 where the main provider holds credit ahead (`IN_WORLD_PAID_AHEAD_MAX_TOKENS`, OpenRouter)
 - feat: common folders (`ASSISTANT_COMMON_FOLDERS`) are writable by every assistant besides its own folder; replacing or deleting a file already there needs `replace` or `confirm`
 - fix: a conversation's size counts an answer's text once (its steps' copy of it and their reasoning no longer count), so assistants compact at the size their setting says

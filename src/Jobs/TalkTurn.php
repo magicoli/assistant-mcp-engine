@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Jobs;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Laravel\Ai\Files\StoredImage;
+use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
@@ -13,7 +14,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
-use Magicoli\AssistantMcpEngine\Support\Ai\EmptyAnswer;
+use Magicoli\AssistantMcpEngine\Support\Ai\CarryOn;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
@@ -101,11 +102,14 @@ class TalkTurn implements ShouldQueue
                 ->viaTalk()
                 ->prompt($prompt, $images, provider: $providers, timeout: (int) config('assistant-mcp-engine.talk.model_timeout', 180));
 
-            // Nothing came back, and no silence was chosen: asked once more in the same conversation.
-            if (EmptyAnswer::missing($response, ToolRecord::answer($response)) && $response->conversationId) {
-                $response = $agent->continue($response->conversationId, as: $chat)
-                    ->prompt((string) config('prompts.answer_empty_retry'), provider: $providers, timeout: (int) config('assistant-mcp-engine.talk.model_timeout', 180));
-            }
+            // A job never stops in the middle: an unfinished answer is carried on from the steps already done.
+            [$response, $unfinished] = CarryOn::run(
+                $response,
+                fn (AgentResponse $response): string => ToolRecord::answer($response),
+                fn (string $carry): AgentResponse => $agent->continue($agent->currentConversation() ?? $response->conversationId, as: $chat)
+                    ->prompt($carry, provider: $providers, timeout: (int) config('assistant-mcp-engine.talk.model_timeout', 180)),
+                $agent->maxSteps(),
+            );
         } catch (Throwable $exception) {
             $agent->keepUnanswered($prompt, $images, $since);
 
@@ -119,7 +123,10 @@ class TalkTurn implements ShouldQueue
         // Where this Talk conversation last wrote, for the record; the thread itself is the main one.
         $link->update(['conversation_id' => $response->conversationId ?? $link->conversation_id]);
 
-        $answer = ToolRecord::answer($response) ?: __(EmptyAnswer::cut($response) ? 'talk.answer_cut' : 'talk.empty_answer', locale: $user->locale);
+        // Still unfinished: one plain line, never a silence nor a half answer.
+        $answer = $unfinished !== null
+            ? __($unfinished === CarryOn::STEPS ? 'talk.too_long' : 'talk.answer_cut', locale: $user->locale)
+            : (ToolRecord::answer($response) ?: __('talk.empty_answer', locale: $user->locale));
         $bot->send($this->token, $answer, $this->quoteIfOvertaken($bot));
     }
 

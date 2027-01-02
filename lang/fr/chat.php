@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'answer_empty' => "Cette réponse est revenue vide : le modèle a peut-être tout passé à réfléchir. Redemande, peut-être en plus petites étapes.",
     'title' => 'Discussion',
     'provider' => 'Fournisseur actif : :provider/:model',
     'message' => 'Message',

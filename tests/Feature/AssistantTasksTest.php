@@ -230,6 +230,17 @@ describe('a report that comes back empty', function () {
             ->and($task->report)->toBe('Built: a bench at 120,130.');
     });
 
+    test('cut while it works, it goes on with the job, not only with its report', function () {
+        $task = taskOnSteps([['', 'get_status'], ['', null, [], 'max_tokens'], ['', 'get_status'], ['Built: a bench at 120,130.']]);
+
+        (new RunAssistantTask($task))->handle();
+
+        expect($task->refresh()->report)->toBe('Built: a bench at 120,130.');
+        Http::assertSent(fn (HttpRequest $request): bool => $request->url() === 'https://api.anthropic.com/v1/messages'
+            && str_contains(json_encode($request->data()['messages']), 'Go on with the work from where you stopped')
+            && str_contains(json_encode($request->data()['messages']), 'your report'));
+    });
+
     test('cut twice, the report says so plainly, never « no report »', function () {
         $task = taskOnSteps([['', null, [], 'max_tokens'], ['', null, [], 'max_tokens']]);
 

@@ -363,6 +363,31 @@ describe('the lines of a turn', function () {
         Queue::assertPushed(RunInWorldTurn::class, fn (RunInWorldTurn $job): bool => AssistantInWorldTurn::find($job->turnId)->conversation->is($dead));
     });
 
+    test('a job at its step limit goes on by itself, and the person hears once that it does', function () {
+        [$avatar, $token] = pushAvatar();
+        config(['assistant-mcp-engine.in_world.queued.max_steps' => 2, 'ai.conversations.generate_title' => false]);
+        stepsAnthropic($avatar->assistant, [['', 'get_status'], ['', 'get_status'], ['', 'get_status'], ['', 'get_status'], ['Le chemin est fait.']]);
+
+        pushInWorld($avatar, $token)->assertStatus(202);
+
+        $lines = collect(pushedLines());
+        expect($lines->where('type', 'text')->pluck('text')->all())->toBe([__('avatars.in_world.still_working', locale: $avatar->assistant->owner->locale)])
+            ->and($lines->last())->toMatchArray(['type' => 'reply', 'reply' => 'Le chemin est fait.', 'status' => 'ok']);
+    });
+
+    test('a turn stopped twice by its time limit says plainly that the job was too long', function () {
+        [$avatar] = pushAvatar();
+        $conversation = $avatar->conversations()->create(['key' => PUSH_KEY]);
+        $message = ['key' => PUSH_KEY, 'channel' => 'im', 'sender_name' => 'Gudule Lapointe', 'text' => 'Build.', 'handler' => true];
+        $answering = AssistantInWorldTurn::create(['assistant_avatar_conversation_id' => $conversation->id, 'message_id' => 'msg-1', 'status' => AssistantInWorldTurn::RUNNING, 'message' => $message]);
+        $answering->update(['answered_by' => $answering->id]);
+
+        (new RunInWorldTurn($answering->id))->failed(new \Illuminate\Queue\TimeoutExceededException('timed out'));
+
+        expect(collect(pushedLines())->last())->toMatchArray(['type' => 'reply', 'status' => 'failed',
+            'reply' => __('avatars.in_world.too_long', locale: $avatar->assistant->owner->locale)]);
+    });
+
     test('a turn past its emergency stop gets the excuse for every message it answered', function () {
         [$avatar] = pushAvatar();
         $conversation = $avatar->conversations()->create(['key' => PUSH_KEY]);

@@ -5,6 +5,8 @@ namespace Magicoli\AssistantMcpEngine\Jobs;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Collection;
+use Illuminate\Queue\TimeoutExceededException;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldTurn;
@@ -156,7 +158,7 @@ class RunInWorldTurn implements ShouldQueue
         app()->instance(TurnBeat::class, new TurnBeat($conversation, $owner));
 
         try {
-            $result = $runner->handleQueued($conversation, $message, $earlier);
+            $result = $runner->handleQueued($conversation, $message, $earlier, $last);
         } catch (Throwable $exception) {
             report($exception);
             $result = ['reply' => self::excuse($last), 'status' => 'failed', 'error' => Str::limit($exception->getMessage(), 500)];
@@ -189,9 +191,10 @@ class RunInWorldTurn implements ShouldQueue
         $batch = AssistantInWorldTurn::where('answered_by', $answering->getKey())->get()->push($answering)->unique('id');
 
         if (! collect($answering->outputs ?? [])->contains('type', 'reply')) {
-            TurnOutput::add($answering, ['type' => 'reply', 'reply' => self::excuse($answering), 'status' => 'failed', 'system' => true,
+            $excuse = self::excuse($answering, $exception);
+            TurnOutput::add($answering, ['type' => 'reply', 'reply' => $excuse, 'status' => 'failed', 'system' => true,
                 'error' => Str::limit($exception?->getMessage() ?? 'The turn stopped.', 500)], self::messageIds($batch));
-            SystemNote::record($answering, self::excuse($answering));
+            SystemNote::record($answering, $excuse);
         } else {
             TurnOutput::deliver($answering);
         }
@@ -199,9 +202,15 @@ class RunInWorldTurn implements ShouldQueue
         AssistantInWorldTurn::whereKey($batch->modelKeys())->update(['status' => AssistantInWorldTurn::FAILED]);
     }
 
-    private static function excuse(AssistantInWorldTurn $turn): string
+    private static function excuse(AssistantInWorldTurn $turn, ?Throwable $exception = null): string
     {
-        $locale = ($turn->message['handler'] ?? false) ? $turn->conversation?->avatar?->assistant?->owner?->locale : null;
+        $handler = (bool) ($turn->message['handler'] ?? false);
+        $locale = $handler ? $turn->conversation?->avatar?->assistant?->owner?->locale : null;
+
+        // Past its emergency stop, twice: it says plainly that the job was too long, and how to go on.
+        if ($exception instanceof TimeoutExceededException || $exception instanceof MaxAttemptsExceededException) {
+            return __($handler ? 'avatars.in_world.too_long' : 'avatars.in_world.too_long_visitor', locale: $locale);
+        }
 
         return __('avatars.in_world.failed', locale: $locale);
     }

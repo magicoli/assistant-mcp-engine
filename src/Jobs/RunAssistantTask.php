@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Models\Conversation;
+use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\InWorld\TurnClock;
@@ -20,7 +21,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTask;
 use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
-use Magicoli\AssistantMcpEngine\Support\Ai\EmptyAnswer;
+use Magicoli\AssistantMcpEngine\Support\Ai\CarryOn;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Throwable;
@@ -79,17 +80,21 @@ class RunAssistantTask implements ShouldQueue
                 timeout: (int) config('assistant-mcp-engine.tasks.model_timeout', 180),
             );
 
-            // Nothing came back, and no silence was chosen: asked once more for the report, in the same conversation.
-            if (EmptyAnswer::missing($response, ToolRecord::answer($response)) && $agent->currentConversation()) {
-                $response = $agent->continue($agent->currentConversation(), as: $task)->prompt(
-                    (string) config('prompts.task_report_retry'),
-                    provider: $providers,
-                    timeout: (int) config('assistant-mcp-engine.tasks.model_timeout', 180),
-                );
-            }
+            // A task never stops in the middle: an unfinished one goes on with its job from the steps already done.
+            [$response, $unfinished] = CarryOn::run(
+                $response,
+                fn (AgentResponse $response): string => InWorldMessage::withoutHeader(ToolRecord::answer($response)),
+                fn (string $carry): AgentResponse => $agent->continue($agent->currentConversation(), as: $task)
+                    ->prompt($carry, provider: $providers, timeout: (int) config('assistant-mcp-engine.tasks.model_timeout', 180)),
+                $agent->maxSteps(),
+                what: 'your report',
+            );
 
-            $report = InWorldMessage::withoutHeader(ToolRecord::answer($response))
-                ?: (EmptyAnswer::cut($response) ? 'Its report was cut off at the model\'s output limit before its first word. What it did stays done; ask it what it did.' : '(no report)');
+            $report = match (true) {
+                $unfinished === CarryOn::STEPS => 'Stopped before the end, after many rounds of work. What it did stays done; it can be asked to go on.',
+                $unfinished !== null => 'Its report was cut off at the model\'s output limit. What it did stays done; ask it what it did.',
+                default => InWorldMessage::withoutHeader(ToolRecord::answer($response)) ?: '(no report)',
+            };
             $task->update(['conversation_id' => $agent->currentConversation()]);
             $this->finish($task, AssistantTask::DONE, $report);
         } catch (TaskCancelled) {

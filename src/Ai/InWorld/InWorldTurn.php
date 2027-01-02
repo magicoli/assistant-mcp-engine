@@ -20,13 +20,14 @@ use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
 use Magicoli\AssistantMcpEngine\Jobs\CompactConversation;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
+use Magicoli\AssistantMcpEngine\Models\AssistantInWorldTurn;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
 use Magicoli\AssistantMcpEngine\Support\Ai\ProviderFailures;
 use Magicoli\AssistantMcpEngine\Support\Ai\ProviderOutage;
-use Magicoli\AssistantMcpEngine\Support\Ai\EmptyAnswer;
+use Magicoli\AssistantMcpEngine\Support\Ai\CarryOn;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\OwnerLinks;
@@ -95,9 +96,10 @@ class InWorldTurn
      * A queued turn (see RunInWorldTurn): the caller holds the conversation and the turn has no limit of its own.
      *
      * @param  list<string>  $held  messages that came while the conversation was busy, answered with this one
+     * @param  ?AssistantInWorldTurn  $answering  the queued turn that answers, which can say a line before its reply
      * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
      */
-    public function handleQueued(AssistantAvatarConversation $conversation, InWorldMessage $message, array $held): array
+    public function handleQueued(AssistantAvatarConversation $conversation, InWorldMessage $message, array $held, ?AssistantInWorldTurn $answering = null): array
     {
         $clock = TurnClock::queued();
         app()->instance(TurnClock::class, $clock);
@@ -107,7 +109,7 @@ class InWorldTurn
         try {
             $this->noteHandlerLinks($conversation, $message);
 
-            return $this->run($conversation->refresh(), $message, $clock, $held);
+            return $this->run($conversation->refresh(), $message, $clock, $held, $answering);
         } finally {
             app()->forgetInstance(TurnClock::class);
         }
@@ -117,7 +119,7 @@ class InWorldTurn
      * @param  list<string>  $alsoHeld  messages held by the queue, after the conversation's own held ones
      * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}
      */
-    private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock, array $alsoHeld = []): array
+    private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock, array $alsoHeld = [], ?AssistantInWorldTurn $answering = null): array
     {
         $avatar = $message->avatar;
         $assistant = $avatar->assistant;
@@ -166,12 +168,31 @@ class InWorldTurn
         $mark = $failures->mark();
 
         try {
-            $response = $agent->prompt(
-                $prompt,
-                provider: $providers,
-                timeout: (int) ($message->queued
-                    ? config('assistant-mcp-engine.in_world.queued.step_timeout', 120)
-                    : config('assistant-mcp-engine.in_world.model_timeout', 60)),
+            $timeout = (int) ($message->queued
+                ? config('assistant-mcp-engine.in_world.queued.step_timeout', 120)
+                : config('assistant-mcp-engine.in_world.model_timeout', 60));
+            $response = $agent->prompt($prompt, provider: $providers, timeout: $timeout);
+
+            // A job never stops in the middle: an unfinished answer is carried on from the steps already done.
+            $told = false;
+            [$response, $unfinished] = CarryOn::run(
+                $response,
+                fn (AgentResponse $response): string => InWorldMessage::withoutHeader(ToolRecord::answer($response)),
+                function (string $carry) use ($agent, $participant, $providers, $timeout): AgentResponse {
+                    if ($conversationId = $agent->currentConversation()) {
+                        $agent->continue($conversationId, as: $participant);
+                    }
+
+                    return $agent->prompt($carry, provider: $providers, timeout: $timeout);
+                },
+                $agent->maxSteps(),
+                function (string $why, AgentResponse $response) use ($answering, $locale, &$told): void {
+                    // A long job: the person hears once that it goes on (a queued turn can say a line before its reply).
+                    if ($answering && ! $told && ($why === CarryOn::STEPS || CarryOn::progressed($response))) {
+                        TurnOutput::add($answering, ['type' => 'text', 'text' => __('avatars.in_world.still_working', locale: $locale)]);
+                        $told = true;
+                    }
+                },
             );
             $inFlight->stop();
         } catch (OutOfTime) {
@@ -205,18 +226,12 @@ class InWorldTurn
 
         $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response));
 
-        // Nothing came back, and no silence was chosen: asked once more; still nothing, the person hears it was cut.
-        if (EmptyAnswer::missing($response, $reply)) {
-            $response = $this->askAgain($agent, $participant, $providers, $message, $response);
-            $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response));
+        // Still unfinished after carrying it on: one plain line, never a silence nor a half answer.
+        if ($unfinished !== null) {
+            Log::warning('An in-world answer stayed unfinished.', ['conversation' => $conversation->getKey(), 'why' => $unfinished]);
+            $line = $unfinished === CarryOn::STEPS ? 'too_long' : 'answer_cut';
 
-            if (EmptyAnswer::missing($response, $reply)) {
-                Log::warning('An in-world answer came back empty twice.', ['conversation' => $conversation->getKey(), 'cut' => EmptyAnswer::cut($response)]);
-                $conversation->update(['conversation_id' => $agent->currentConversation()]);
-                $thread?->adopt($agent->currentConversation());
-
-                return $this->result(__($message->fromHandler ? 'avatars.in_world.answer_cut' : 'avatars.in_world.answer_cut_visitor', locale: $locale), 'failed', $conversation, $clock);
-            }
+            return $this->result(__("avatars.in_world.{$line}".($message->fromHandler ? '' : '_visitor'), locale: $locale), 'failed', $conversation, $clock);
         }
 
         $reply = $this->alreadySent($response, $reply) ? '' : $reply;
@@ -225,33 +240,6 @@ class InWorldTurn
 
         // A turn that handed a job to a background task: its reply announces it, which the connector marks.
         return [...$this->result($reply, $status, $conversation, $clock), ...(self::startedTask($response) ? ['subtask' => true] : [])];
-    }
-
-    /**
-     * The same conversation asked once more for the answer that came back empty; the first response when this
-     * second call fails too.
-     *
-     * @param  array<string, ?string>  $providers
-     */
-    private function askAgain(PersonalAssistant $agent, Model $participant, array $providers, InWorldMessage $message, AgentResponse $first): AgentResponse
-    {
-        if ($conversationId = $agent->currentConversation()) {
-            $agent->continue($conversationId, as: $participant);
-        }
-
-        try {
-            return $agent->prompt(
-                (string) config('prompts.answer_empty_retry'),
-                provider: $providers,
-                timeout: (int) ($message->queued
-                    ? config('assistant-mcp-engine.in_world.queued.step_timeout', 120)
-                    : config('assistant-mcp-engine.in_world.model_timeout', 60)),
-            );
-        } catch (Throwable $exception) {
-            report($exception);
-
-            return $first;
-        }
     }
 
     /** One of the turn's tool calls started a background task (see StartTask). */
