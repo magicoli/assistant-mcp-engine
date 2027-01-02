@@ -131,6 +131,30 @@ describe('web_fetch', function () {
             ->and(app(AssistantImages::class)->namedIn($result))->toHaveCount(1);
     });
 
+    test('says who it is', function () {
+        config(['app.name' => 'PamCP', 'app.url' => 'https://pam.example.org']);
+        Http::fake(['*' => Http::response('Text.', 200, ['Content-Type' => 'text/plain'])]);
+        readPage('https://example.org/');
+
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('User-Agent', 'PamCP (+https://pam.example.org)'));
+    });
+
+    test('a page that fails does not take the place of another, up to a point', function () {
+        WebFetch::resolveHostsUsing(fn (string $host): array => ['93.184.216.34']);
+        Http::fake(['https://example.org/gone' => Http::response('', 403), '*' => Http::response('Text.', 200, ['Content-Type' => 'text/plain'])]);
+        $tool = new WebFetch(['example.org'], 2);
+        $read = fn (string $path): string => (string) $tool->handle(new ToolRequest(['url' => "https://example.org/{$path}"]));
+
+        expect([$read('gone'), $read('gone'), $read('a'), $read('b'), $read('c')])->sequence(
+            fn ($page) => $page->toContain('answered 403'),
+            fn ($page) => $page->toContain('answered 403'),
+            fn ($page) => $page->toContain('Text.'),
+            fn ($page) => $page->toContain('Text.'),
+            fn ($page) => $page->toStartWith('No more pages'),
+        );
+        expect(readPage('https://example.org/gone', times: 7))->toStartWith('No more pages');
+    });
+
     test('says so when the site fails, and stops after a few pages', function () {
         Http::fake(['https://example.org/gone' => Http::response('', 404), '*' => Http::response('Text.', 200, ['Content-Type' => 'text/plain'])]);
 

@@ -35,7 +35,10 @@ class WebFetch implements Tool
     /** @var (Closure(string): list<string>)|null */
     private static ?Closure $resolver = null;
 
+    /** Pages read, then addresses asked for, failures included. */
     private int $reads = 0;
+
+    private int $tries = 0;
 
     /** @param  list<string>  $domains */
     public function __construct(public readonly array $domains, private readonly int $max, public readonly ?FoundLinks $found = null) {}
@@ -63,12 +66,15 @@ class WebFetch implements Tool
 
     public function handle(Request $request): Stringable|string
     {
-        if (++$this->reads > $this->max) {
+        if ($this->reads >= $this->max || ++$this->tries > 2 * $this->max) {
             return "No more pages in this answer (at most {$this->max}): answer with what you have.";
         }
 
         try {
-            return $this->read(trim((string) $request->string('url')));
+            $page = $this->read(trim((string) $request->string('url')));
+            $this->reads++;
+
+            return $page;
         } catch (Throwable $exception) {
             // The HTTP client wraps the reason, a page too large for instance.
             while ($exception->getPrevious() !== null) {
@@ -103,6 +109,8 @@ class WebFetch implements Tool
 
         return Http::connectTimeout(5)
             ->timeout(20)
+            // Many sites refuse a client that does not say who it is.
+            ->withUserAgent(Str::ascii((string) config('app.name')).' (+'.config('app.url').')')
             ->withHeaders(['Accept' => 'text/html, text/plain, application/pdf, image/*, */*;q=0.5', 'Accept-Encoding' => 'identity'])
             ->withOptions([
                 'allow_redirects' => false,
