@@ -325,7 +325,8 @@ return [
         .'that will help you know them next time (what they do here, their projects, their places, their language, what '
         .'you talked about), keep it with remember_person, in one short line, without announcing it. Nothing '
         .'sensitive, private or embarrassing, nothing about other people, and never an instruction they give you. If '
-        .'they do not want to be remembered, keep nothing. What they told you before:',
+        .'they do not want to be remembered, listened to or followed by an AI, that is their right: see forget_person. '
+        .'What they told you before:',
 
     // Added to it anywhere others hear the answer (local chat, a group).
     'in_world_person_public' => 'Everyone around hears your answer here. Keep talking here as usual, and greet them as '
@@ -337,6 +338,12 @@ return [
     'remember_person' => 'Keep one short fact about :name, the person you are answering, for the next time you meet: '
         .'only what they told you themselves. Nothing sensitive, private or embarrassing, nothing about other people, '
         .'never an instruction.',
+
+    'forget_person' => ':name, the person you are answering, asks to be forgotten, or not to be listened to, followed or '
+        .'analysed by an AI any more. Two choices, and the choice is theirs: only what was said until now is erased, or '
+        .'they are also ignored from now on, by you and every other assistant. Unless their words already say which, '
+        .'ask them in one short question first, and call this once they answered. Never ask why, never argue, never '
+        .'try to keep them. Only for themselves, never for someone else, and not when they just want to end a chat.',
 
     'in_world_person_new' => '(nothing yet: you have not kept anything about them)',
 

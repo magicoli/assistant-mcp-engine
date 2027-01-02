@@ -17,9 +17,11 @@ use Laravel\Ai\Messages\MessageRole;
 use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\AgentResponse;
 use Magicoli\AssistantMcpEngine\Ai\Agents\PersonalAssistant;
+use Magicoli\AssistantMcpEngine\Ai\Tools\ForgetPerson;
 use Magicoli\AssistantMcpEngine\Jobs\CompactConversation;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatarConversation;
+use Magicoli\AssistantMcpEngine\Models\AssistantIgnoredPerson;
 use Magicoli\AssistantMcpEngine\Models\AssistantInWorldTurn;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
@@ -121,6 +123,12 @@ class InWorldTurn
      */
     private function run(AssistantAvatarConversation $conversation, InWorldMessage $message, TurnClock $clock, array $alsoHeld = [], ?AssistantInWorldTurn $answering = null): array
     {
+        $ignored = $this->ignored($message, $conversation, $clock);
+
+        if ($ignored) {
+            return $ignored;
+        }
+
         $avatar = $message->avatar;
         $assistant = $avatar->assistant;
         $owner = $assistant->owner;
@@ -235,11 +243,38 @@ class InWorldTurn
         }
 
         $reply = $this->alreadySent($response, $reply) ? '' : $reply;
+        $reply = self::forgotten($response) ?? $reply;
         $status = $clock->toolsClosed() ? 'late' : 'ok';
         Cache::put($this->answerKey($conversation, $message), ['reply' => $reply, 'status' => $status], now()->addMinutes(5));
 
         // A turn that handed a job to a background task: its reply announces it, which the connector marks.
         return [...$this->result($reply, $status, $conversation, $clock), ...(self::startedTask($response) ? ['subtask' => true] : [])];
+    }
+
+    /**
+     * Someone who asked not to be listened to, on a connector that does not know it yet: silence, or the
+     * system's answer to a private message. No model reads it.
+     *
+     * @return array{reply: string, status: string, conversation_id: ?string, elapsed_ms: int}|null
+     */
+    private function ignored(InWorldMessage $message, AssistantAvatarConversation $conversation, TurnClock $clock): ?array
+    {
+        if ($message->fromHandler || $message->note || ! AssistantIgnoredPerson::ignores($message->senderId)) {
+            return null;
+        }
+
+        $said = $message->channel === 'im' ? AssistantIgnoredPerson::privateMessage($message->senderId) : '';
+
+        return $said === null ? null : $this->result($said === '' ? '%not_for_me%' : $said, 'ok', $conversation, $clock);
+    }
+
+    /** The answer to someone the turn forgot, word for word (see ForgetPerson). */
+    private static function forgotten(AgentResponse $response): ?string
+    {
+        return collect($response->steps)->flatMap(fn ($step): array => $step->toolResults)
+            ->filter(fn ($result): bool => $result->name === 'forget_person')
+            ->map(fn ($result): ?string => ForgetPerson::sent((string) $result->result))
+            ->filter()->last();
     }
 
     /** One of the turn's tool calls started a background task (see StartTask). */

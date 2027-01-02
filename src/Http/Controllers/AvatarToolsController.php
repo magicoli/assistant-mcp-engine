@@ -8,12 +8,14 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\AssistantIgnoredPerson;
 use Magicoli\AssistantMcpEngine\Models\McpTool;
 
 /**
  * GET or POST /api/assistants/{assistant}/avatars/{avatar}/tools: the tools the avatar's connector offers,
  * from the assistant's roles and the "always" ones, read by the connector at start and on reload. A
  * POST lists what the connector has: a tool PamCP does not know yet is added, in no family and no role.
+ * "ignored" are the people (avatar id and name) who asked not to be listened to (see AssistantIgnoredPerson).
  * "team" names the avatars of the same owner's assistants, so the avatar tells its colleagues from a visitor.
  */
 class AvatarToolsController
@@ -42,6 +44,7 @@ class AvatarToolsController
                 ->unique()
                 ->values()
                 ->all(),
+            'ignored' => AssistantIgnoredPerson::forConnectors(),
         ])->header('Cache-Control', 'no-store');
     }
 

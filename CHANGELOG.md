@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: someone met in-world may ask an assistant to forget them (`forget_person`): what every assistant keeps of them is erased and, if they choose it, they are ignored from then on by all, before any model; a private message lifts it after a warning (`POST …/ignored-people`, `ignored` in the tools answer)
 - fix: the tool search (`find_tools`) also finds the assistant's own tools (files, memories, `upload_file`…)
 - update: Hetzner's reasoning effort is `low` by default (`HETZNER_REASONING_EFFORT`); a model row's own still wins
 - fix: a job never stops in the middle: an answer cut at the output limit (before its first word, in its text or in a tool call), at the step limit, or back empty without a chosen silence is carried on in its conversation from the steps already done, as long as each round runs a tool (`CARRY_ON_MAX_ROUNDS`, 10); a long queued job tells the person once that it goes on; still unfinished, one plain line (in-world, Talk, background tasks), never a silence nor a half answer

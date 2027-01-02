@@ -116,6 +116,7 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2026_12_30_100000_add_web_fetch_domains_to_assistant_chats',
                 '2027_01_01_100000_add_person_id_to_assistant_memories',
                 '2027_01_02_100000_add_timeout_to_assistant_mcp_servers_table',
+                '2027_01_02_110000_create_assistant_ignored_people_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')

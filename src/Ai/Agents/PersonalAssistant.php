@@ -32,6 +32,7 @@ use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldMessage;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\ShowToolImages;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\StopRepeats;
 use Magicoli\AssistantMcpEngine\Ai\Middleware\WebSearchAccess;
+use Magicoli\AssistantMcpEngine\Ai\Tools\ForgetPerson;
 use Magicoli\AssistantMcpEngine\Ai\Tools\RememberPerson;
 use Magicoli\AssistantMcpEngine\Ai\Tools\SearchWeb;
 use Magicoli\AssistantMcpEngine\Ai\Tools\ShowImage;
@@ -49,6 +50,7 @@ use Magicoli\AssistantMcpEngine\Ai\Tools\McpServerTools;
 use Magicoli\AssistantMcpEngine\Contracts\AssistantUser;
 use Magicoli\AssistantMcpEngine\Mcp\ToolRegistry;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
+use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
 use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTask;
 use Magicoli\AssistantMcpEngine\Models\McpTool;
@@ -330,7 +332,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             ->merge($this->deferred([...AvatarTools::for($assistant, $this->ownerLinks), ...McpServerTools::for($assistant)], $own->all()))
             ->merge($this->taskTools($assistant))
             ->push($this->inWorld || $this->task ? new ShowImage : null)
-            ->push($this->personTool($assistant))
+            ->merge($this->personTools($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains, $this->task ? WebFetchAccess::MAX_FETCHES_PER_TASK : WebFetchAccess::MAX_FETCHES_PER_TURN))
             ->merge($searches > 0 ? [new WebSearch($searches), new SearchWeb($searches)] : [])
             ->filter()
@@ -380,7 +382,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
      * this very visitor and web fetch on the assistant's always-allowed sites. Nothing of the owner's: no memories, mail, files,
      * skills or external servers.
      *
-     * @return list<AvatarTool|RememberPerson|WebFetch>
+     * @return list<AvatarTool|RememberPerson|ForgetPerson|WebFetch>
      */
     protected function visitorTools(?Assistant $assistant): array
     {
@@ -388,19 +390,31 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
         return collect(AvatarTools::for($assistant))
             ->filter(fn (AvatarTool $tool): bool => in_array($tool->connectorName(), $allowed, true))
-            ->push($this->personTool($assistant))
+            ->merge($this->personTools($assistant))
             ->push(WebFetchAccess::tool($this->webFetchDomains))
             ->filter()
             ->values()
             ->all();
     }
 
-    /** The tool that keeps a line about the sender of an in-world message, for anyone but the handler. */
-    protected function personTool(?Assistant $assistant): ?RememberPerson
+    /**
+     * For anyone but the handler, the tools about the sender of an in-world message: keep a line about them, and
+     * forget or ignore them when they ask (not for a colleague, who says it as a joke).
+     *
+     * @return list<\Laravel\Ai\Contracts\Tool>
+     */
+    protected function personTools(?Assistant $assistant): array
     {
-        return $assistant && $this->inWorld?->aboutPerson()
-            ? new RememberPerson($assistant, $this->inWorld->senderId, $this->inWorld->senderName)
-            : null;
+        if (! $assistant || ! $this->inWorld?->aboutPerson()) {
+            return [];
+        }
+
+        $message = $this->inWorld;
+
+        return array_values(array_filter([
+            new RememberPerson($assistant, $message->senderId, $message->senderName),
+            AssistantAvatar::isNamed($message->senderName) ? null : new ForgetPerson($message->senderId, $message->senderName),
+        ]));
     }
 
     /**

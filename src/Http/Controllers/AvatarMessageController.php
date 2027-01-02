@@ -9,6 +9,7 @@ use Magicoli\AssistantMcpEngine\Ai\InWorld\InWorldTurn;
 use Magicoli\AssistantMcpEngine\Jobs\RunInWorldTurn;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\AssistantIgnoredPerson;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -62,17 +63,21 @@ class AvatarMessageController
 
         $lines = in_array(self::LINES, $request->getAcceptableContentTypes(), true);
 
+        // Someone who asked not to be listened to, on a connector that does not know it yet: their words go no further.
+        $unheard = $data['channel'] !== 'im' && ! ($data['sender']['handler'] ?? false) && ($data['kind'] ?? 'message') !== 'note'
+            && AssistantIgnoredPerson::ignores($data['sender']['id'] ?? null);
+
         $message = new InWorldMessage(
             avatar: $avatar,
             key: $data['conversation'],
             channel: $data['channel'],
             senderName: $data['sender']['name'],
             senderId: $data['sender']['id'] ?? null,
-            text: $data['text'],
+            text: $unheard ? '' : $data['text'],
             fromHandler: (bool) ($data['sender']['handler'] ?? false),
             fromMember: (bool) ($data['sender']['member'] ?? false),
             note: ($data['kind'] ?? 'message') === 'note',
-            context: $data['context'] ?? null,
+            context: $unheard ? null : $data['context'] ?? null,
             announces: $lines,
             retry: (bool) ($data['retry'] ?? false),
             route: $data['route'] ?? null,

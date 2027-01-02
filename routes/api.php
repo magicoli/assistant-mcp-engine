@@ -3,6 +3,7 @@
 use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Route;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarConnectionController;
+use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarIgnoredPersonController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarMessageController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarToolsController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarViewerController;
@@ -30,6 +31,12 @@ Route::match(['get', 'post'], '/api/assistants/{assistant:slug}/avatars/{avatar}
     ->middleware(['api', 'auth:sanctum'])
     ->scopeBindings()
     ->name('assistant-mcp-engine.avatars.tools');
+
+// Someone who asked not to be listened to wrote to the avatar.
+Route::post('/api/assistants/{assistant:slug}/avatars/{avatar}/ignored-people', AvatarIgnoredPersonController::class)
+    ->middleware(['api', 'auth:sanctum'])
+    ->scopeBindings()
+    ->name('assistant-mcp-engine.avatars.ignored-people');
 
 // The avatar's viewer says it is there and what it offers (live view, HUD door, commands), at start and
 // every few minutes, with the same connector token.

@@ -111,6 +111,15 @@ class AssistantAvatar extends Model
         return Attribute::get(fn (): string => trim("{$this->first_name} {$this->last_name}"));
     }
 
+    /** One of our own avatars has this name in-world ("First.Last @grid" for one that came by hypergrid). */
+    public static function isNamed(string $name): bool
+    {
+        $plain = mb_strtolower(trim(str_contains($name, '@') ? str_replace('.', ' ', strstr($name, '@', true)) : $name));
+
+        return static::query()->get(['id', 'first_name', 'last_name'])
+            ->contains(fn (self $avatar): bool => mb_strtolower($avatar->full_name) === $plain);
+    }
+
     /** "First Last @ host:port", telling apart the same character on several grids. */
     protected function label(): Attribute
     {
