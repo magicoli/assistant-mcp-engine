@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- update: Hetzner's reasoning effort is `low` by default (`HETZNER_REASONING_EFFORT`); a model row's own still wins
 - fix: a job never stops in the middle: an answer cut at the output limit (before its first word, in its text or in a tool call), at the step limit, or back empty without a chosen silence is carried on in its conversation from the steps already done, as long as each round runs a tool (`CARRY_ON_MAX_ROUNDS`, 10); a long queued job tells the person once that it goes on; still unfinished, one plain line (in-world, Talk, background tasks), never a silence nor a half answer
 - fix: a queued turn stopped twice by its time limit says plainly that the job was too long and how to go on; the web chat shows a line instead of an empty answer
 - fix: in-world, a model row without an output limit lets an answer take 64000 tokens (`IN_WORLD_MAX_TOKENS`), room for a model that thinks first; 4096 where the main provider holds credit ahead (`IN_WORLD_PAID_AHEAD_MAX_TOKENS`, OpenRouter)

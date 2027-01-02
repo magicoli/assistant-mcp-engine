@@ -121,7 +121,7 @@ return [
             'key' => env('HETZNER_API_KEY'),
             // Extra request fields (see PersonalAssistant::providerOptions()).
             'options' => array_filter([
-                'reasoning_effort' => env('HETZNER_REASONING_EFFORT'),
+                'reasoning_effort' => env('HETZNER_REASONING_EFFORT', 'low'),
             ]),
         ],
 
