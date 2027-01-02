@@ -675,7 +675,7 @@ describe('visitors', function () {
         postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertOk();
 
         PersonalAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Bob Visitor')
-            && $names($prompt) === ['avatars_nearby', 'get_status', 'remember_person', 'walk_to']
+            && $names($prompt) === ['avatars_nearby', 'forget_person', 'get_status', 'remember_person', 'walk_to']
             && $prompt->provider->name() === 'hetzner'
             && str_contains((string) $prompt->agent->instructions(), 'Give https://w4os.org/')
             && ! str_contains((string) $prompt->agent->instructions(), 'Secret project'));

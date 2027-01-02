@@ -179,4 +179,13 @@ describe('what is erased', function () {
 
         expect($traces->unnamed('The way is long, Way Forester. Way Forest left.'))->toBe('The way is long, Way Forester. someone left.');
     });
+
+    test('the name also goes from a tool result kept inside JSON', function () {
+        // As the connector writes it: quotes inside a string are \u0022.
+        $steps = json_encode([['result' => '{"message":"{\u0022name\u0022:\u0022Way Forest\u0022}"}']]);
+        $left = (new PersonTraces(WILMA, 'Way Forest'))->unnamed($steps);
+
+        expect($left)->not->toContain('Way Forest')
+            ->and(json_decode(json_decode(json_decode($left, true)[0]['result'], true)['message'], true))->toBe(['name' => 'someone']);
+    });
 });

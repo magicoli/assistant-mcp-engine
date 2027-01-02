@@ -36,9 +36,10 @@ final class PersonTraces
     {
         $text = str_ireplace($this->personId, '', $text);
 
+        // Inside JSON, a name may come right after an escaped quote (\u0022).
         foreach ($this->names as $name) {
             foreach (array_unique([$name, trim((string) json_encode($name), '"')]) as $form) {
-                $text = preg_replace('/(?<![\p{L}\p{N}])'.preg_quote($form, '/').'(?![\p{L}\p{N}])/u', self::SOMEONE, $text) ?? $text;
+                $text = preg_replace('/(?:(?<![\p{L}\p{N}])|(?<=\\\\u[0-9a-fA-F]{4}))'.preg_quote($form, '/').'(?![\p{L}\p{N}])/u', self::SOMEONE, $text) ?? $text;
             }
         }
 
