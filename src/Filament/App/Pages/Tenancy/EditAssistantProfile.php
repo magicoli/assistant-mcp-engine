@@ -460,7 +460,7 @@ class EditAssistantProfile extends EditTenantProfile
             ])
             ->schema([
                 TextInput::make('name')->label(__('assistants.models.expert_name'))->required()->maxLength(40),
-                TextInput::make('description')->label(__('assistants.models.expert_description'))->required()->maxLength(300),
+                Textarea::make('description')->label(__('assistants.models.expert_description'))->required()->rows(2)->autosize()->maxLength(4000),
                 Textarea::make('instructions')->label(__('assistants.models.expert_instructions'))->rows(2)->autosize()->maxLength(20000),
                 Hidden::make('key')->dehydrateStateUsing(fn (?string $state, Get $get): string => $state ?: Str::slug((string) $get('name'))),
             ])
