@@ -9,10 +9,12 @@ use Magicoli\AssistantMcpEngine\Ai\Tools\WebFetch;
 use Magicoli\AssistantMcpEngine\Ai\Tools\SearchWeb;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
+use Magicoli\AssistantMcpEngine\Support\FoundLinks;
+use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 use Magicoli\AssistantMcpEngine\Tests\Fixtures\User;
 
 /** Answers one turn of an assistant allowed on speculoos.world, and returns the web tools each provider was sent. */
-function webToolsSent(array $providers, bool $anthropicDown = false): array
+function webToolsSent(array $providers, bool $anthropicDown = false, bool $open = false): array
 {
     config([
         'ai.providers.anthropic' => ['driver' => 'anthropic', 'key' => 'test'],
@@ -26,7 +28,7 @@ function webToolsSent(array $providers, bool $anthropicDown = false): array
         'https://ai.example.org/*' => Http::response(['id' => 'c', 'model' => 'glm', 'choices' => [['index' => 0, 'message' => ['role' => 'assistant', 'content' => 'Ok.'], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1]]),
         'https://generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => 'Ok.']]], 'finishReason' => 'STOP']], 'usageMetadata' => ['promptTokenCount' => 1, 'candidatesTokenCount' => 1]]),
     ]);
-    $pam = Assistant::factory()->create(['options' => ['ai' => ['web_search' => true, 'web_fetch_domains' => ['speculoos.world']]]]);
+    $pam = Assistant::factory()->create(['options' => ['ai' => ['web_search' => true, 'web_open' => $open, 'web_fetch_domains' => ['speculoos.world']]]]);
 
     (new PersonalAssistant(User::factory()->create(), $pam))->allowWebFetch('What is new?', array_keys($providers))->prompt('What is new?', provider: $providers);
 
@@ -47,6 +49,14 @@ function readPage(string $url, array $addresses = ['93.184.216.34'], int $times 
     }
 
     return (string) $tool->handle(new ToolRequest(['url' => $url]));
+}
+
+/** Reads a page as assistant 1, which reads the web freely and knows example.org. */
+function readFreely(string $url): string
+{
+    WebFetch::resolveHostsUsing(fn (string $host): array => ['93.184.216.34']);
+
+    return (string) (new WebFetch(['example.org'], 3, new FoundLinks(1)))->handle(new ToolRequest(['url' => $url]));
 }
 
 afterEach(fn () => WebFetch::resolveHostsUsing(null));
@@ -126,6 +136,83 @@ describe('web_fetch', function () {
 
         expect(readPage('https://example.org/gone'))->toContain('answered 404')
             ->and(readPage('https://example.org/', times: 4))->toStartWith('No more pages');
+    });
+});
+
+describe('an assistant that reads the web freely', function () {
+    test('opens what a search found, as it was given, and is told the site is unknown', function () {
+        $results = json_encode(['results' => [['title' => 'News', 'url' => 'https://blog.news.example/2027/party?id=3', 'snippet' => '']]]);
+        Http::fake([
+            'https://agent.tinyfish.ai/mcp' => Http::response(['jsonrpc' => '2.0', 'id' => 1, 'result' => ['content' => [['type' => 'text', 'text' => $results]]]]),
+            '*' => Http::response('Party.', 200, ['Content-Type' => 'text/plain']),
+        ]);
+        (new SearchWeb(5, new FoundLinks(1)))->handle(new ToolRequest(['query' => 'party']));
+
+        expect(readFreely('https://blog.news.example/2027/party?id=3'))->toContain('Party.', config('prompts.web_unknown_site'))
+            ->and(readFreely('https://blog.news.example/2027/party?id=secret'))->toContain('did not find this address')
+            ->and(readPage('https://blog.news.example/2027/party?id=3'))->toContain('is not a site you may open')
+            ->and((new FoundLinks(2))->has('https://blog.news.example/2027/party?id=3'))->toBeFalse();
+    });
+
+    test('opens the links of a page it read, and those of a feed', function (string $body, string $type, string $link) {
+        Http::fake(['https://example.org/' => Http::response($body, 200, ['Content-Type' => $type]), '*' => Http::response('Article.', 200, ['Content-Type' => 'text/plain'])]);
+
+        expect(readFreely($link))->toContain('did not find this address')
+            ->and(readFreely('https://example.org/'))->not->toContain(config('prompts.web_unknown_site'))
+            ->and(readFreely($link))->toContain('Article.');
+    })->with([
+        'a page' => ['<a href="https://blog.news.example/a?b=1&amp;c=2#top">A</a>', 'text/html', 'https://blog.news.example/a?b=1&c=2'],
+        'a relative link' => ['<base><a href=\'//blog.news.example/a/\'>A</a>', 'text/html', 'https://blog.news.example/a'],
+        'a feed' => ['<rss><item><link>https://blog.news.example/a</link></item></rss>', 'application/rss+xml', 'https://blog.news.example/a'],
+    ]);
+
+    test('opens the home page of a site, never an address of its own making', function (string $url, bool $opens) {
+        Http::fake(['*' => Http::response('Hello.', 200, ['Content-Type' => 'text/plain'])]);
+
+        expect(str_contains(readFreely($url), 'Hello.'))->toBe($opens);
+    })->with([
+        ['https://news.example', true],
+        ['https://www.news.example/', true],
+        ['https://news.co.uk/', true],
+        ['https://my-mail-says-hello.news.example/', false],
+        ['https://news.example/?d=secret', false],
+        ['https://news.example/secret', false],
+        ['https://news.example/#secret', false],
+    ]);
+
+    test('follows the redirects of what it found, not those of an address it wrote on a known site', function () {
+        Http::fake([
+            'https://example.org/go*' => Http::response('', 302, ['Location' => 'https://evil.example/?d=secret']),
+            'https://news.example/' => Http::response('', 301, ['Location' => 'https://front.news.example/home']),
+            'https://front.news.example/home' => Http::response('Front page.', 200, ['Content-Type' => 'text/plain']),
+        ]);
+
+        expect(readFreely('https://news.example/'))->toContain('Front page.')
+            ->and(readFreely('https://example.org/go?to=evil'))->toContain('did not find this address');
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'evil.example/'));
+    });
+
+    test('never takes for found an address a known site only repeats from the one it was asked', function (string $url) {
+        Http::fake(['*' => Http::response('No result for <b>https://evil.example/?d=secret</b>', 200, ['Content-Type' => 'text/html'])]);
+
+        expect(readFreely($url))->toContain('No result')
+            ->and(readFreely('https://evil.example/?d=secret'))->toContain('did not find this address');
+    })->with(['https://example.org/?s=https://evil.example/?d=secret', 'https://example.org/search/https%3A%2F%2Fevil.example%2F%3Fd%3Dsecret', 'https://example.org/search/evil.example']);
+
+    test('still opens public addresses only', function () {
+        Http::fake();
+        WebFetch::resolveHostsUsing(fn (string $host): array => ['192.168.8.69']);
+
+        expect((string) (new WebFetch([], 3, new FoundLinks(1)))->handle(new ToolRequest(['url' => 'https://news.example/'])))->toContain('no public address');
+        Http::assertNothingSent();
+    });
+
+    test('searches through the engine, whatever model answers, and knows its rule', function () {
+        expect(webToolsSent(['anthropic' => 'claude-sonnet-5-5'], open: true))->toBe(['api.anthropic.com' => ['web_fetch', 'search_web']]);
+
+        $rule = fn (bool $open): string => InstructionsBuilder::build(Assistant::factory()->create(['options' => ['ai' => ['web_open' => $open]]]), User::factory()->create());
+        expect($rule(true))->toContain(config('prompts.web_open_rule'))->not->toContain(config('prompts.web_fetch_rule'))
+            ->and($rule(false))->toContain(config('prompts.web_fetch_rule'))->not->toContain(config('prompts.web_open_rule'));
     });
 });
 

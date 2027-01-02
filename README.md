@@ -93,6 +93,11 @@ links found in a mail, a page or a tool result; a short yes to the one link it s
 engine opens them itself (`web_fetch`), whatever model answers and with or without an avatar: an avatar's
 connector does not. The owner's links hold on every channel and for background tasks.
 
+An assistant that reads the web freely (a setting, off by default) also opens the addresses it found itself in
+a search or on a page, exactly as they were given, and the home page of any site. A page of an unknown site says
+so. An address the assistant writes itself on such a site, or a link from a mail or a visitor, still needs the
+person: that is how private data could be carried out. It always searches through the engine.
+
 With web search on, it can also search: through the provider answering when it has a search, through the
 engine's own (`search_web`) otherwise. The engine's search uses TinyFish, without a key; `WEB_SEARCH_URL`
 sets another MCP server with the same `search` tool.

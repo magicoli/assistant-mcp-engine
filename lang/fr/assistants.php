@@ -74,6 +74,8 @@ return [
         'web_fetch_domains' => 'Sites toujours autorisés',
         'web_fetch_domains_helper' => "Sous-domaines compris.",
         'web_search' => "Recherche web",
+        'web_open' => "Lit le web librement",
+        'web_open_helper' => "Ouvre d'elle-même ce qu'elle trouve dans une recherche ou une page. Sinon, seulement les sites ci-dessus et les liens donnés.",
         'mcp_title' => 'Connecter un client IA',
         'mcp_description' => 'Deux façons de connecter un client MCP, selon ce qu\'il prend en charge.',
         'mcp_oauth_label' => 'URL du serveur (OAuth)',

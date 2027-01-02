@@ -158,6 +158,9 @@ class EditAssistantProfile extends EditTenantProfile
                                     ->dehydrateStateUsing(fn (?array $state): ?array => array_values(array_unique(array_map(strtolower(...), $state ?? []))) ?: null),
                                 Toggle::make('options.ai.web_search')
                                     ->label(__('assistants.profile.web_search')),
+                                Toggle::make('options.ai.web_open')
+                                    ->label(__('assistants.profile.web_open'))
+                                    ->helperText(__('assistants.profile.web_open_helper')),
                             ]),
                         Tab::make(__('assistants.profile.files_title'))
                             ->key('files', isInheritable: false)

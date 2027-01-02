@@ -7,13 +7,15 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Magicoli\AssistantMcpEngine\Support\FoundLinks;
 use RuntimeException;
 use Stringable;
 use Throwable;
 
 /**
  * Searches the web for a model whose provider has no web search of its own (see WebAccess), through
- * TinyFish's MCP server, which needs no key for a search. It gives titles, addresses and extracts only.
+ * TinyFish's MCP server, which needs no key for a search. It gives titles, addresses and extracts only, and
+ * keeps the addresses for an assistant that may open what it finds.
  */
 class SearchWeb implements Tool
 {
@@ -21,7 +23,7 @@ class SearchWeb implements Tool
 
     private int $searches = 0;
 
-    public function __construct(private readonly int $max) {}
+    public function __construct(private readonly int $max, private readonly ?FoundLinks $found = null) {}
 
     public function name(): string
     {
@@ -75,8 +77,10 @@ class SearchWeb implements Tool
             throw new RuntimeException($answer['error']['message'] ?? $text ?? 'no answer from the search service.');
         }
 
-        $results = collect(json_decode($text, true)['results'] ?? [])
-            ->take(self::MAX_RESULTS)
+        $found = collect(json_decode($text, true)['results'] ?? [])->take(self::MAX_RESULTS);
+        $this->found?->keep($found->pluck('url')->filter(fn (mixed $url): bool => is_string($url)));
+
+        $results = $found
             ->map(fn (array $result): string => trim('- '.($result['title'] ?? '')."\n  ".($result['url'] ?? '')."\n  ".Str::squish($result['snippet'] ?? '')));
 
         return $results->isEmpty() ? 'No result.' : $results->implode("\n");

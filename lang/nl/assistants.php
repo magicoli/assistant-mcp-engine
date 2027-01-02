@@ -74,6 +74,8 @@ return [
         'web_fetch_domains' => 'Altijd toegestane websites',
         'web_fetch_domains_helper' => "Subdomeinen inbegrepen.",
         'web_search' => "Zoeken op het web",
+        'web_open' => "Leest het web vrij",
+        'web_open_helper' => "Opent zelf wat ze vindt in een zoekopdracht of op een pagina. Anders alleen de websites hierboven en de gegeven links.",
         'mcp_title' => 'Een AI-client verbinden',
         'mcp_description' => 'Twee manieren om een MCP-client te verbinden, afhankelijk van wat die ondersteunt.',
         'mcp_oauth_label' => 'Server-URL (OAuth)',

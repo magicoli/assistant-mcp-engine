@@ -58,6 +58,7 @@ use Magicoli\AssistantMcpEngine\Support\Ai\AssistantProviderKeys;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\InstructionsBuilder;
 use Magicoli\AssistantMcpEngine\Support\OwnerLinks;
+use Magicoli\AssistantMcpEngine\Support\FoundLinks;
 use Magicoli\AssistantMcpEngine\Support\WebFetchAccess;
 use Stringable;
 
@@ -317,6 +318,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             return $this->visitorTools($assistant);
         }
 
+        $found = $assistant?->option('ai.web_open') ? new FoundLinks($assistant->getKey()) : null;
         $searches = $assistant?->option('ai.web_search') ? (int) config('assistant-mcp-engine.web_search.max_per_turn', 5) : 0;
 
         $own = collect(
@@ -333,8 +335,17 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
             ->merge($this->taskTools($assistant))
             ->push($this->inWorld || $this->task ? new ShowImage : null)
             ->merge($this->personTools($assistant))
-            ->push(WebFetchAccess::tool($this->webFetchDomains, $this->task ? WebFetchAccess::MAX_FETCHES_PER_TASK : WebFetchAccess::MAX_FETCHES_PER_TURN))
-            ->merge($searches > 0 ? [new WebSearch($searches), new SearchWeb($searches)] : [])
+            ->push(WebFetchAccess::tool($this->webFetchDomains, match (true) {
+                $this->task !== null => WebFetchAccess::MAX_FETCHES_PER_TASK,
+                $found !== null => WebFetchAccess::MAX_FETCHES_PER_OPEN_TURN,
+                default => WebFetchAccess::MAX_FETCHES_PER_TURN,
+            }, $found))
+            // Only the engine's own search tells which addresses it gave.
+            ->merge(match (true) {
+                $searches <= 0 => [],
+                $found !== null => [new SearchWeb($searches, $found)],
+                default => [new WebSearch($searches), new SearchWeb($searches)],
+            })
             ->filter()
             ->values()
             ->all();

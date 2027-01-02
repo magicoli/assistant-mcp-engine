@@ -74,6 +74,8 @@ return [
         'web_fetch_domains' => 'Always-allowed websites',
         'web_fetch_domains_helper' => "Subdomains included.",
         'web_search' => "Web search",
+        'web_open' => "Reads the web freely",
+        'web_open_helper' => "Opens by itself what it finds in a search or on a page. Otherwise, only the sites above and the links you give it.",
         'mcp_title' => 'Connect an AI client',
         'mcp_description' => 'Two ways to connect an MCP client, depending on what it supports.',
         'mcp_oauth_label' => 'Server URL (OAuth)',
