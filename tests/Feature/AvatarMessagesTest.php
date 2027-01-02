@@ -1142,6 +1142,16 @@ describe('a job never stops in the middle', function () {
         expect(json_encode(anthropicCalls()[1]->data()['messages'], JSON_UNESCAPED_UNICODE))->toContain('Voici le début du brouil');
     });
 
+    test('a text cut in the middle every time, the handler hears it was cut, not that nothing was written', function () {
+        [$avatar, $token] = connectedAvatar();
+        stepsAnthropic($avatar->assistant, [['Voici le début', null, [], 'max_tokens'], ['Voici le début', null, [], 'max_tokens']]);
+
+        $reply = postInWorld($avatar, $token, ['sender' => ['handler' => true]])
+            ->assertJson(['reply' => __('avatars.in_world.answer_cut'), 'status' => 'failed'])->json('reply');
+
+        expect($reply)->not->toContain('before I could write');
+    });
+
     test('a tool call cut in the middle does not end the turn', function () {
         [$avatar, $token] = connectedAvatar();
         stepsAnthropic($avatar->assistant, [['', 'walk_to', ['x' => 1], 'max_tokens'], ['Fait.']]);

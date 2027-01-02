@@ -42,7 +42,7 @@ return [
         'out_of_time' => 'Sorry, ik kreeg het niet af. Ik pak je bericht weer op bij je volgende.',
         'too_big' => 'Sorry, deze klus werd te zwaar voor één keer, dus ik stop hier. Zeg dat ik verder moet en ik ga verder waar ik ben.',
         'too_big_visitor' => 'Sorry, ik moet hier voorlopig stoppen.',
-        'answer_cut' => "Sorry, mijn antwoord werd afgebroken voordat ik het kon schrijven (het bereikte de uitvoerlimiet van het model). Vraag het me nog eens, misschien in kleinere stappen.",
+        'answer_cut' => "Sorry, mijn antwoord werd afgebroken bij de uitvoerlimiet van het model, dus ik kon het niet afmaken. Vraag het me nog eens, misschien in kleinere stappen.",
         'answer_cut_visitor' => "Sorry, ik was mijn woorden kwijt. Kun je het nog eens zeggen?",
         'forgotten' => 'Goed: ik vergeet wat we eerder hebben gezegd, en mijn collega\'s ook. We beginnen opnieuw. Serverlogs, back-ups en werknotities kunnen nog een spoor bevatten.',
         'ignored' => 'Goed. Vanaf nu hoort of ziet geen enkele van onze AI-assistenten je nog, en we vergeten wat je eerder hebt gezegd. Alleen je naam en avatar-ID blijven, zodat we weten wie we moeten negeren. Serverlogs, back-ups en werknotities kunnen nog een spoor bevatten. Verander je van gedachten, stuur dan een van ons een privébericht.',

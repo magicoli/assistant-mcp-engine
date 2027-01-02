@@ -42,7 +42,7 @@ return [
         'out_of_time' => 'Sorry, I couldn\'t finish. I\'ll pick your message up again with your next one.',
         'too_big' => 'Sorry, this job got too heavy for one go, so I stopped here. Tell me to go on and I\'ll pick it up where I am.',
         'too_big_visitor' => 'Sorry, I have to stop here for now.',
-        'answer_cut' => "Sorry, my answer was cut off before I could write it (it hit the model's output limit). Ask me again, maybe in smaller steps.",
+        'answer_cut' => "Sorry, my answer was cut off at the model's output limit, so I could not finish it. Ask me again, maybe in smaller steps.",
         'answer_cut_visitor' => "Sorry, I lost my words there. Could you say that again?",
         'forgotten' => 'All right: I\'ve forgotten what we said before, and so have my colleagues. We start again from zero. Server logs, backups and work notes may still hold a trace.',
         'ignored' => 'All right. From now on, none of our AI assistants hears you or notices you, and we forget what you said before. Only your name and avatar ID stay, so that we know who to ignore. Server logs, backups and work notes may still hold a trace. If you change your mind, send any of us a private message.',

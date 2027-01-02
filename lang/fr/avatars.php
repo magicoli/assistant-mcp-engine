@@ -42,7 +42,7 @@ return [
         'out_of_time' => 'Pardon, je n\'ai pas pu finir. Je reprends ton message à ton prochain mot.',
         'too_big' => 'Pardon, ce travail est devenu trop lourd pour une seule fois, je m\'arrête ici. Dis-moi de continuer et je reprends là où j\'en suis.',
         'too_big_visitor' => 'Pardon, je dois m\'arrêter là pour le moment.',
-        'answer_cut' => "Pardon, ma réponse a été coupée avant que je puisse l'écrire (elle a atteint la limite de sortie du modèle). Redemande-moi, peut-être en plus petites étapes.",
+        'answer_cut' => "Pardon, ma réponse a été coupée à la limite de sortie du modèle, je n'ai pas pu la finir. Redemande-moi, peut-être en plus petites étapes.",
         'answer_cut_visitor' => "Pardon, j'ai perdu mes mots. Tu peux répéter ?",
         'forgotten' => 'C\'est entendu : j\'oublie ce qu\'on s\'est dit avant, et mes collègues aussi. On repart de zéro. Les journaux du serveur, les sauvegardes et nos notes de travail peuvent encore en garder une trace.',
         'ignored' => 'C\'est entendu. À partir de maintenant, aucune de nos assistantes IA ne t\'entend ni ne te remarque, et nous oublions ce que tu as dit avant. Il ne reste que ton nom et ton identifiant d\'avatar, pour savoir qui ignorer. Les journaux du serveur, les sauvegardes et nos notes de travail peuvent encore en garder une trace. Si tu changes d\'avis, envoie un message privé à l\'une de nous.',
