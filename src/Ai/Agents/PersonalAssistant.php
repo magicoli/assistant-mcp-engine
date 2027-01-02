@@ -317,15 +317,17 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
         $searches = $assistant?->option('ai.web_search') ? (int) config('assistant-mcp-engine.web_search.max_per_turn', 5) : 0;
 
-        return collect(
+        $own = collect(
             ToolRegistry::tools()
                 ->user($this->chatUser ?? auth()->user())
                 ->assistant($assistant)
                 ->get()
         )
             ->filter(fn (Tool $tool): bool => $tool->eligibleForRegistration())
-            ->values()
-            ->merge($this->deferred([...AvatarTools::for($assistant, $this->ownerLinks), ...McpServerTools::for($assistant)]))
+            ->values();
+
+        return $own
+            ->merge($this->deferred([...AvatarTools::for($assistant, $this->ownerLinks), ...McpServerTools::for($assistant)], $own->all()))
             ->merge($this->taskTools($assistant))
             ->push($this->inWorld || $this->task ? new ShowImage : null)
             ->push($this->personTool($assistant))
@@ -343,9 +345,10 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
      * tool search gets them all (laravel/ai expands the search).
      *
      * @param  list<McpServerTool>  $tools
+     * @param  list<Tool>  $own  The assistant's own tools, always loaded: the search names them too.
      * @return list<McpServerTool|ToolSearch>
      */
-    protected function deferred(array $tools): array
+    protected function deferred(array $tools, array $own = []): array
     {
         $threshold = (int) config('assistant-mcp-engine.tool_search.threshold', 80);
 
@@ -361,7 +364,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
         // They know the loaded tools too, so a tool that moved from one side to the other is never lost.
         return $this->providerSearchesTools()
             ? [...$kept, new ToolSearch($later, 'bm25')]
-            : [...$kept, new FindTools($later, $kept), new CallTool($later, $kept)];
+            : [...$kept, new FindTools($later, $kept, $own), new CallTool($later, $kept)];
     }
 
     /** The turn's main provider has its own tool search (Anthropic, OpenAI); unknown: assume it does. */

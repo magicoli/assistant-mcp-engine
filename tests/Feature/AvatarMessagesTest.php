@@ -800,6 +800,25 @@ describe('tool search without the provider\'s own', function () {
                 && str_contains($ran, 'called walk_to');
         });
     });
+
+    test('the assistant\'s own tools are named by the search', function () {
+        [$avatar, $token] = connectedAvatar();
+        config(['assistant-mcp-engine.tool_search.threshold' => 3, 'assistant-mcp-engine.tool_search.loaded' => []]);
+        $avatar->assistant->update(['options' => ['ai' => ['models' => [
+            modelRow('conversation', AssistantAiModelOption::create(['provider' => 'hetzner', 'model' => 'zai-org/GLM-5.3-Flash'])->id),
+        ]]]]);
+        PersonalAssistant::fake(['Ok.']);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true]])->assertOk();
+
+        PersonalAssistant::assertPrompted(function (AgentPrompt $prompt): bool {
+            $tools = collect($prompt->agent->tools())->keyBy(fn ($tool): string => $tool->name());
+            $found = json_decode((string) $tools['find_tools']->handle(new \Laravel\Ai\Tools\Request(['query' => 'create_memory'])), true);
+
+            return $tools->has('create_memory')
+                && ($found[0]['name'] ?? null) === 'create_memory' && isset($found[0]['loaded']);
+        });
+    });
 });
 
 describe('web search', function () {

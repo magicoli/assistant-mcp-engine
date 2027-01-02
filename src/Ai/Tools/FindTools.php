@@ -5,6 +5,7 @@ namespace Magicoli\AssistantMcpEngine\Ai\Tools;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Laravel\Mcp\Server\Tool as ServerTool;
 use Stringable;
 
 /**
@@ -19,8 +20,9 @@ class FindTools implements Tool
     /**
      * @param  list<McpServerTool>  $tools  The tools that wait behind the search.
      * @param  list<McpServerTool>  $loaded  The tools the model already has.
+     * @param  list<Tool|ServerTool>  $own  The assistant's own tools (files, memories, mail…), which it has too.
      */
-    public function __construct(protected array $tools, protected array $loaded = []) {}
+    public function __construct(protected array $tools, protected array $loaded = [], protected array $own = []) {}
 
     public function name(): string
     {
@@ -41,10 +43,10 @@ class FindTools implements Tool
     {
         $words = collect(preg_split('/[^\pL\pN]+/u', mb_strtolower($request->string('query')), -1, PREG_SPLIT_NO_EMPTY));
 
-        $loaded = collect($this->loaded)->map->name()->all();
+        $loaded = collect([...$this->loaded, ...$this->own])->map->name()->all();
 
-        $found = collect([...$this->tools, ...$this->loaded])
-            ->map(function (McpServerTool $tool) use ($words): array {
+        $found = collect([...$this->tools, ...$this->loaded, ...$this->own])
+            ->map(function (Tool|ServerTool $tool) use ($words): array {
                 $name = mb_strtolower($tool->name());
                 $text = $name.' '.mb_strtolower((string) $tool->description());
 
