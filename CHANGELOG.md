@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- fix: an answer that comes back empty without a chosen silence (cut at the output limit before its first word, or ended without a word nor an act) is asked once more in its conversation; still empty, the person hears that it was cut (in-world, Talk), and a task's report says so
+- fix: in-world, a model row without an output limit lets an answer take 64000 tokens (`IN_WORLD_MAX_TOKENS`), room for a model that thinks first; 4096 where the main provider holds credit ahead (`IN_WORLD_PAID_AHEAD_MAX_TOKENS`, OpenRouter)
 - feat: common folders (`ASSISTANT_COMMON_FOLDERS`) are writable by every assistant besides its own folder; replacing or deleting a file already there needs `replace` or `confirm`
 - fix: a conversation's size counts an answer's text once (its steps' copy of it and their reasoning no longer count), so assistants compact at the size their setting says
 - fix: an MCP server that refuses the newest handshake outright (the Python MCP SDK's 400 under an id of its own) is asked again with the initialize handshake of older versions; the one it accepts is kept for a day

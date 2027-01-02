@@ -42,6 +42,8 @@ return [
         'out_of_time' => 'Pardon, je n\'ai pas pu finir. Je reprends ton message à ton prochain mot.',
         'too_big' => 'Pardon, ce travail est devenu trop lourd pour une seule fois, je m\'arrête ici. Dis-moi de continuer et je reprends là où j\'en suis.',
         'too_big_visitor' => 'Pardon, je dois m\'arrêter là pour le moment.',
+        'answer_cut' => "Pardon, ma réponse a été coupée avant que je puisse l'écrire (elle a atteint la limite de sortie du modèle). Redemande-moi, peut-être en plus petites étapes.",
+        'answer_cut_visitor' => "Pardon, j'ai perdu mes mots. Tu peux répéter ?",
         'failed' => 'Pardon, quelque chose a coincé de mon côté. Je reprends ton message à ton prochain mot.',
         'failed_insufficient_credits' => 'Pardon, mon compte chez le fournisseur d\'IA n\'a plus de crédit : il faut le recharger avant que je puisse répondre.',
         'failed_rate_limited' => 'Pardon, mon fournisseur d\'IA limite mes demandes en ce moment. Je reprends ton message à ton prochain mot.',

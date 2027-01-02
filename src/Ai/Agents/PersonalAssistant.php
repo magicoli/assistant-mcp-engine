@@ -523,13 +523,13 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
     }
 
     /**
-     * The assistant's own output limit when its model row sets one. Else, in-world, a bounded answer:
-     * a provider that charges ahead (OpenRouter) holds credit for the longest answer it may give.
+     * The assistant's own output limit when its model row sets one (InWorldTurn lowers it where the
+     * provider holds credit ahead). Else, in-world, room for a model that thinks before its first word.
      * Elsewhere laravel/ai's default.
      */
     public function maxTokens(): ?int
     {
-        return $this->outputLimit ?? ($this->inWorld ? (int) config('assistant-mcp-engine.in_world.max_tokens', 4096) : null);
+        return $this->outputLimit ?? ($this->inWorld ? (int) config('assistant-mcp-engine.in_world.max_tokens', 64000) : null);
     }
 
     /**

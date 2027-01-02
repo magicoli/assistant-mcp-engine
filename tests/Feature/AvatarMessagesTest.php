@@ -1004,6 +1004,90 @@ describe('the reply', function () {
     });
 });
 
+/**
+ * An avatar whose only model is GLM on Hetzner, with no output limit of its own, and the answers Hetzner gives
+ * in turn: [text, finish reason].
+ *
+ * @param  list<array{0: string, 1?: string}>  $answers
+ */
+function hetznerAvatar(array $answers, string $provider = 'hetzner'): array
+{
+    [$avatar, $token] = connectedAvatar();
+    config(['ai.providers.hetzner.key' => 'hetzner-key', 'ai.providers.openrouter.key' => 'openrouter-key']);
+    $model = $provider === 'openrouter' ? 'anthropic/claude-sonnet-5.5' : 'zai-org/GLM-5.3-Flash';
+    $avatar->assistant->update(['options' => ['ai' => [
+        'models' => [modelRow('conversation', AssistantAiModelOption::create(['provider' => $provider, 'model' => $model])->id)],
+    ]]]);
+    $sequence = Http::sequence();
+
+    foreach ($answers as [$text, $finish]) {
+        $sequence->push([
+            'id' => 'chatcmpl-1', 'object' => 'chat.completion', 'model' => $model,
+            'choices' => [['index' => 0, 'finish_reason' => $finish ?? 'stop', 'message' => ['role' => 'assistant', 'content' => $text, 'reasoning_content' => $text === '' ? str_repeat('thinking ', 50) : null]]],
+            'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 4096, 'total_tokens' => 4106],
+        ]);
+    }
+
+    Http::fake(['https://inference.hetzner.com/v1/*' => $sequence, 'https://openrouter.ai/*' => $sequence]);
+
+    return [$avatar, $token];
+}
+
+/** The model calls of the turn, in order. */
+function modelCalls(): \Illuminate\Support\Collection
+{
+    return collect(Http::recorded())->map(fn (array $pair) => $pair[0])
+        ->filter(fn (Request $request): bool => str_ends_with($request->url(), '/chat/completions'))->values();
+}
+
+describe('an empty answer', function () {
+    test('an answer cut before its first word is asked again once, and the second one goes out', function () {
+        [$avatar, $token] = hetznerAvatar([['', 'length'], ['Voici le brouillon.', 'stop']]);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => true], 'text' => 'Un brouillon pour Bob ?'])
+            ->assertJson(['reply' => 'Voici le brouillon.', 'status' => 'ok']);
+
+        expect(modelCalls())->toHaveCount(2)
+            ->and(json_encode(modelCalls()[1]->data()['messages']))->toContain('was cut');
+    });
+
+    test('cut again, the handler hears plainly that the answer was cut, a visitor a short excuse', function (bool $handler, string $key) {
+        [$avatar, $token] = hetznerAvatar([['', 'length'], ['', 'length']]);
+
+        postInWorld($avatar, $token, ['sender' => ['handler' => $handler]])
+            ->assertJson(['reply' => __($key), 'status' => 'failed']);
+
+        expect(modelCalls())->toHaveCount(2);
+    })->with([
+        'the handler' => [true, 'avatars.in_world.answer_cut'],
+        'a visitor' => [false, 'avatars.in_world.answer_cut_visitor'],
+    ]);
+
+    test('an answer that ends without a word nor an act is asked again too', function () {
+        [$avatar, $token] = hetznerAvatar([['', 'stop'], ['Oui.', 'stop']]);
+
+        postInWorld($avatar, $token)->assertJson(['reply' => 'Oui.', 'status' => 'ok']);
+        expect(modelCalls())->toHaveCount(2);
+    });
+
+    test('a chosen silence stays one, and is not asked again', function () {
+        [$avatar, $token] = hetznerAvatar([['%not_for_me%', 'stop']]);
+
+        postInWorld($avatar, $token, ['conversation' => 'local', 'channel' => 'local'])->assertJson(['reply' => '%not_for_me%', 'status' => 'ok']);
+        expect(modelCalls())->toHaveCount(1);
+    });
+
+    test('without a limit of its row, an answer may be as long as a thinking model needs, except where it is paid ahead', function (string $provider, int $tokens) {
+        [$avatar, $token] = hetznerAvatar([['Ok.', 'stop']], $provider);
+
+        postInWorld($avatar, $token)->assertOk();
+        expect(modelCalls()[0]->data()['max_tokens'] ?? null)->toBe($tokens);
+    })->with([
+        'Hetzner' => ['hetzner', 64000],
+        'OpenRouter, which holds credit for the longest answer' => ['openrouter', 4096],
+    ]);
+});
+
 describe('remarks on the way', function () {
     /** A route note of the walk « w1 » to Test, from the connector, as the person who asked for the walk. */
     function routeNote(AssistantAvatar $avatar, string $token, string $event, int $seq = 1, string $text = '[route] passing the Bourse'): TestResponse

@@ -147,7 +147,7 @@ function stepsAnthropic(Assistant $assistant, array $steps): void
         ];
         $sequence->push([
             'id' => "msg_{$index}", 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-sonnet-5-5',
-            'content' => $content, 'stop_reason' => $tool ? 'tool_use' : 'end_turn', 'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
+            'content' => $content, 'stop_reason' => $step[3] ?? ($tool ? 'tool_use' : 'end_turn'), 'usage' => ['input_tokens' => 40, 'output_tokens' => 12],
         ]);
     }
 

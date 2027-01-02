@@ -203,3 +203,40 @@ test('a task\'s tool calls say which task they are for, so the connector lets it
     Http::assertSent(fn (HttpRequest $request): bool => ($request->data()['params']['name'] ?? null) === 'chat'
         && ($request->data()['params']['_meta']['pamcp/task'] ?? null) === $task->id);
 });
+
+describe('a report that comes back empty', function () {
+    beforeEach(fn () => config(['ai.conversations.generate_title' => false]));
+
+    /** A task on Sonnet only, whose answers are the given steps. */
+    function taskOnSteps(array $steps): AssistantTask
+    {
+        [$assistant, $avatar] = taskAssistant();
+        $task = $assistant->tasks()->create(['assistant_avatar_id' => $avatar->id, 'brief' => 'A bench of 2 m.', 'status' => AssistantTask::QUEUED,
+            'requester' => ['name' => 'Gudule Lapointe', 'id' => GUDULE, 'channel' => 'im']]);
+        stepsAnthropic($assistant, $steps);
+        $options = $assistant->fresh()->options;
+        $options['ai']['models'] = [$options['ai']['models'][0]];
+        $assistant->update(['options' => $options]);
+
+        return $task;
+    }
+
+    test('cut before its first word, it is asked again once, and the second answer is the report', function () {
+        $task = taskOnSteps([['', null, [], 'max_tokens'], ['Built: a bench at 120,130.']]);
+
+        (new RunAssistantTask($task))->handle();
+
+        expect($task->refresh()->status)->toBe(AssistantTask::DONE)
+            ->and($task->report)->toBe('Built: a bench at 120,130.');
+    });
+
+    test('cut twice, the report says so plainly, never « no report »', function () {
+        $task = taskOnSteps([['', null, [], 'max_tokens'], ['', null, [], 'max_tokens']]);
+
+        (new RunAssistantTask($task))->handle();
+
+        expect($task->refresh()->status)->toBe(AssistantTask::DONE)
+            ->and($task->report)->toContain('cut off')
+            ->and($task->report)->not->toContain('no report');
+    });
+});

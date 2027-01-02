@@ -440,6 +440,12 @@ return [
     'in_world_cut_no_tool' => '(no tool yet)',
     'in_world_now' => 'And the message you answer now:',
 
+    // A background task whose report came back empty, asked once more (see EmptyAnswer).
+    'task_report_retry' => '[system] Your report came back empty (cut off at the output limit before its first word). Give it now, in a few lines: what you did, and what is left. Think briefly first.',
+
+    // An answer that came back empty without a chosen silence, asked once more (see EmptyAnswer).
+    'answer_empty_retry' => '[system] Your last answer reached no one: it came back empty (cut off at the output limit before its first word, or ended without one). Answer the message above now, shortly, thinking briefly first. Reply %not_for_me% alone only if there is truly nothing to say.',
+
     // A text sent in the avatar's name without the model, as its thread notes it (see SystemNote).
     'in_world_system_sent' => '[system] At :time UTC the system sent to :name, in your name: «:text». You did not write it.',
 

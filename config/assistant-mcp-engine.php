@@ -93,6 +93,9 @@ return [
     | 'tools_until' + the connector's own tool timeout (60 s) must stay under 'answer_by'.
     | Each model request may wait 'model_timeout' seconds for its answer, 'connect_timeout' to
     | connect; a model request that times out is tried once more when 'retry_min' seconds are left.
+    | Without an output limit of its model row, an answer may take 'max_tokens' tokens, room for a
+    | model that thinks first; 'paid_ahead_max_tokens' where the main provider holds credit ahead
+    | for the longest answer it may give ('paid_ahead_drivers').
     |
     | Each conversation keeps its latest messages verbatim; once they pass 'compact_at' characters,
     | the older ones are summarised, keeping the last 'keep' characters as they are. An assistant whose
@@ -112,7 +115,9 @@ return [
         'retry_min' => (int) env('IN_WORLD_RETRY_MIN', 20),
         'remark_timeout' => (int) env('IN_WORLD_REMARK_TIMEOUT', 20),
         'max_steps' => (int) env('IN_WORLD_MAX_STEPS', 30),
-        'max_tokens' => (int) env('IN_WORLD_MAX_TOKENS', 4096),
+        'max_tokens' => (int) env('IN_WORLD_MAX_TOKENS', 64000),
+        'paid_ahead_max_tokens' => (int) env('IN_WORLD_PAID_AHEAD_MAX_TOKENS', 4096),
+        'paid_ahead_drivers' => ['openrouter'],
         'compact_at' => (int) env('IN_WORLD_COMPACT_AT', 240000),
         'keep' => (int) env('IN_WORLD_KEEP', 60000),
         'reserve_tokens' => (int) env('IN_WORLD_RESERVE_TOKENS', 60000),

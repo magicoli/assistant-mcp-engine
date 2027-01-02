@@ -423,6 +423,29 @@ describe('a turn on the model', function () {
     });
 });
 
+describe('an answer that comes back empty', function () {
+    beforeEach(function () {
+        config(['ai.conversations.generate_title' => false]);
+        Http::fake(['cloud.test/ocs/v2.php/apps/spreed/api/v1/bot/*' => Http::response(['ocs' => ['data' => []]], 201)]);
+    });
+
+    test('cut before its first word, it is asked again once and the second answer is posted', function () {
+        stepsAnthropic($this->pam, [['', null, [], 'max_tokens'], ['Voici le brouillon.']]);
+
+        (new TalkTurn($this->pam->id, 'room1', 'Un brouillon ?', 1))->handle();
+
+        Http::assertSent(fn (HttpRequest $request): bool => ($request['message'] ?? null) === 'Voici le brouillon.');
+    });
+
+    test('cut twice, the person reads that the answer was cut', function () {
+        stepsAnthropic($this->pam, [['', null, [], 'max_tokens'], ['', null, [], 'max_tokens']]);
+
+        (new TalkTurn($this->pam->id, 'room1', 'Un brouillon ?', 1))->handle();
+
+        Http::assertSent(fn (HttpRequest $request): bool => ($request['message'] ?? null) === __('talk.answer_cut', locale: 'fr'));
+    });
+});
+
 describe('assistant:talk command', function () {
     test('sets the bot secret from the environment, the allowed Nextcloud user and the PamCP user, never showing the secret', function () {
         $assistant = Assistant::factory()->create(['slug' => 'designer']);

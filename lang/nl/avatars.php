@@ -42,6 +42,8 @@ return [
         'out_of_time' => 'Sorry, ik kreeg het niet af. Ik pak je bericht weer op bij je volgende.',
         'too_big' => 'Sorry, deze klus werd te zwaar voor één keer, dus ik stop hier. Zeg dat ik verder moet en ik ga verder waar ik ben.',
         'too_big_visitor' => 'Sorry, ik moet hier voorlopig stoppen.',
+        'answer_cut' => "Sorry, mijn antwoord werd afgebroken voordat ik het kon schrijven (het bereikte de uitvoerlimiet van het model). Vraag het me nog eens, misschien in kleinere stappen.",
+        'answer_cut_visitor' => "Sorry, ik was mijn woorden kwijt. Kun je het nog eens zeggen?",
         'failed' => 'Sorry, er liep iets vast aan mijn kant. Ik pak je bericht weer op bij je volgende.',
         'failed_insufficient_credits' => 'Sorry, mijn account bij de AI-aanbieder heeft geen tegoed meer: het moet worden opgewaardeerd voordat ik kan antwoorden.',
         'failed_rate_limited' => 'Sorry, mijn AI-aanbieder beperkt mijn verzoeken nu. Ik neem je bericht terug bij je volgende woord.',

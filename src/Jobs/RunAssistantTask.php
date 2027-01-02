@@ -20,6 +20,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantChat;
 use Magicoli\AssistantMcpEngine\Models\AssistantTask;
 use Magicoli\AssistantMcpEngine\Support\Ai\ClassifyAiException;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
+use Magicoli\AssistantMcpEngine\Support\Ai\EmptyAnswer;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Throwable;
@@ -78,7 +79,17 @@ class RunAssistantTask implements ShouldQueue
                 timeout: (int) config('assistant-mcp-engine.tasks.model_timeout', 180),
             );
 
-            $report = InWorldMessage::withoutHeader(ToolRecord::answer($response)) ?: '(no report)';
+            // Nothing came back, and no silence was chosen: asked once more for the report, in the same conversation.
+            if (EmptyAnswer::missing($response, ToolRecord::answer($response)) && $agent->currentConversation()) {
+                $response = $agent->continue($agent->currentConversation(), as: $task)->prompt(
+                    (string) config('prompts.task_report_retry'),
+                    provider: $providers,
+                    timeout: (int) config('assistant-mcp-engine.tasks.model_timeout', 180),
+                );
+            }
+
+            $report = InWorldMessage::withoutHeader(ToolRecord::answer($response))
+                ?: (EmptyAnswer::cut($response) ? 'Its report was cut off at the model\'s output limit before its first word. What it did stays done; ask it what it did.' : '(no report)');
             $task->update(['conversation_id' => $agent->currentConversation()]);
             $this->finish($task, AssistantTask::DONE, $report);
         } catch (TaskCancelled) {

@@ -13,6 +13,7 @@ use Magicoli\AssistantMcpEngine\Models\AssistantTalkConversation;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
+use Magicoli\AssistantMcpEngine\Support\Ai\EmptyAnswer;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\AssistantFiles;
@@ -99,6 +100,12 @@ class TalkTurn implements ShouldQueue
                 ->allowWebFetch($prompt, array_keys($providers))
                 ->viaTalk()
                 ->prompt($prompt, $images, provider: $providers, timeout: (int) config('assistant-mcp-engine.talk.model_timeout', 180));
+
+            // Nothing came back, and no silence was chosen: asked once more in the same conversation.
+            if (EmptyAnswer::missing($response, ToolRecord::answer($response)) && $response->conversationId) {
+                $response = $agent->continue($response->conversationId, as: $chat)
+                    ->prompt((string) config('prompts.answer_empty_retry'), provider: $providers, timeout: (int) config('assistant-mcp-engine.talk.model_timeout', 180));
+            }
         } catch (Throwable $exception) {
             $agent->keepUnanswered($prompt, $images, $since);
 
@@ -112,7 +119,8 @@ class TalkTurn implements ShouldQueue
         // Where this Talk conversation last wrote, for the record; the thread itself is the main one.
         $link->update(['conversation_id' => $response->conversationId ?? $link->conversation_id]);
 
-        $bot->send($this->token, ToolRecord::answer($response) ?: __('talk.empty_answer', locale: $user->locale), $this->quoteIfOvertaken($bot));
+        $answer = ToolRecord::answer($response) ?: __(EmptyAnswer::cut($response) ? 'talk.answer_cut' : 'talk.empty_answer', locale: $user->locale);
+        $bot->send($this->token, $answer, $this->quoteIfOvertaken($bot));
     }
 
     /** The user the assistant's Talk bot speaks for, the host app's own model. */

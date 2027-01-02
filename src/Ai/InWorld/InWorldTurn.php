@@ -26,6 +26,7 @@ use Magicoli\AssistantMcpEngine\Support\Ai\ConversationCompactor;
 use Magicoli\AssistantMcpEngine\Support\Ai\ModelScope;
 use Magicoli\AssistantMcpEngine\Support\Ai\ProviderFailures;
 use Magicoli\AssistantMcpEngine\Support\Ai\ProviderOutage;
+use Magicoli\AssistantMcpEngine\Support\Ai\EmptyAnswer;
 use Magicoli\AssistantMcpEngine\Support\Ai\ResolveAiModel;
 use Magicoli\AssistantMcpEngine\Support\Ai\ToolRecord;
 use Magicoli\AssistantMcpEngine\Support\OwnerLinks;
@@ -143,7 +144,7 @@ class InWorldTurn
         $ownerDomains = $message->fromHandler && $owner ? AssistantChat::between($owner, $assistant)->web_fetch_domains ?? [] : [];
 
         $agent = (new PersonalAssistant($owner, $assistant, $message, $holder->summary, $holder->summarized_until))
-            ->withRowLimits($limits)
+            ->withRowLimits([...$limits, 'output' => $limits['output'] ?? self::paidAheadLimit($providers)])
             ->allowWebFetchOn([...($conversation->web_fetch_domains ?? []), ...$ownerDomains], array_keys($providers));
 
         if ($thread) {
@@ -203,12 +204,54 @@ class InWorldTurn
         $this->compactLater($holder, $agent->currentConversation(), ResolveAiModel::summary($providers, $owner, $assistant, $scope), $assistant, $limits['input']);
 
         $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response));
+
+        // Nothing came back, and no silence was chosen: asked once more; still nothing, the person hears it was cut.
+        if (EmptyAnswer::missing($response, $reply)) {
+            $response = $this->askAgain($agent, $participant, $providers, $message, $response);
+            $reply = InWorldMessage::withoutHeader(ToolRecord::answer($response));
+
+            if (EmptyAnswer::missing($response, $reply)) {
+                Log::warning('An in-world answer came back empty twice.', ['conversation' => $conversation->getKey(), 'cut' => EmptyAnswer::cut($response)]);
+                $conversation->update(['conversation_id' => $agent->currentConversation()]);
+                $thread?->adopt($agent->currentConversation());
+
+                return $this->result(__($message->fromHandler ? 'avatars.in_world.answer_cut' : 'avatars.in_world.answer_cut_visitor', locale: $locale), 'failed', $conversation, $clock);
+            }
+        }
+
         $reply = $this->alreadySent($response, $reply) ? '' : $reply;
         $status = $clock->toolsClosed() ? 'late' : 'ok';
         Cache::put($this->answerKey($conversation, $message), ['reply' => $reply, 'status' => $status], now()->addMinutes(5));
 
         // A turn that handed a job to a background task: its reply announces it, which the connector marks.
         return [...$this->result($reply, $status, $conversation, $clock), ...(self::startedTask($response) ? ['subtask' => true] : [])];
+    }
+
+    /**
+     * The same conversation asked once more for the answer that came back empty; the first response when this
+     * second call fails too.
+     *
+     * @param  array<string, ?string>  $providers
+     */
+    private function askAgain(PersonalAssistant $agent, Model $participant, array $providers, InWorldMessage $message, AgentResponse $first): AgentResponse
+    {
+        if ($conversationId = $agent->currentConversation()) {
+            $agent->continue($conversationId, as: $participant);
+        }
+
+        try {
+            return $agent->prompt(
+                (string) config('prompts.answer_empty_retry'),
+                provider: $providers,
+                timeout: (int) ($message->queued
+                    ? config('assistant-mcp-engine.in_world.queued.step_timeout', 120)
+                    : config('assistant-mcp-engine.in_world.model_timeout', 60)),
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $first;
+        }
     }
 
     /** One of the turn's tool calls started a background task (see StartTask). */
@@ -345,6 +388,21 @@ class InWorldTurn
         }
 
         return false;
+    }
+
+    /**
+     * Without an output limit of its row, a turn whose main provider holds credit ahead for the longest answer it
+     * may give (OpenRouter) is bounded lower than the in-world default, which fits a model that thinks first.
+     *
+     * @param  array<string, ?string>  $providers
+     */
+    private static function paidAheadLimit(array $providers): ?int
+    {
+        $driver = config('ai.providers.'.array_key_first($providers).'.driver');
+
+        return in_array($driver, (array) config('assistant-mcp-engine.in_world.paid_ahead_drivers', ['openrouter']), true)
+            ? (int) config('assistant-mcp-engine.in_world.paid_ahead_max_tokens', 4096)
+            : null;
     }
 
     /** The reply was already sent in-world, word for word, by one of the turn's own tool calls. */
