@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: `web_fetch` reads a news feed (RSS, Atom) entry by entry, every one with its date and its link
 - feat: the do-not-follow list of an OpenSim grid is shared with it, both ways (`assistant:grid`, `POST /api/grids/{grid}/do-not-follow`)
 - change: a private message from someone ignored lifts it for that assistant and its owner's others only, no longer for all
 - fix: an answer cut at the output limit is said to be cut, no longer « before I could write it » when it was cut in the middle (in-world and Talk, every language)

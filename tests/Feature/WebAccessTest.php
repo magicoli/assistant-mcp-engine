@@ -90,6 +90,34 @@ describe('web_fetch', function () {
         expect(readPage($url))->toContain('# Menu & prices', 'Waffles', '[sugar](/sugar)')->not->toContain('x()', 'p{}');
     })->with(['https://example.org/menu', 'https://www.example.org/menu']);
 
+    test('gives every entry of a feed, with its date and its link, however long the first ones are', function (string $feed, string $type) {
+        Http::fake(['*' => Http::response($feed, 200, ['Content-Type' => $type])]);
+
+        $page = readPage('https://example.org/feed');
+
+        expect($page)->toContain('# The Waffle News', "## Syrup & sugar\n2026-12-28 — https://example.org/syrup", 'Recall of build 88', '## Last one', 'https://example.org/last', 'open the link for the rest')
+            ->not->toContain('<p>', 'xmlns', '/elsewhere')
+            ->and(mb_strlen($page))->toBeLessThanOrEqual(WebFetch::MAX_TEXT_CHARACTERS + 200);
+    })->with(function () {
+        $long = '<p>'.str_repeat('Long story. ', 6000).'</p>';
+        $note = '<p>Recall of <a href="https://example.org/elsewhere">build 88</a>.</p>';
+
+        yield 'RSS' => ['<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>The Waffle News</title><link>https://example.org</link>'
+            ."<item><title>A long one</title><link>https://example.org/long</link><pubDate>Fri, 01 Jan 2027 10:00:00 +0000</pubDate><description>Short.</description><content:encoded><![CDATA[{$long}]]></content:encoded></item>"
+            ."<item><title>Syrup &amp;amp; sugar</title><link>https://example.org/syrup</link><pubDate>Mon, 28 Dec 2026 22:20:08 +0000</pubDate><content:encoded><![CDATA[{$note}]]></content:encoded></item>"
+            .'<item><title>Last one</title><link>https://example.org/last</link></item></channel></rss>', 'application/rss+xml; charset=UTF-8'];
+        yield 'Atom' => ['<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title type="text">The Waffle News</title><link rel="self" href="https://example.org/feed"/>'
+            .'<entry><title>A long one</title><link rel="replies" href="https://example.org/elsewhere"/><link rel="alternate" href="https://example.org/long"/><content type="html">'.htmlspecialchars($long).'</content></entry>'
+            .'<entry><title type="text">Syrup &amp; sugar</title><published>2026-12-28T22:20:08Z</published><updated>2026-12-30T08:00:00Z</updated><link rel="replies" href="https://example.org/elsewhere"/><link rel="alternate" href="https://example.org/syrup"/><content type="html">'.htmlspecialchars($note).'</content></entry>'
+            .'<entry><title>Last one</title><link href="https://example.org/last"/></entry></feed>', 'text/xml'];
+    });
+
+    test('gives an XML file that is no feed, or a broken one, as it is', function (string $xml) {
+        Http::fake(['*' => Http::response($xml, 200, ['Content-Type' => 'application/xml'])]);
+
+        expect(readPage('https://example.org/map.xml'))->toContain($xml);
+    })->with(['<urlset><url>https://example.org/a</url></urlset>', '<rss><channel><item>']);
+
     test('refuses other sites, private addresses and unusual addresses, without any request', function (string $url, array $addresses) {
         Http::fake();
 

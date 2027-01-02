@@ -16,6 +16,7 @@ use League\HTMLToMarkdown\HtmlConverter;
 use Magicoli\AssistantMcpEngine\Mcp\Concerns\ReadsFileContents;
 use Magicoli\AssistantMcpEngine\Support\Ai\AssistantImages;
 use Magicoli\AssistantMcpEngine\Support\FoundLinks;
+use Magicoli\AssistantMcpEngine\Support\WebFeed;
 use RuntimeException;
 use Stringable;
 use Throwable;
@@ -181,7 +182,8 @@ class WebFetch implements Tool
         $text = match (true) {
             in_array($type, ['text/html', 'application/xhtml+xml'], true) => $this->markdown($this->plainText($body, 'text/plain')),
             $type === 'application/pdf' => $this->pdfText($body),
-            str_starts_with($type, 'text/') || Str::endsWith($type, ['json', 'xml']) => $this->plainText($body, 'text/plain'),
+            Str::endsWith($type, 'xml') => WebFeed::text($body, self::MAX_TEXT_CHARACTERS) ?? $this->plainText($body, 'text/plain'),
+            str_starts_with($type, 'text/') || Str::endsWith($type, 'json') => $this->plainText($body, 'text/plain'),
             default => throw new RuntimeException("it is a {$type} file, not a page, a text, a PDF or a picture (PNG, JPEG, GIF, WebP)."),
         };
 
