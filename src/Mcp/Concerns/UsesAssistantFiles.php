@@ -39,7 +39,7 @@ trait UsesAssistantFiles
             ?? Response::error("\"{$path}\" is outside your files.");
     }
 
-    /** The normalized path, or an error unless it lies inside the assistant's own folder. */
+    /** The normalized path, or an error unless it lies inside the assistant's own folder or a common folder. */
     protected function resolveWritablePath(string $path): string|Response
     {
         $resolved = $this->resolvePath($path);
@@ -48,10 +48,10 @@ trait UsesAssistantFiles
             return $resolved;
         }
 
-        $own = $this->files()->ownFolder();
+        $writable = implode(', ', [$this->files()->ownFolder(), ...$this->files()->commonFolders()]);
 
         return $this->files()->isWritable($resolved)
             ? $resolved
-            : Response::error("\"{$path}\" is read only: you can only write and delete inside your own folder {$own}");
+            : Response::error("\"{$path}\" is read only: you can only write and delete inside {$writable}");
     }
 }

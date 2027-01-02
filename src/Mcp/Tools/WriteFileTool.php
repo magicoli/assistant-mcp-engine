@@ -18,7 +18,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 #[Name('write_file')]
 #[Title('Write File')]
-#[Description('Write a text file in your own folder, creating its folders; an existing file is replaced, Nextcloud keeps its versions.')]
+#[Description('Write a text file in your own folder or a common folder, creating its folders; an existing file is replaced, Nextcloud keeps its versions. In a common folder, replacing a file already there needs replace.')]
 class WriteFileTool extends Tool
 {
     use UsesAssistantFiles;
@@ -41,6 +41,10 @@ class WriteFileTool extends Tool
         $driver = $this->files()->disk()->getDriver();
 
         try {
+            if ($this->files()->isCommon($path) && $request->get('replace') !== true && $driver->fileExists($path)) {
+                return Response::error("\"{$path}\" is already there, in a common folder where others may use it: read it first, then either choose another name or call again with replace: true to replace it (Nextcloud keeps its versions).");
+            }
+
             // WebDAV needs the parent folders before the file; local disks make them on the way.
             $driver->createDirectory(dirname($path));
             $driver->write($path, $content);
@@ -58,11 +62,13 @@ class WriteFileTool extends Tool
     {
         return [
             'path' => $schema->string()
-                ->description('Path of the file, starting with your own folder, e.g. "pam/notes/devis.md"')
+                ->description('Path of the file, starting with your own folder or a common folder, e.g. "pam/notes/devis.md"')
                 ->required(),
             'content' => $schema->string()
                 ->description('The whole text of the file')
                 ->required(),
+            'replace' => $schema->boolean()
+                ->description('In a common folder only: true to replace a file that is already there'),
         ];
     }
 }

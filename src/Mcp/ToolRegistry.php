@@ -83,7 +83,7 @@ class ToolRegistry
             CreateMemoryTool::class,
             UpdateMemoryTool::class,
 
-            // Files: the assistant's own Nextcloud folder, plus folders shared with it (read only)
+            // Files: the assistant's own Nextcloud folder and the common folders, plus folders shared with it (read only)
             ListFilesTool::class,
             ReadFileTool::class,
             WriteFileTool::class,

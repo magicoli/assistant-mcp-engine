@@ -145,6 +145,57 @@ describe('shared folders are read only', function () {
     ]);
 });
 
+describe('common folders', function () {
+    beforeEach(function () {
+        config(['assistant-mcp-engine.files.common' => ['Team']]);
+        File::ensureDirectoryExists(filesRoot().'/pam.molly/Team/scripts');
+        File::put(filesRoot().'/pam.molly/Team/scripts/alley.py', 'print("alley")');
+    });
+
+    test('the listing names them beside the own folder', function () {
+        $result = callFileTool(ListFilesTool::class, $this->pam);
+
+        expect($result['json']['common_folders'])->toBe(['Team/'])
+            ->and($result['json']['notice'])->toContain('common_folders');
+    });
+
+    test('a new file is written, read back and deleted there', function () {
+        expect(callFileTool(WriteFileTool::class, $this->pam, ['path' => 'Team/howto/bake.md', 'content' => 'Bake at 2K'])['error'])->toBeFalse()
+            ->and(File::get(filesRoot().'/pam.molly/Team/howto/bake.md'))->toBe('Bake at 2K')
+            ->and(callFileTool(DeleteFileTool::class, $this->pam, ['path' => 'Team/howto/bake.md', 'confirm' => true])['error'])->toBeFalse()
+            ->and(File::exists(filesRoot().'/pam.molly/Team/howto/bake.md'))->toBeFalse();
+    });
+
+    test('a file already there is replaced or deleted only when asked in so many words', function (string $tool, array $arguments, string $flag) {
+        $refused = callFileTool($tool, $this->pam, $arguments);
+
+        expect($refused['error'])->toBeTrue()
+            ->and($refused['text'])->toContain($flag)
+            ->and(File::get(filesRoot().'/pam.molly/Team/scripts/alley.py'))->toBe('print("alley")');
+
+        expect(callFileTool($tool, $this->pam, [...$arguments, $flag => true])['error'])->toBeFalse();
+    })->with([
+        'write over it' => [WriteFileTool::class, ['path' => 'Team/scripts/alley.py', 'content' => 'mine'], 'replace'],
+        'delete it' => [DeleteFileTool::class, ['path' => 'Team/scripts/alley.py'], 'confirm'],
+    ]);
+
+    test('the common folder itself and its neighbours stay out of reach', function (array $arguments) {
+        expect(callFileTool(WriteFileTool::class, $this->pam, $arguments)['error'])->toBeTrue()
+            ->and(File::exists(filesRoot().'/pam.molly/Teams/x.md'))->toBeFalse();
+    })->with([
+        'a file named like it' => [['path' => 'Team', 'content' => 'x']],
+        'a folder that only starts like it' => [['path' => 'Teams/x.md', 'content' => 'x']],
+        'out of it through ..' => [['path' => 'Team/../Gîtes photos/salon.txt', 'content' => 'x']],
+    ]);
+
+    test('without any in the configuration, such a folder is read only like any shared folder', function () {
+        config(['assistant-mcp-engine.files.common' => []]);
+
+        expect(callFileTool(WriteFileTool::class, $this->pam, ['path' => 'Team/new.md', 'content' => 'x'])['error'])->toBeTrue()
+            ->and(callFileTool(ListFilesTool::class, $this->pam)['json'])->not->toHaveKey('common_folders');
+    });
+});
+
 describe('isolation between assistants', function () {
     test('Pam cannot reach Gudz\'s folder', function (string $tool, array $arguments) {
         $result = callFileTool($tool, $this->pam, $arguments);

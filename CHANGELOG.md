@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat: common folders (`ASSISTANT_COMMON_FOLDERS`) are writable by every assistant besides its own folder; replacing or deleting a file already there needs `replace` or `confirm`
 - fix: a conversation's size counts an answer's text once (its steps' copy of it and their reasoning no longer count), so assistants compact at the size their setting says
 - fix: an MCP server that refuses the newest handshake outright (the Python MCP SDK's 400 under an id of its own) is asked again with the initialize handshake of older versions; the one it accepts is kept for a day
 - feat: `assistant:conversation-summary --messages=<file>` carries over, after the summary, the messages that followed it in another harness, as they were and in order

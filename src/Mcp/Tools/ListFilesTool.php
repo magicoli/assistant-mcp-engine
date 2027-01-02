@@ -28,6 +28,8 @@ class ListFilesTool extends Tool
 
     public const NOTICE = 'You write and delete only in own_folder; the other folders are shared with you, read only.';
 
+    public const COMMON_NOTICE = 'You write and delete in own_folder and in common_folders, which every assistant shares: there, replacing or deleting a file already there needs replace or confirm. The other folders are shared with you, read only.';
+
     public function __construct(public ?AssistantUser $user = null, public ?Assistant $assistant = null, public ?Server $server = null)
     {
         $this->dependsOnAssistantFiles();
@@ -62,9 +64,12 @@ class ListFilesTool extends Tool
             return Response::error("Could not list \"{$path}\": {$e->getMessage()}");
         }
 
+        $common = $this->files()->commonFolders();
+
         return Response::json([
-            'notice' => self::NOTICE,
+            'notice' => $common === [] ? self::NOTICE : self::COMMON_NOTICE,
             'own_folder' => $this->files()->ownFolder(),
+            ...($common === [] ? [] : ['common_folders' => $common]),
             'path' => $path,
             'entries' => $entries,
         ]);

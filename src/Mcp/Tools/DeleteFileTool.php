@@ -18,7 +18,7 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 #[Name('delete_file')]
 #[Title('Delete File')]
-#[Description('Delete one file of your own folder; it goes to Nextcloud\'s trash.')]
+#[Description('Delete one file of your own folder or a common folder; it goes to Nextcloud\'s trash. In a common folder, it needs confirm.')]
 class DeleteFileTool extends Tool
 {
     use UsesAssistantFiles;
@@ -43,6 +43,10 @@ class DeleteFileTool extends Tool
                 return Response::error("No file \"{$path}\".");
             }
 
+            if ($this->files()->isCommon($path) && $request->get('confirm') !== true) {
+                return Response::error("\"{$path}\" is in a common folder where others may use it: delete it only if nobody needs it any more, by calling again with confirm: true.");
+            }
+
             $driver->delete($path);
         } catch (FilesystemException $e) {
             return Response::error("Could not delete \"{$path}\": {$e->getMessage()}");
@@ -58,8 +62,10 @@ class DeleteFileTool extends Tool
     {
         return [
             'path' => $schema->string()
-                ->description('Path of the file, starting with your own folder')
+                ->description('Path of the file, starting with your own folder or a common folder')
                 ->required(),
+            'confirm' => $schema->boolean()
+                ->description('In a common folder only: true to delete it, once you know nobody needs it'),
         ];
     }
 }

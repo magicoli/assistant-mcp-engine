@@ -11,9 +11,10 @@ use Magicoli\AssistantMcpEngine\Models\Assistant;
 
 /**
  * An assistant's file space: the root of its own Nextcloud account, as Nextcloud shows
- * it. That is its own folder (named after its slug, the only place it may write) plus
- * whatever is shared with that account. Other assistants' folders are never shared
- * with it, so Nextcloud keeps them out of reach as well.
+ * it. That is its own folder (named after its slug) plus whatever is shared with that
+ * account. It writes in its own folder and in the common folders the configuration
+ * names (files.common), which every assistant shares; the rest is read only. Other
+ * assistants' folders are never shared with it, so Nextcloud keeps them out of reach.
  */
 class AssistantFiles
 {
@@ -86,7 +87,6 @@ class AssistantFiles
         return [$response->body(), strtok((string) $response->header('Content-Type'), ';') ?: 'image/jpeg'];
     }
 
-    /** Whether a normalized path lies inside the assistant's own folder. */
     /**
      * Nextcloud's permanent link to a file, which opens it for anyone it is shared with; null when the
      * file space is not on Nextcloud or the file cannot be found.
@@ -117,8 +117,30 @@ class AssistantFiles
             : null;
     }
 
+    /**
+     * The folders every assistant writes in, as their paths start: ["Team/"].
+     *
+     * @return list<string>
+     */
+    public function commonFolders(): array
+    {
+        return collect((array) config('assistant-mcp-engine.files.common', []))
+            ->map(fn (mixed $folder): string => trim((string) $folder, '/ '))
+            ->filter()
+            ->map(fn (string $folder): string => $folder.'/')
+            ->values()
+            ->all();
+    }
+
+    /** Whether a normalized path lies inside a common folder, where others work too. */
+    public function isCommon(string $path): bool
+    {
+        return collect($this->commonFolders())->contains(fn (string $folder): bool => str_starts_with($path, $folder));
+    }
+
+    /** Whether a normalized path lies inside the assistant's own folder or a common folder. */
     public function isWritable(string $path): bool
     {
-        return str_starts_with($path, $this->ownFolder());
+        return str_starts_with($path, $this->ownFolder()) || $this->isCommon($path);
     }
 }

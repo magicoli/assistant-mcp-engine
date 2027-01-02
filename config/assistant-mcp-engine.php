@@ -273,12 +273,15 @@ return [
     |
     | Where each assistant's file space lives: the Nextcloud account set on the
     | assistant (login and app password), reached over WebDAV at this address.
+    | Common folders (comma separated, at the root of every assistant's account)
+    | are shared by all assistants and writable by each, besides its own folder.
     |
     */
 
     'files' => [
         'driver' => 'webdav',
         'url' => env('NEXTCLOUD_URL'),
+        'common' => array_values(array_filter(array_map('trim', explode(',', (string) env('ASSISTANT_COMMON_FOLDERS', ''))))),
     ],
 
     /*
