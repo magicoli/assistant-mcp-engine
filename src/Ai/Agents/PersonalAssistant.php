@@ -413,7 +413,7 @@ class PersonalAssistant implements Agent, Conversational, HasMiddleware, HasProv
 
         return array_values(array_filter([
             new RememberPerson($assistant, $message->senderId, $message->senderName),
-            AssistantAvatar::isNamed($message->senderName) ? null : new ForgetPerson($message->senderId, $message->senderName),
+            AssistantAvatar::isNamed($message->senderName) ? null : new ForgetPerson($message->senderId, $message->senderName, $message->avatar->login_uri),
         ]));
     }
 

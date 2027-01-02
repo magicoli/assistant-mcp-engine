@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Magicoli\AssistantMcpEngine\Models\Assistant;
 use Magicoli\AssistantMcpEngine\Models\AssistantAvatar;
+use Magicoli\AssistantMcpEngine\Models\AssistantGrid;
 use Magicoli\AssistantMcpEngine\Models\AssistantIgnoredPerson;
 use Magicoli\AssistantMcpEngine\Models\McpTool;
 
@@ -33,6 +34,9 @@ class AvatarToolsController
             $this->register($request->input('tools'), $avatar);
         }
 
+        // The connectors come every few minutes: the grid's own list is read again then, once an hour at most.
+        AssistantGrid::forLogin($avatar->login_uri)?->syncLater();
+
         return response()->json([
             'roles' => $assistant->roles()->orderBy('slug')->pluck('slug')->all(),
             'allow' => $assistant->mcpTools(McpTool::OPENSIM)->pluck('name')->all(),
@@ -44,7 +48,7 @@ class AvatarToolsController
                 ->unique()
                 ->values()
                 ->all(),
-            'ignored' => AssistantIgnoredPerson::forConnectors(),
+            'ignored' => AssistantIgnoredPerson::forConnectors($assistant->owner_id),
         ])->header('Cache-Control', 'no-store');
     }
 

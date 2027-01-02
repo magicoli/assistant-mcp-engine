@@ -29,6 +29,20 @@ own `User` model instead of the engine shipping one.
 - **OpenSim avatars**: an assistant's avatars (App panel), the tools of its roles served to their
   connector, and the in-world messages route.
 
+## The do-not-follow list of a grid
+
+A grid run by w4os-engine keeps the list of the people who asked its AIs not to follow them, and tells each
+AI it declared. To share it:
+
+1. On the grid: `w4os-api POST /grids/GRID/do-not-follow/clients name=NAME url=https://this.app/api/grids/GRID/do-not-follow`,
+   which gives a key and a secret, once.
+2. Here: `php artisan assistant:grid GRID --url=https://grid.example.org/api --login-uri=http://grid.example.org:8002`
+   asks for both and reads the list.
+
+What someone asks an assistant of that grid (`forget_person`) is passed on to the grid; what the grid says is
+applied to every assistant. Notices missed are read again from the grid, within an hour. A private message
+from someone ignored never changes the grid's list: only the assistants of that owner hear them again.
+
 ## A host app's own tools
 
 - `config('assistant-mcp-engine.tools')`: tool classes offered after the engine's own, over MCP and in

@@ -259,11 +259,11 @@ class InWorldTurn
      */
     private function ignored(InWorldMessage $message, AssistantAvatarConversation $conversation, TurnClock $clock): ?array
     {
-        if ($message->fromHandler || $message->note || ! AssistantIgnoredPerson::ignores($message->senderId)) {
+        if ($message->fromHandler || $message->note || ! AssistantIgnoredPerson::ignores($message->senderId, $message->avatar->assistant->owner_id)) {
             return null;
         }
 
-        $said = $message->channel === 'im' ? AssistantIgnoredPerson::privateMessage($message->senderId) : '';
+        $said = $message->channel === 'im' ? AssistantIgnoredPerson::privateMessage($message->senderId, $message->avatar->assistant->owner_id) : '';
 
         return $said === null ? null : $this->result($said === '' ? '%not_for_me%' : $said, 'ok', $conversation, $clock);
     }

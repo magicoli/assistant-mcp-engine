@@ -51,7 +51,7 @@ describe('someone who asks to be forgotten', function () {
 
         ($this->say)('Oublie-moi.')->assertOk()->assertJson(['status' => 'ok', 'reply' => __("avatars.in_world.{$key}", locale: 'fr')]);
 
-        expect(AssistantIgnoredPerson::ignores(WILMA))->toBe($ignore);
+        expect(AssistantIgnoredPerson::ignores(WILMA, $this->assistant->owner_id))->toBe($ignore);
         Queue::assertPushed(ErasePerson::class, fn (ErasePerson $job): bool => $job->personId === WILMA);
     })->with(['past only' => [false, 'forgotten'], 'ignored too' => [true, 'ignored']]);
 

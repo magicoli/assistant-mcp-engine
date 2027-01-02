@@ -22,6 +22,7 @@ use Magicoli\AssistantMcpEngine\Console\AssistantTalkCommand;
 use Magicoli\AssistantMcpEngine\Console\AvatarTokenCommand;
 use Magicoli\AssistantMcpEngine\Console\CameraCommand;
 use Magicoli\AssistantMcpEngine\Console\ConversationSummaryCommand;
+use Magicoli\AssistantMcpEngine\Console\GridCommand;
 use Magicoli\AssistantMcpEngine\Console\InWorldRecoverCommand;
 use Magicoli\AssistantMcpEngine\Console\RunningTurnsCommand;
 use Magicoli\AssistantMcpEngine\Console\RolesCommand;
@@ -117,12 +118,13 @@ class AssistantMcpEngineServiceProvider extends PackageServiceProvider
                 '2027_01_01_100000_add_person_id_to_assistant_memories',
                 '2027_01_02_100000_add_timeout_to_assistant_mcp_servers_table',
                 '2027_01_02_110000_create_assistant_ignored_people_table',
+                '2027_01_02_120000_create_assistant_grids_table',
             ])
             ->hasRoute('ai')
             ->hasRoute('api')
             ->hasRoute('channels')
             ->hasRoute('web')
-            ->hasCommands([AvatarTokenCommand::class, CameraCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class, RolesCommand::class, ConversationSummaryCommand::class, RunningTurnsCommand::class, InWorldRecoverCommand::class]);
+            ->hasCommands([AvatarTokenCommand::class, CameraCommand::class, AssistantNextcloudCommand::class, AssistantTalkCommand::class, AssistantProviderKeyCommand::class, RolesCommand::class, ConversationSummaryCommand::class, RunningTurnsCommand::class, InWorldRecoverCommand::class, GridCommand::class]);
     }
 
     /**

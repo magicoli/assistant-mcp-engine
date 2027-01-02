@@ -65,7 +65,7 @@ class AvatarMessageController
 
         // Someone who asked not to be listened to, on a connector that does not know it yet: their words go no further.
         $unheard = $data['channel'] !== 'im' && ! ($data['sender']['handler'] ?? false) && ($data['kind'] ?? 'message') !== 'note'
-            && AssistantIgnoredPerson::ignores($data['sender']['id'] ?? null);
+            && AssistantIgnoredPerson::ignores($data['sender']['id'] ?? null, $assistant->owner_id);
 
         $message = new InWorldMessage(
             avatar: $avatar,

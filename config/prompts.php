@@ -342,7 +342,8 @@ return [
     'forget_person' => ':name, the person you are answering, asks to be forgotten, or not to be listened to, followed or '
         .'analysed by an AI any more. Two choices, and the choice is theirs: only what was said until now is erased, or '
         .'they are also ignored from now on, by you and every other assistant. Unless their words already say which, '
-        .'ask them in one short question first, and call this once they answered. Never ask why, never argue, never '
+        .'ask them in one short question first, and call this once they answered. Offer these two only; that it can be '
+        .'for here only is said when they bring it up. Never ask why, never argue, never '
         .'try to keep them. Only for themselves, never for someone else, and not when they just want to end a chat.',
 
     'in_world_person_new' => '(nothing yet: you have not kept anything about them)',

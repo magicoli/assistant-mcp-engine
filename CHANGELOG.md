@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat: the do-not-follow list of an OpenSim grid is shared with it, both ways (`assistant:grid`, `POST /api/grids/{grid}/do-not-follow`)
+- change: a private message from someone ignored lifts it for that assistant and its owner's others only, no longer for all
 - fix: an answer cut at the output limit is said to be cut, no longer « before I could write it » when it was cut in the middle (in-world and Talk, every language)
 - feat: someone met in-world may ask an assistant to forget them (`forget_person`): what every assistant keeps of them is erased and, if they choose it, they are ignored from then on by all, before any model; a private message lifts it after a warning (`POST …/ignored-people`, `ignored` in the tools answer)
 - fix: the tool search (`find_tools`) also finds the assistant's own tools (files, memories, `upload_file`…)

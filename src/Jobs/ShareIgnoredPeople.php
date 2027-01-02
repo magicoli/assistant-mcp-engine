@@ -36,8 +36,9 @@ class ShareIgnoredPeople implements ShouldQueue
         }
 
         try {
-            AssistantAvatar::find($this->avatarId)?->mcpClient()->callTool(self::TOOL, [
-                'people' => AssistantIgnoredPerson::forConnectors(),
+            $avatar = AssistantAvatar::find($this->avatarId);
+            $avatar?->mcpClient()->callTool(self::TOOL, [
+                'people' => AssistantIgnoredPerson::forConnectors($avatar->assistant->owner_id),
                 ...($this->forgotten ? ['forgotten' => [$this->forgotten]] : []),
             ]);
         } catch (Throwable $exception) {

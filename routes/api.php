@@ -8,6 +8,7 @@ use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarMessageController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarToolsController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\AvatarViewerController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\CameraViewerController;
+use Magicoli\AssistantMcpEngine\Http\Controllers\GridNoticeController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\MailAttachmentUploadController;
 use Magicoli\AssistantMcpEngine\Http\Controllers\TalkWebhookController;
 use Magicoli\AssistantMcpEngine\Support\MailAttachmentStore;
@@ -37,6 +38,11 @@ Route::post('/api/assistants/{assistant:slug}/avatars/{avatar}/ignored-people', 
     ->middleware(['api', 'auth:sanctum'])
     ->scopeBindings()
     ->name('assistant-mcp-engine.avatars.ignored-people');
+
+// What a grid tells of its do-not-follow list, signed with its secret.
+Route::post('/api/grids/{grid}/do-not-follow', GridNoticeController::class)
+    ->middleware(['api'])
+    ->name('assistant-mcp-engine.grids.notices');
 
 // The avatar's viewer says it is there and what it offers (live view, HUD door, commands), at start and
 // every few minutes, with the same connector token.
